@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sktwords"
+version = "0.1.0"
+description = "A Whitaker's-Words-style analyzer for classical Sanskrit: sandhi splitting, lemmatization, morpheme-by-morpheme English glosses."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "LGPL-3.0-or-later" }
+dependencies = ["vidyut==0.4.0"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+skt = "sktwords.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sktwords*"]
+
+[tool.setuptools.package-data]
+sktwords = ["resources/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
