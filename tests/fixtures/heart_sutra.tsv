@@ -1,0 +1,48 @@
+# Prajñāpāramitāhṛdaya (Heart Sūtra), shorter recension, with hand-written
+# padaccheda and lemmas, aligned line by line with Xuanzang's Chinese
+# translation (般若波羅蜜多心經, Taishō 251, 649 CE).
+#
+# Sanskrit reading text: the shorter recension as in Conze's edition, checked
+# against the GRETIL e-text, re-typed without hyphens. Readings normalised here:
+#   - "bodhisattvo prajñāpāramitām" is printed with regular sandhi (bodhisattvaḥ)
+#   - "āśritya anuttarāṃ" is printed with sandhi (āśrityānuttarāṃ)
+#   - obvious slips in the e-text are corrected (gambhīrāṃ ... caryāṃ,
+#     saṃskāravijñānam, tryadhva-, 'samasama-)
+#
+# Columns (tab-separated): id, text, padaccheda, lemmas, chinese, terms
+#   text, padaccheda, lemmas   as in bg_1_1-20.tsv
+#   chinese    the corresponding phrase of T251, or "-" when there is none
+#   terms      Chinese term = Sanskrit lemma ("|" separates accepted lemmas),
+#              space-separated. A run inside [ ] is an enumeration whose order
+#              must be the same in both languages. "-" when there is none.
+#
+# The terms column is the cross-check: it is derived from the Chinese alone,
+# so it tests the analyzer independently of the padaccheda column.
+#
+# Known places where the two versions do not correspond one to one:
+#   hs.02  度一切苦厄 has no Sanskrit counterpart
+#   hs.05  yad rūpaṃ sā śūnyatā ... has no counterpart in T251
+#   hs.07  Sanskrit has anūnā aparipūrṇāḥ (not deficient, not filled), the
+#          reverse order of 不增不減
+#   hs.12  nāprāptiḥ has no counterpart in T251
+#   hs.14  夢想 has no Sanskrit counterpart
+hs.00	oṃ namo bhagavatyai āryaprajñāpāramitāyai	om namaḥ bhagavatyai ārya-prajñā-pāramitāyai	om namas bhagavatī/bhagavat ārya-prajñā-pāramitā	-	-
+hs.01	āryāvalokiteśvaro bodhisattvo gambhīrāṃ prajñāpāramitācaryāṃ caramāṇo vyavalokayati sma	ārya-avalokita-īśvaraḥ bodhi-sattvaḥ gambhīrām prajñā-pāramitā-caryām caramāṇaḥ vyavalokayati sma	ārya-avalokita/avalok/lok-īśvara bodhi-sattva gambhīra prajñā-pāramitā-caryā caramāṇa/car vyavalok/vyavalokay/lok sma	觀自在菩薩行深般若波羅蜜多時	觀=avalokita|avalok 自在=īśvara 菩薩=bodhisattva|sattva 行=caryā|car 深=gambhīra 般若=prajñā|prajñāpāramitā 波羅蜜多=pāramitā|prajñāpāramitā
+hs.02	pañcaskandhās tāṃś ca svabhāvaśūnyān paśyati sma	pañca-skandhāḥ tān ca svabhāva-śūnyān paśyati sma	pañcan/pañca-skandha tad ca svabhāva-śūnya dṛś/paś sma	照見五蘊皆空	照見=dṛś|paś 五=pañcan|pañca 蘊=skandha 空=śūnya
+hs.03	iha śāriputra rūpaṃ śūnyatā śūnyataiva rūpam	iha śāri-putra rūpam śūnyatā śūnyatā eva rūpam	iha śāri-putra rūpa śūnyatā śūnyatā eva rūpa	舍利子色即是空空即是色	舍利子=śāriputra|putra 色=rūpa 空=śūnyatā
+hs.04	rūpān na pṛthak śūnyatā śūnyatāyā na pṛthag rūpam	rūpāt na pṛthak śūnyatā śūnyatāyāḥ na pṛthak rūpam	rūpa na pṛthak śūnyatā śūnyatā na pṛthak rūpa	色不異空空不異色	色=rūpa 不=na 異=pṛthak 空=śūnyatā
+hs.05	yad rūpaṃ sā śūnyatā yā śūnyatā tad rūpam	yat rūpam sā śūnyatā yā śūnyatā tat rūpam	yad rūpa tad śūnyatā yad śūnyatā tad rūpa	-	-
+hs.06	evam eva vedanāsaṃjñāsaṃskāravijñānam	evam eva vedanā-saṃjñā-saṃskāra-vijñānam	evam eva vedanā-saṃjñā-saṃskāra-vijñāna	受想行識亦復如是	[ 受=vedanā 想=saṃjñā 行=saṃskāra 識=vijñāna ] 如是=evam
+hs.07	iha śāriputra sarvadharmāḥ śūnyatālakṣaṇā anutpannā aniruddhā amalā avimalā anūnā aparipūrṇāḥ	iha śāri-putra sarva-dharmāḥ śūnyatā-lakṣaṇāḥ an-utpannāḥ a-niruddhāḥ a-malāḥ a-vimalāḥ an-ūnāḥ a-paripūrṇāḥ	iha śāri-putra sarva-dharma śūnyatā-lakṣaṇa a/an-utpanna/utpad/pad a/an-niruddha/nirudh/rudh a/an-mala a/an-vimala a/an-ūna a/an-paripūrṇa/paripṝ/pṝ	舍利子是諸法空相不生不滅不垢不淨不增不減	舍利子=śāriputra|putra 諸=sarva 法=dharma 空=śūnyatā 相=lakṣaṇa [ 生=anutpanna|utpanna|utpad 滅=aniruddha|niruddha|nirudh 垢=amala|mala 淨=avimala|vimala ] 減=anūna|ūna 增=aparipūrṇa|paripūrṇa|paripṝ
+hs.08	tasmāc chāriputra śūnyatāyāṃ na rūpaṃ na vedanā na saṃjñā na saṃskārāḥ na vijñānam	tasmāt śāri-putra śūnyatāyām na rūpam na vedanā na saṃjñā na saṃskārāḥ na vijñānam	tasmāt/tad śāri-putra śūnyatā na rūpa na vedanā na saṃjñā na saṃskāra na vijñāna	是故空中無色無受想行識	是故=tasmāt|tad 空=śūnyatā 無=na [ 色=rūpa 受=vedanā 想=saṃjñā 行=saṃskāra 識=vijñāna ]
+hs.09	na cakṣuḥśrotraghrāṇajihvākāyamanāṃsi	na cakṣuḥ-śrotra-ghrāṇa-jihvā-kāya-manāṃsi	na cakṣus-śrotra-ghrāṇa-jihvā-kāya-manas	無眼耳鼻舌身意	無=na [ 眼=cakṣus 耳=śrotra 鼻=ghrāṇa 舌=jihvā 身=kāya 意=manas ]
+hs.10	na rūpaśabdagandharasaspraṣṭavyadharmāḥ	na rūpa-śabda-gandha-rasa-spraṣṭavya-dharmāḥ	na rūpa-śabda-gandha-rasa-spraṣṭavya/spṛś-dharma	無色聲香味觸法	無=na [ 色=rūpa 聲=śabda 香=gandha 味=rasa 觸=spraṣṭavya|spṛś 法=dharma ]
+hs.11	na cakṣurdhātur yāvan na manovijñānadhātuḥ	na cakṣuḥ-dhātuḥ yāvat na manaḥ-vijñāna-dhātuḥ	na cakṣus-dhātu yāvat na manas-vijñāna-dhātu	無眼界乃至無意識界	無=na [ 眼=cakṣus 界=dhātu 乃至=yāvat 意=manas 識=vijñāna 界=dhātu ]
+hs.12	nāvidyā nāvidyākṣayo yāvan na jarāmaraṇaṃ na jarāmaraṇakṣayo na duḥkhasamudayanirodhamārgā na jñānaṃ na prāptir nāprāptiḥ	na avidyā na avidyā-kṣayaḥ yāvat na jarā-maraṇam na jarā-maraṇa-kṣayaḥ na duḥkha-samudaya-nirodha-mārgāḥ na jñānam na prāptiḥ na a-prāptiḥ	na avidyā na avidyā-kṣaya yāvat na jarā-maraṇa na jarā-maraṇa-kṣaya na duḥkha-samudaya-nirodha-mārga na jñāna na prāpti na a/an-prāpti	無無明亦無無明盡乃至無老死亦無老死盡無苦集滅道無智亦無得	[ 無明=avidyā 盡=kṣaya 乃至=yāvat 老=jarā|jarāmaraṇa 死=maraṇa|jarāmaraṇa 盡=kṣaya 苦=duḥkha 集=samudaya 滅=nirodha 道=mārga 智=jñāna 得=prāpti ]
+hs.13	tasmāc chāriputra aprāptitvād bodhisattvaḥ prajñāpāramitām āśritya viharaty acittāvaraṇaḥ	tasmāt śāri-putra a-prāptitvāt bodhi-sattvaḥ prajñā-pāramitām āśritya viharati a-citta-āvaraṇaḥ	tasmāt/tad śāri-putra a/an-prāptitva/prāpti bodhi-sattva prajñā-pāramitā āśri/śri vihṛ/hṛ a/an-citta-āvaraṇa	以無所得故菩提薩埵依般若波羅蜜多故心無罣礙	得=aprāptitva|prāptitva|prāpti 菩提薩埵=bodhisattva|sattva 依=āśri|śri 般若=prajñā|prajñāpāramitā 波羅蜜多=pāramitā|prajñāpāramitā 心=citta|acitta 罣礙=āvaraṇa
+hs.14	cittāvaraṇanāstitvād atrasto viparyāsātikrānto niṣṭhānirvāṇaḥ	citta-āvaraṇa-nāstitvāt a-trastaḥ viparyāsa-atikrāntaḥ niṣṭhā-nirvāṇaḥ	citta-āvaraṇa-nāstitva a/an-trasta/tras viparyāsa-atikrānta/atikram/kram niṣṭhā-nirvāṇa	無罣礙故無有恐怖遠離顛倒夢想究竟涅槃	罣礙=āvaraṇa 無=nāstitva 恐怖=atrasta|trasta|tras 顛倒=viparyāsa 遠離=atikrānta|atikram|kram 究竟=niṣṭhā 涅槃=nirvāṇa
+hs.15	tryadhvavyavasthitāḥ sarvabuddhāḥ prajñāpāramitām āśrityānuttarāṃ samyaksaṃbodhim abhisaṃbuddhāḥ	tri-adhva-vyavasthitāḥ sarva-buddhāḥ prajñā-pāramitām āśritya anuttarām samyak-saṃbodhim abhisaṃbuddhāḥ	tri-adhvan-vyavasthita/vyavasthā/sthā sarva-buddha prajñā-pāramitā āśri/śri anuttara samyak/samyañc-saṃbodhi abhisaṃbuddha/abhisaṃbudh/budh	三世諸佛依般若波羅蜜多故得阿耨多羅三藐三菩提	三=tri 世=adhvan 諸=sarva 佛=buddha 依=āśri|śri 般若=prajñā|prajñāpāramitā 波羅蜜多=pāramitā|prajñāpāramitā [ 阿耨多羅=anuttara 三藐=samyak|samyañc 三菩提=saṃbodhi ]
+hs.16	tasmāj jñātavyaṃ prajñāpāramitā mahāmantro mahāvidyāmantro 'nuttaramantro 'samasamamantraḥ sarvaduḥkhapraśamanaḥ satyam amithyatvāt	tasmāt jñātavyam prajñā-pāramitā mahā-mantraḥ mahā-vidyā-mantraḥ anuttara-mantraḥ asama-sama-mantraḥ sarva-duḥkha-praśamanaḥ satyam amithyatvāt	tasmāt/tad jñātavya/jñā prajñā-pāramitā mahat/mahā-mantra mahat/mahā-vidyā-mantra anuttara-mantra asama-sama-mantra sarva-duḥkha-praśamana satya amithyatva	故知般若波羅蜜多是大神咒是大明咒是無上咒是無等等咒能除一切苦真實不虛	故=tasmāt|tad 知=jñātavya|jñā 般若=prajñā|prajñāpāramitā 波羅蜜多=pāramitā|prajñāpāramitā [ 大=mahat|mahā 咒=mantra 明=vidyā 咒=mantra 無上=anuttara 咒=mantra 無等=asama 等=sama 咒=mantra 一切=sarva 苦=duḥkha 除=praśamana 真實=satya ]
+hs.17	prajñāpāramitāyām ukto mantraḥ tadyathā	prajñā-pāramitāyām uktaḥ mantraḥ tad-yathā	prajñā-pāramitā ukta/vac mantra tad-yathā	故說般若波羅蜜多咒即說咒曰	說=ukta|vac 般若=prajñā|prajñāpāramitā 波羅蜜多=pāramitā|prajñāpāramitā 咒=mantra
+hs.18	gate gate pāragate pārasaṃgate bodhi svāhā	gate gate pāra-gate pāra-saṃgate bodhi svāhā	gata/gam gata/gam pāra-gata/gam pāra-saṃgata/saṃgam/gam bodhi svāhā	揭諦揭諦波羅揭諦波羅僧揭諦菩提薩婆訶	[ 揭諦=gata|gam 揭諦=gata|gam 波羅=pāra|pāraga|pāragata 揭諦=gata|gam|pāragata 波羅=pāra 僧揭諦=saṃgata|saṃgam 菩提=bodhi 薩婆訶=svāhā ]
+hs.19	ity āryaprajñāpāramitāhṛdayaṃ samāptam	iti ārya-prajñā-pāramitā-hṛdayam samāptam	iti ārya-prajñā-pāramitā-hṛdaya samāpta/samāp/āp	般若波羅蜜多心經	般若=prajñā|prajñāpāramitā 波羅蜜多=pāramitā|prajñāpāramitā 心=hṛdaya

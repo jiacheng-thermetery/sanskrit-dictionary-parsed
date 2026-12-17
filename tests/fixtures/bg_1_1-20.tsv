@@ -1,0 +1,55 @@
+# Bhagavadgītā 1.1-1.20 (vulgate text), with hand-written padaccheda and lemmas.
+#
+# Columns (tab-separated): id, text, padaccheda, lemmas
+#   text        the line as printed, IAST, with sandhi
+#   padaccheda  the words in pausa form, separated by spaces; members of a
+#               compound are joined by "-" and only the last member is inflected
+#   lemmas      same shape as padaccheda: one lemma per member; "/" separates
+#               accepted alternatives (stem or root for participles, the two
+#               usual stems for pronouns, prefixed root or bare root for verbs)
+#
+# An analyzer may leave a compound unsplit when it is a dictionary word, or
+# split it at any subset of the marked "-" boundaries; both count as correct.
+# 1.19b: some editions read "tumulo 'bhyanunādayan".
+1.1.0	dhṛtarāṣṭra uvāca	dhṛtarāṣṭraḥ uvāca	dhṛtarāṣṭra vac
+1.1a	dharmakṣetre kurukṣetre samavetā yuyutsavaḥ	dharma-kṣetre kuru-kṣetre samavetāḥ yuyutsavaḥ	dharma-kṣetra kuru-kṣetra samaveta/samave/i yuyutsu
+1.1b	māmakāḥ pāṇḍavāś caiva kim akurvata saṃjaya	māmakāḥ pāṇḍavāḥ ca eva kim akurvata saṃjaya	māmaka pāṇḍava ca eva kim kṛ saṃjaya
+1.2.0	saṃjaya uvāca	saṃjayaḥ uvāca	saṃjaya vac
+1.2a	dṛṣṭvā tu pāṇḍavānīkaṃ vyūḍhaṃ duryodhanas tadā	dṛṣṭvā tu pāṇḍava-anīkam vyūḍham duryodhanaḥ tadā	dṛś tu pāṇḍava-anīka vyūḍha/vyūh/ūh duryodhana tadā
+1.2b	ācāryam upasaṃgamya rājā vacanam abravīt	ācāryam upasaṃgamya rājā vacanam abravīt	ācārya upasaṃgam/gam rājan vacana brū
+1.3a	paśyaitāṃ pāṇḍuputrāṇām ācārya mahatīṃ camūm	paśya etām pāṇḍu-putrāṇām ācārya mahatīm camūm	dṛś/paś etad pāṇḍu-putra ācārya mahat/mahatī camū
+1.3b	vyūḍhāṃ drupadaputreṇa tava śiṣyeṇa dhīmatā	vyūḍhām drupada-putreṇa tava śiṣyeṇa dhīmatā	vyūḍha/vyūh/ūh drupada-putra yuṣmad/tvad śiṣya dhīmat
+1.4a	atra śūrā maheṣvāsā bhīmārjunasamā yudhi	atra śūrāḥ mahā-iṣu-āsāḥ bhīma-arjuna-samāḥ yudhi	atra śūra mahat/mahā-iṣu-āsa bhīma-arjuna-sama yudh
+1.4b	yuyudhāno virāṭaś ca drupadaś ca mahārathaḥ	yuyudhānaḥ virāṭaḥ ca drupadaḥ ca mahā-rathaḥ	yuyudhāna virāṭa ca drupada ca mahat/mahā-ratha
+1.5a	dhṛṣṭaketuś cekitānaḥ kāśirājaś ca vīryavān	dhṛṣṭaketuḥ cekitānaḥ kāśi-rājaḥ ca vīryavān	dhṛṣṭaketu cekitāna kāśi-rāja/rājan ca vīryavat
+1.5b	purujit kuntibhojaś ca śaibyaś ca narapuṃgavaḥ	purujit kuntibhojaḥ ca śaibyaḥ ca nara-puṃgavaḥ	purujit kuntibhoja ca śaibya ca nara-puṃgava
+1.6a	yudhāmanyuś ca vikrānta uttamaujāś ca vīryavān	yudhāmanyuḥ ca vikrāntaḥ uttamaujāḥ ca vīryavān	yudhāmanyu ca vikrānta/vikram/kram uttamaujas ca vīryavat
+1.6b	saubhadro draupadeyāś ca sarva eva mahārathāḥ	saubhadraḥ draupadeyāḥ ca sarve eva mahā-rathāḥ	saubhadra draupadeya ca sarva eva mahat/mahā-ratha
+1.7a	asmākaṃ tu viśiṣṭā ye tān nibodha dvijottama	asmākam tu viśiṣṭāḥ ye tān nibodha dvija-uttama	asmad/mad tu viśiṣṭa/viśiṣ/śiṣ yad tad nibudh/budh dvija-uttama
+1.7b	nāyakā mama sainyasya saṃjñārthaṃ tān bravīmi te	nāyakāḥ mama sainyasya saṃjñā-artham tān bravīmi te	nāyaka asmad/mad sainya saṃjñā-artha tad brū yuṣmad/tvad
+1.8a	bhavān bhīṣmaś ca karṇaś ca kṛpaś ca samitiṃjayaḥ	bhavān bhīṣmaḥ ca karṇaḥ ca kṛpaḥ ca samitiṃjayaḥ	bhavat bhīṣma ca karṇa ca kṛpa ca samitiṃjaya
+1.8b	aśvatthāmā vikarṇaś ca saumadattis tathaiva ca	aśvatthāmā vikarṇaḥ ca saumadattiḥ tathā eva ca	aśvatthāman vikarṇa ca saumadatti tathā eva ca
+1.9a	anye ca bahavaḥ śūrā madarthe tyaktajīvitāḥ	anye ca bahavaḥ śūrāḥ mad-arthe tyakta-jīvitāḥ	anya ca bahu śūra asmad/mad-artha tyakta/tyaj-jīvita
+1.9b	nānāśastrapraharaṇāḥ sarve yuddhaviśāradāḥ	nānā-śastra-praharaṇāḥ sarve yuddha-viśāradāḥ	nānā-śastra-praharaṇa sarva yuddha-viśārada
+1.10a	aparyāptaṃ tad asmākaṃ balaṃ bhīṣmābhirakṣitam	a-paryāptam tat asmākam balam bhīṣma-abhirakṣitam	a/an-paryāpta/paryāp/āp tad asmad/mad bala bhīṣma-abhirakṣita/abhirakṣ/rakṣ
+1.10b	paryāptaṃ tv idam eteṣāṃ balaṃ bhīmābhirakṣitam	paryāptam tu idam eteṣām balam bhīma-abhirakṣitam	paryāpta/paryāp/āp tu idam etad bala bhīma-abhirakṣita/abhirakṣ/rakṣ
+1.11a	ayaneṣu ca sarveṣu yathābhāgam avasthitāḥ	ayaneṣu ca sarveṣu yathā-bhāgam avasthitāḥ	ayana ca sarva yathā-bhāga avasthita/avasthā/sthā
+1.11b	bhīṣmam evābhirakṣantu bhavantaḥ sarva eva hi	bhīṣmam eva abhirakṣantu bhavantaḥ sarve eva hi	bhīṣma eva abhirakṣ/rakṣ bhavat sarva eva hi
+1.12a	tasya saṃjanayan harṣaṃ kuruvṛddhaḥ pitāmahaḥ	tasya saṃjanayan harṣam kuru-vṛddhaḥ pitāmahaḥ	tad saṃjanayat/saṃjan/jan harṣa kuru-vṛddha pitāmaha
+1.12b	siṃhanādaṃ vinadyoccaiḥ śaṅkhaṃ dadhmau pratāpavān	siṃha-nādam vinadya uccaiḥ śaṅkham dadhmau pratāpavān	siṃha-nāda vinad/nad uccais śaṅkha dhmā pratāpavat
+1.13a	tataḥ śaṅkhāś ca bheryaś ca paṇavānakagomukhāḥ	tataḥ śaṅkhāḥ ca bheryaḥ ca paṇava-ānaka-gomukhāḥ	tatas śaṅkha ca bherī ca paṇava-ānaka-gomukha
+1.13b	sahasaivābhyahanyanta sa śabdas tumulo 'bhavat	sahasā eva abhyahanyanta saḥ śabdaḥ tumulaḥ abhavat	sahasā/sahas eva abhihan/han tad śabda tumula bhū
+1.14a	tataḥ śvetair hayair yukte mahati syandane sthitau	tataḥ śvetaiḥ hayaiḥ yukte mahati syandane sthitau	tatas śveta haya yukta/yuj mahat syandana sthita/sthā
+1.14b	mādhavaḥ pāṇḍavaś caiva divyau śaṅkhau pradadhmatuḥ	mādhavaḥ pāṇḍavaḥ ca eva divyau śaṅkhau pradadhmatuḥ	mādhava pāṇḍava ca eva divya śaṅkha pradhmā/dhmā
+1.15a	pāñcajanyaṃ hṛṣīkeśo devadattaṃ dhanaṃjayaḥ	pāñcajanyam hṛṣīkeśaḥ devadattam dhanaṃjayaḥ	pāñcajanya hṛṣīkeśa devadatta dhanaṃjaya
+1.15b	pauṇḍraṃ dadhmau mahāśaṅkhaṃ bhīmakarmā vṛkodaraḥ	pauṇḍram dadhmau mahā-śaṅkham bhīma-karmā vṛka-udaraḥ	pauṇḍra dhmā mahat/mahā-śaṅkha bhīma-karman vṛka-udara
+1.16a	anantavijayaṃ rājā kuntīputro yudhiṣṭhiraḥ	ananta-vijayam rājā kuntī-putraḥ yudhiṣṭhiraḥ	ananta-vijaya rājan kuntī-putra yudhiṣṭhira
+1.16b	nakulaḥ sahadevaś ca sughoṣamaṇipuṣpakau	nakulaḥ sahadevaḥ ca sughoṣa-maṇipuṣpakau	nakula sahadeva ca sughoṣa-maṇipuṣpaka
+1.17a	kāśyaś ca parameṣvāsaḥ śikhaṇḍī ca mahārathaḥ	kāśyaḥ ca parama-iṣu-āsaḥ śikhaṇḍī ca mahā-rathaḥ	kāśya ca parama-iṣu-āsa śikhaṇḍin ca mahat/mahā-ratha
+1.17b	dhṛṣṭadyumno virāṭaś ca sātyakiś cāparājitaḥ	dhṛṣṭadyumnaḥ virāṭaḥ ca sātyakiḥ ca a-parājitaḥ	dhṛṣṭadyumna virāṭa ca sātyaki ca a/an-parājita/parāji/ji
+1.18a	drupado draupadeyāś ca sarvaśaḥ pṛthivīpate	drupadaḥ draupadeyāḥ ca sarvaśaḥ pṛthivī-pate	drupada draupadeya ca sarvaśas pṛthivī-pati
+1.18b	saubhadraś ca mahābāhuḥ śaṅkhān dadhmuḥ pṛthak pṛthak	saubhadraḥ ca mahā-bāhuḥ śaṅkhān dadhmuḥ pṛthak pṛthak	saubhadra ca mahat/mahā-bāhu śaṅkha dhmā pṛthak pṛthak
+1.19a	sa ghoṣo dhārtarāṣṭrāṇāṃ hṛdayāni vyadārayat	saḥ ghoṣaḥ dhārtarāṣṭrāṇām hṛdayāni vyadārayat	tad ghoṣa dhārtarāṣṭra hṛdaya vidṝ/vidāray/dṝ
+1.19b	nabhaś ca pṛthivīṃ caiva tumulo vyanunādayan	nabhaḥ ca pṛthivīm ca eva tumulaḥ vyanunādayan	nabhas ca pṛthivī ca eva tumula vyanunādayat/vyanunad/nad
+1.20a	atha vyavasthitān dṛṣṭvā dhārtarāṣṭrān kapidhvajaḥ	atha vyavasthitān dṛṣṭvā dhārtarāṣṭrān kapi-dhvajaḥ	atha vyavasthita/vyavasthā/sthā dṛś dhārtarāṣṭra kapi-dhvaja
+1.20b	pravṛtte śastrasaṃpāte dhanur udyamya pāṇḍavaḥ	pravṛtte śastra-saṃpāte dhanuḥ udyamya pāṇḍavaḥ	pravṛtta/pravṛt/vṛt śastra-saṃpāta dhanus udyam/yam pāṇḍava
