@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "A Whitaker's-Words-style analyzer for classical Sanskrit: sandhi splitting, lemmatization, morpheme-by-morpheme English glosses."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "LGPL-3.0-or-later" }
+license = { text = "Apache-2.0" }
 dependencies = ["vidyut==0.4.0"]
 
 [project.optional-dependencies]
