@@ -1,0 +1,557 @@
+# sktwords builtin glosses. Own wording, no dictionary text copied.
+# Columns (tab-separated): lemma, grammar, gloss. Lemma is SLP1 as sktwords.morph returns it.
+# Grammar: ind | pron | adj | num | cl.N[,N...] (verbal root, with the classes it is used in).
+# Several lines with one lemma are homonyms; the first is the commonest.
+#
+# --- indeclinables
+ca	ind	and; also; both ... and (follows the word it joins)
+vA	ind	or; either ... or; (after a word) or perhaps
+tu	ind	but, however, on the other hand; indeed (weak contrast)
+hi	ind	for, because; indeed, surely (gives a reason or stresses)
+eva	ind	only, just, exactly, very; indeed (stresses the word before it)
+api	ind	also, even, too; and; (opening a question) perhaps, whether
+iti	ind	thus, so; closes a quotation, thought or name
+iva	ind	like, as if, as it were; somewhat
+na	ind	not, no; (na ... na) neither ... nor
+mA	ind	not (with a prohibition: "do not ..."); never
+aTa	ind	then, now, next; and so (opens a new topic or step); if
+tatas	ind	then, thereupon; from there, from that; therefore
+yadi	ind	if; (with api) even if
+cet	ind	if (never first in its clause)
+yatas	ind	from where, whence; because, since; so that
+yaTA	ind	as, just as, in which way; that; (yaTA ... taTA) as ... so
+taTA	ind	so, in that way, likewise; and also
+yadA	ind	when, at the time that
+tadA	ind	then, at that time
+yatra	ind	where, in which place; when, in case
+tatra	ind	there, in that place; then, in that case
+kva	ind	where? to what place?; (kva ... kva) what a gap between ... and ...
+kutas	ind	from where? whence?; why?; how could it be?
+iha	ind	here, in this place; in this world; now
+atra	ind	here, in this place; in this matter; on this occasion
+adya	ind	today, now; at present
+punar	ind	again, once more; back; moreover, but
+nAma	ind	by name, named; indeed, really; (in questions) perhaps
+kila	ind	indeed, truly; so they say; of course
+Kalu	ind	indeed, surely; (with na) not at all; (after a gerund) then, please
+nUnam	ind	surely, certainly, no doubt; probably
+aho	ind	oh! alas! (surprise, joy or grief)
+bata	ind	alas! ah! (pity, surprise or regret)
+saha	ind	with, together with (usually with the instrumental); together
+vinA	ind	without, except (with instrumental, accusative or ablative)
+prati	ind	towards, against; in return for; with regard to; (at the start of a compound) every, each
+anu	ind	after, along, following; in accordance with; behind
+hanta	ind	well then! come! alas! (urging or lamenting)
+evam	ind	thus, in this way, so; yes
+kaTam	ind	how? in what way? why?
+kadA	ind	when? at what time?
+kadAcit	ind	sometimes, once, ever; (with na) never
+sadA	ind	always, at all times
+sarvadA	ind	always, at all times
+sarvatra	ind	everywhere, in every case
+anyatra	ind	elsewhere, in another place; except
+ekadA	ind	once, at one time
+tAvat	ind	so much, so long, so far; first, for now; meanwhile
+yAvat	ind	as much as, as long as, until; while; as far as
+ataH	ind	from this, hence; therefore; after this
+ataeva	ind	for this very reason, therefore
+kintu	ind	but, however, yet
+param	ind	beyond, after, further; highest; but, however
+uta	ind	or; and; also; (in questions) whether
+utAho	ind	or, or perhaps (introduces an alternative question)
+aTo	ind	and then, and, moreover; now
+yadyapi	ind	although, even if
+taTApi	ind	even so, nevertheless, still
+kiYcid	ind	somewhat, a little; something (also used as an indefinite pronoun)
+atIva	ind	exceedingly, very much, too much
+ati	ind	very, excessively; beyond, over
+atyanta	ind	extremely, endlessly, absolutely
+alam	ind	enough, stop (with instrumental or infinitive: "enough of ..."); able, adequate
+svayam	ind	oneself, by oneself, of one's own accord
+pfTak	ind	separately, apart, differently
+sakft	ind	once, one time; at once, together
+sahasA	ind	suddenly, at once, by force; hastily
+sadyas	ind	at once, immediately; on the same day
+ciram	ind	for a long time; late
+aciram	ind	soon, before long, not long
+SanEs	ind	slowly, gradually, softly
+miTas	ind	mutually, together; in secret
+nityam	ind	always, all the time, as a rule
+sAmpratam	ind	now, at present; at once; properly
+idAnIm	ind	now, at this time; in this case
+tadAnIm	ind	at that time, then
+aDunA	ind	now, at present
+purA	ind	formerly, in olden times; before
+pUrvam	ind	before, formerly, first, earlier
+paScAt	ind	afterwards, behind, later; in the west
+agre	ind	in front, before; at first; in the presence of
+agratas	ind	in front, ahead, first
+prAtar	ind	in the morning, early
+sAyam	ind	in the evening
+divA	ind	by day, in the daytime
+naktam	ind	by night, at night
+Svas	ind	tomorrow
+hyas	ind	yesterday
+anantaram	ind	afterwards, immediately after, next
+upari	ind	above, on top, over; afterwards
+aDas	ind	below, beneath, down
+bahis	ind	outside, outwards, away from
+antar	ind	within, between, inside, among
+anyaTA	ind	otherwise, differently, in another way; falsely
+sarvaTA	ind	in every way, by all means, altogether
+kaTaYcit	ind	somehow, with difficulty, hardly (with na: not at all)
+kvacit	ind	somewhere, sometimes, in some cases
+kuha	ind	where?
+kutra	ind	where? to what place?
+dUram	ind	far, far away
+samIpam	ind	near, close by
+antikam	ind	near, in the presence of
+uccEs	ind	loudly, aloud; high up
+nIcEs	ind	low, softly; below
+sAkam	ind	together with, along with
+samam	ind	together, equally, alike
+sArDam	ind	together with, along with
+fte	ind	without, except (usually with the ablative)
+nAnA	ind	variously, in different ways; without (with instrumental)
+BUyas	ind	more, again, mostly, much
+prAyas	ind	mostly, usually, for the most part
+kAmam	ind	as you please, gladly, indeed; though, granted that
+akasmAt	ind	suddenly, without cause
+tUzRIm	ind	silently, in silence
+sutarAm	ind	all the more, especially; very much
+yat	ind	that; because; since; so that
+ityAdi	ind	and so on, etcetera
+muhur	ind	again and again; suddenly; for a moment
+sma	ind	(particle with a present tense, giving it a past sense: "used to ...")
+svasti	ind	hail, welcome, well-being (a greeting)
+svAhA	ind	hail! (cry at an offering to the gods)
+namas	ind	bow, homage to (with dative); reverence
+om	ind	om (sacred syllable of beginning and assent); yes
+Bos	ind	sir, you there (vocative address)
+he	ind	O, hey (calling out to someone)
+hE	ind	O, hey (calling out)
+are	ind	hey, you there (curt address)
+aye	ind	hey! oh! (surprise or calling)
+hA	ind	alas! ah!
+Dik	ind	fie! shame on! (with accusative)
+sADu	ind	well done! good! right; well, properly
+asti	ind	there is, exists
+nAsti	ind	there is not, does not exist
+svit	ind	(question particle) I wonder, indeed
+nu	ind	now, then; indeed; (in questions) I wonder
+nanu	ind	surely, is it not so? (introduces an objection or a question)
+Ama	ind	yes, indeed
+kaccit	ind	(question particle) is it that? I hope that
+ha	ind	indeed, really; (in a story) so, then
+vE	ind	indeed, surely, of course
+sarvatas	ind	on every side, all round, everywhere
+tiryak	ind	crosswise, obliquely, sideways
+samantAt	ind	on all sides, all round
+purataH	ind	in front, before
+prAk	ind	before, formerly; to the east; first
+UrDvam	ind	upwards, above; afterwards, beyond
+parastAt	ind	beyond, afterwards, further away
+tadyaTA	ind	that is, for example, namely
+yaTAvat	ind	as is proper, properly, duly
+yAvajjIvam	ind	as long as one lives, for life
+jAtu	ind	ever, at any time; (with na) never; perhaps
+kimuta	ind	how much more, let alone; or indeed
+aTavA	ind	or, or else, or rather
+itTam	ind	thus, in this way
+itas	ind	from here, hence; here; from now on
+anyatas	ind	from elsewhere, from another side
+ekatas	ind	on one side, from one side
+aBitas	ind	on both sides, all around, near
+paritas	ind	all around, on every side
+parasparam	ind	each other, mutually
+samyak	ind	properly, rightly, completely, thoroughly
+avaSyam	ind	necessarily, certainly, without fail
+suKam	ind	easily, comfortably, happily
+pratyuta	ind	on the contrary, rather
+purastAt	ind	in front, before, to the east
+uparizwAt	ind	above, later, afterwards
+arTam	ind	for the sake of, in order to (usually at the end of a compound or with genitive); aim, purpose
+maDye	ind	in the middle, among, between (with genitive)
+ekatra	ind	in one place, together
+sarvaSas	ind	entirely, wholly, in every way
+kramaSas	ind	in order, one after another, gradually
+viSezatas	ind	especially, in particular
+svatas	ind	of oneself, from oneself, by itself
+aNga	ind	come now, well (an urging particle)
+dvis	ind	twice
+tris	ind	three times
+bahuDA	ind	often, in many ways
+vfTA	ind	in vain, uselessly, for nothing
+# --- pronouns, pronominal adjectives, numerals
+tad	pron	that; he, she, it (the third-person pronoun); the (correlative of yad)
+etad	pron	this (near the speaker); this here; the following
+idam	pron	this, this one here; he, she, it (nearby)
+adas	pron	that (over there, remote); the one yonder
+yad	pron	who, which, what, that (relative pronoun); (yad ... tad) which ... that
+kim	pron	who? what? which?; why? whether? (also the first part of indefinite words: kim-cit)
+ena	pron	him, her, it (unstressed "that"; a stem used for some cases of idam and etad)
+asmad	pron	I, we, me, us (first-person pronoun)
+yuzmad	pron	you, thou (second-person pronoun)
+Bavat	pron	your honour, you (polite); sir, madam (takes a third-person verb)
+sarva	adj	all, every, whole, entire; everything
+viSva	adj	all, whole, every; the universe
+anya	adj	other, another, different; someone else
+anyatara	adj	one of two, either; another
+itara	adj	other, the other; remaining, different
+eka	pron	one, a single; alone; a certain; (plural) some
+sva	pron	own, one's own; oneself; (n.) property, wealth; (m.) kinsman
+para	adj	other, another; distant; highest; enemy; after; the next
+apara	adj	other, another; later, western; inferior
+uBa	adj	both
+uBaya	adj	of both kinds, both
+katara	adj	which of the two?
+katama	adj	which of many?
+yatara	adj	which of two (relative)
+yatama	adj	which of many (relative)
+anyatama	adj	any one of several
+ekatara	adj	one of two
+sama	adj	same, equal, even, alike; (in compounds) all
+kati	num	how many?
+etAvat	adj	so much, so many, this much
+iyat	adj	so much, this much, so far
+kiyat	adj	how much? how many?
+IdfSa	adj	of this kind, such
+tAdfSa	adj	of that kind, such
+yAdfSa	adj	of which kind, such as
+kIdfSa	adj	of what kind? what sort of?
+kaScana	adj	someone, anyone (with na: no one)
+dvi	num	two; a pair
+tri	num	three; a triad
+catur	num	four
+paYcan	num	five
+zaz	num	six
+saptan	num	seven
+azwan	num	eight
+navan	num	nine
+daSan	num	ten
+ekAdaSan	num	eleven
+dvAdaSan	num	twelve
+trayodaSan	num	thirteen
+caturdaSan	num	fourteen
+paYcadaSan	num	fifteen
+zoqaSan	num	sixteen
+saptadaSan	num	seventeen
+azwAdaSan	num	eighteen
+navadaSan	num	nineteen
+viMSati	num	twenty
+triMSat	num	thirty
+catvAriMSat	num	forty
+paYcASat	num	fifty
+zazwi	num	sixty
+saptati	num	seventy
+aSIti	num	eighty
+navati	num	ninety
+Sata	num	hundred
+sahasra	num	thousand
+ayuta	num	ten thousand
+lakza	num	a hundred thousand
+kowi	num	ten million; the extreme point, edge
+praTama	num	first; foremost; earlier
+dvitIya	num	second; a companion
+tftIya	num	third
+caturTa	num	fourth
+paYcama	num	fifth
+zazWa	num	sixth
+saptama	num	seventh
+azwama	num	eighth
+navama	num	ninth
+daSama	num	tenth
+# --- verbal roots
+BU	cl.1,10	to be, become, exist, come to be, happen
+as	cl.2	to be, exist, be present; (as an auxiliary) is, are
+as	cl.4	to throw, cast, shoot
+kf	cl.8,5	to do, make, perform, act; to put, cause
+gam	cl.1	to go, move, come; to reach, attain; to go to (a state)
+vac	cl.2	to say, speak, tell, declare
+dfS	cl.1	to see, look at, behold; to notice, consider
+Sru	cl.1	to hear, listen to; to learn; to be heard of
+jYA	cl.9	to know, understand, recognize, be aware of
+dA	cl.3,1	to give, grant, offer; to put, place
+dA	cl.2	to cut, divide, reap
+sTA	cl.1	to stand, stay, remain; to be (in a state); to stop
+i	cl.2	to go, come; to move on; to flow
+yA	cl.2	to go, travel, proceed; to depart
+vid	cl.2	to know, understand, be aware of
+vid	cl.6	to find, get, obtain; (passive) to be found, exist
+vid	cl.4	to be, exist; to happen
+han	cl.2	to strike, kill, slay, destroy; to hit
+pA	cl.1	to drink, sip
+pA	cl.2	to protect, guard, rule
+KyA	cl.2	to tell, announce, make known; to see (in ppp. "known as")
+brU	cl.2	to speak, say, tell, address
+ah	cl.5	to say, speak (perfect forms only)
+vad	cl.1,10	to speak, say, tell; to sound; to call
+vas	cl.1	to dwell, live, stay, spend the night
+vas	cl.2	to put on, wear, be clothed in
+vah	cl.1	to carry, convey, bear; to flow; to draw (a vehicle)
+nI	cl.1	to lead, guide, carry off; to bring to a state
+hf	cl.1,3	to take, carry off, seize, steal; to remove
+grah	cl.9	to seize, take hold of, grasp; to accept; to receive
+laB	cl.1	to get, obtain, receive; to find
+mf	cl.6	to die; to perish
+jan	cl.4,3	to be born, arise, come into being; to give birth
+pat	cl.1	to fly, fall, drop; to rush, alight
+ram	cl.1	to rest, delight, enjoy oneself; to stop
+ruh	cl.1	to climb, mount, ascend, grow
+viS	cl.6	to enter, go in, settle on; to be absorbed in
+sf	cl.1,3	to move, flow, run, go forward
+sad	cl.1,6	to sit, sink down, be depressed; to settle
+sah	cl.1,4	to bear, endure, withstand; to overcome, be able
+svap	cl.2	to sleep, lie down to sleep
+Bf	cl.1,3	to bear, carry, support, maintain, nourish
+Buj	cl.7,6	to eat, enjoy, consume; to experience, enjoy the use of; to rule
+man	cl.4,8	to think, believe, consider, suppose; to regard as
+yuj	cl.7,4,10	to join, yoke, harness, unite; to apply; to concentrate (the mind)
+yaj	cl.1	to worship by offering, sacrifice, perform a sacrifice
+yam	cl.1	to hold in check, restrain, control; to give, offer, stretch out
+vf	cl.5,9,1	to choose, select; to cover, enclose, hold back
+vft	cl.1,4	to turn, revolve, exist, be present, happen, behave
+vfD	cl.1	to grow, increase, thrive, prosper
+SaMs	cl.1	to praise, recite; to announce, declare, wish
+Sak	cl.5,4	to be able, can, be capable of
+Sam	cl.4,1	to become calm, cease, be extinguished, be pacified
+SI	cl.2	to lie down, lie, sleep, rest
+sU	cl.2,4,6	to give birth to, bring forth, produce
+sfj	cl.6,4	to let go, emit, create, send forth, pour out
+stu	cl.2	to praise, extol, celebrate
+spfS	cl.6	to touch, reach, affect
+smf	cl.1	to remember, recall, think of, call to mind
+has	cl.1	to laugh, smile; to mock
+hu	cl.3	to offer (into the fire), sacrifice
+hve	cl.1	to call, summon, invoke, challenge
+Df	cl.1,6	to hold, bear, support, wear; to maintain, keep
+DA	cl.3	to put, place, set; to hold, bestow, make
+DAv	cl.1	to run, hasten, flow
+DyE	cl.1	to think, meditate on, call to mind
+nam	cl.1	to bow, bend, bow down to, salute
+naS	cl.4	to be lost, perish, disappear, be destroyed
+pac	cl.1	to cook, boil, bake, ripen
+paW	cl.1	to read aloud, recite, study
+pracC	cl.6	to ask, question, inquire of
+pUj	cl.10	to honour, worship, revere
+pUr	cl.4,10	to fill, fulfil; to be filled, become full
+prI	cl.4,9	to please, gladden; (middle) to be pleased, delight in
+Bakz	cl.1	to eat, devour, consume
+Bid	cl.7	to split, break, pierce, divide
+BI	cl.3	to fear, be afraid of
+BAz	cl.1	to speak, say, tell
+mud	cl.1	to be glad, rejoice, be delighted
+muc	cl.6	to release, free, let go, loose; to give up
+yAc	cl.1	to ask for, beg, request, solicit
+rakz	cl.1	to protect, guard, defend; to watch over, preserve
+raYj	cl.1,4	to be coloured, be dyed; to be pleased, be attached to
+rud	cl.2	to weep, cry, lament
+liK	cl.6	to write, scratch, draw
+vraj	cl.1	to go, walk, proceed, wander
+Sap	cl.1,4	to curse, swear, take an oath
+Suc	cl.1,4	to grieve, mourn, lament; to burn
+snA	cl.2	to bathe, wash oneself
+smi	cl.1	to smile
+hA	cl.3	to leave, abandon, give up; to go away
+ji	cl.1	to conquer, win, defeat, overcome
+jIv	cl.1	to live, be alive; to revive
+tap	cl.1,4,10	to heat, burn, be hot; to practise austerity; to torment
+tF	cl.1	to cross, pass over, get across; to overcome
+tyaj	cl.1	to leave, abandon, give up, renounce
+tras	cl.4	to tremble, be afraid, fear
+dah	cl.1	to burn, consume with fire, scorch
+dam	cl.4	to be tamed, restrain oneself; to tame, subdue
+daMS	cl.1	to bite, sting
+dIp	cl.4	to shine, blaze, flame up
+duh	cl.2	to milk; to draw out, extract, yield
+dviz	cl.2	to hate, dislike, be hostile to
+dyut	cl.1	to shine, gleam, be bright
+nand	cl.1	to rejoice, be glad, be pleased
+nad	cl.1	to roar, resound, shout
+pad	cl.4	to go, step, fall; to attain, enter into
+Bram	cl.1,4	to wander, roam, move about; to err, be confused
+mA	cl.2,3,4	to measure, mete out; to compare; to form, create
+yat	cl.1	to strive, endeavour, try, make an effort
+yuD	cl.4	to fight, battle, combat
+lok	cl.1,10	to see, look at, behold, observe
+vyaD	cl.4	to pierce, strike, hit
+SAs	cl.2	to command, rule, teach, instruct
+kram	cl.1	to step, stride, walk; to advance, go on
+krI	cl.9	to buy, purchase
+krIq	cl.1	to play, sport, amuse oneself
+kzip	cl.6,4	to throw, cast, hurl; to send
+kzam	cl.1,4	to bear, endure, put up with; to forgive
+kzi	cl.1,5,6	to decay, be destroyed; to dwell
+kruD	cl.4	to be angry
+gE	cl.1	to sing, chant, recite
+cal	cl.1,6	to move, tremble, stir; to go away, waver
+ci	cl.5,10	to gather, pile up, collect; to build
+cint	cl.10	to think, ponder, reflect, consider
+cur	cl.10	to steal, rob
+car	cl.1	to move, go about, walk; to practise, perform, behave
+jap	cl.1	to mutter, recite in a low voice, repeat (a prayer)
+tan	cl.8,10	to stretch, extend, spread; to perform, produce
+tuz	cl.4	to be pleased, be content
+iz	cl.6,4,9	to wish, desire, want; to seek
+kfz	cl.1,6	to plough, draw, drag
+cit	cl.1	to perceive, notice, be aware, think
+jval	cl.1	to blaze, burn, shine
+sev	cl.1	to serve, attend upon, honour; to resort to, use
+sic	cl.6	to pour out, sprinkle, wet
+skand	cl.1	to leap, spring, jump; to attack
+stF	cl.9	to strew, spread, cover
+sPur	cl.6	to quiver, throb, flash
+svan	cl.1	to sound, resound
+mUrC	cl.1	to faint, swoon; to grow strong
+aS	cl.5	to reach, attain, pervade
+aS	cl.9	to eat, consume
+av	cl.1	to protect, favour, help
+Ap	cl.5	to obtain, reach, attain
+arh	cl.1,10	to deserve, be worthy of, be entitled to
+kamp	cl.1	to shake, tremble, quiver
+kam	cl.1	to love, desire, long for
+bAD	cl.1	to press, trouble, oppress, afflict
+trap	cl.1	to be ashamed, feel shame
+dfp	cl.4	to be proud, be arrogant
+mih	cl.1	to make water; to sprinkle
+nu	cl.2	to praise, shout
+As	cl.2	to sit, sit down, stay, remain; to be, stay on
+kaT	cl.10	to tell, narrate, relate
+kAS	cl.1	to shine, be visible
+tark	cl.10	to reason, consider, conjecture
+mfg	cl.10	to seek, hunt, search for
+vyaT	cl.1	to waver, tremble, be pained, suffer
+uc	cl.4	to be pleased with, be accustomed to
+ruD	cl.7	to obstruct, stop, shut in, besiege
+jYap	cl.10	to make known, ask, inform
+#
+# --- more particles and prefixes
+kadAcana	ind	ever, at any time; (with na) never
+kimu	ind	how much more, how much less; let alone
+drAk	ind	quickly, at once
+JaWiti	ind	quickly, suddenly, at once
+a	ind	(prefix, an- before a vowel) not, un-, without
+an	ind	(prefix before a vowel) not, un-, without
+su	ind	(prefix) well, good, very, easily
+vat	ind	(suffix) like, as: brAhmaRavat "like a brahmin"
+catasf	num	four (feminine)
+tisf	num	three (feminine)
+#
+# --- frequent nouns and adjectives whose first dictionary sense is not the usual one
+# Grammar: m, f, n, or several (mn) for a noun; adj for an adjective.
+Darma	m	law, duty, right conduct; virtue, merit; religion; nature or property of a thing
+loka	m	world; people, folk; region, realm (the heavens, the earth)
+guRa	m	quality, property; virtue, merit; strand, thread; one of the three constituents of nature (sattva, rajas, tamas); (after a numeral) -fold
+nAman	n	name; (nAma, as an indeclinable) by name, namely
+deha	m	body
+varRa	m	colour; class, caste; letter, sound; outward look
+kula	n	family, lineage, noble house; herd, swarm
+muni	m	sage, holy man, ascetic
+gfha	n	house, home; (m. pl.) wife and household
+raRa	m	battle, fight; (rarely) delight
+rAma	m	Rama (son of Dasaratha; also Parasurama and Balarama); (adj.) pleasing, lovely
+sUta	m	charioteer; bard (the son of a kshatriya by a brahmin woman)
+BIma	adj	terrible, fearsome; (m.) Bhima, the second of the Pandavas
+nala	m	Nala, king of the Nishadhas, husband of Damayanti; a kind of reed
+Sara	m	arrow; a kind of reed
+BArata	m	descendant of Bharata (often said to Arjuna or Dhrtarashtra); (n.) the story of the Bharatas
+Adi	m	beginning, first; (at the end of a compound) and so on, etc.: rAmAdayas "Rama and the others"
+arTa	m	aim, purpose; meaning, sense; wealth, property; thing, matter; (at the end of a compound) for the sake of
+Atman	m	self, oneself; soul, spirit; nature, essence; body
+putra	m	son; child
+tva	n	(suffix) -ness, -hood: makes abstract nouns (devatva "godhood")
+tA	f	(suffix) -ness, -ity: makes abstract nouns (devatA "divinity", janatA "people")
+rasa	m	juice, liquid; taste, flavour; essence; mood, sentiment (in poetics); mercury (in alchemy)
+karman	n	act, deed, work; rite; the fruit of past deeds; (in grammar) the object
+Bagavat	adj	blessed, illustrious, holy; (m.) the Lord; (vocative BagavaH) venerable sir
+kAla	m	time; the right time; death, all-destroying Time; (adj.) black, dark
+bala	n	strength, power, might; army, forces
+brahman	n	the absolute, Brahman; sacred word, Veda; (m.) Brahma, the creator; a priest
+rUpa	n	form, shape, appearance; beauty; colour; nature, character
+Pala	n	fruit; result, consequence, reward
+agni	m	fire; Agni, the god of fire
+pitf	m	father; (pl.) the fathers, the ancestors
+indra	m	Indra, king of the gods; (at the end of a compound) chief, best of
+puruza	m	man, person; human being; the self, the spirit (in Sankhya); the cosmic person
+guru	adj	heavy; important, grave; venerable; (m.) teacher, elder, father
+doza	m	fault, defect, flaw; harm; humour of the body (wind, bile, phlegm)
+kAma	m	desire, wish, love; Kama, the god of love
+yoga	m	joining, union; use, means, method; yoga, discipline of the mind; a conjunction
+fzi	m	seer, sage; poet of the Vedic hymns
+tapas	n	austerity, penance, ascetic practice; heat
+sattva	n	being, existence; goodness, purity (one of the three constituents); courage; a living creature
+kfzRa	adj	black, dark; (m.) Krishna; the dark half of a month
+muKa	n	mouth, face; front, opening; beginning; (at the end of a compound) headed by, facing
+BUta	n	being, creature; spirit, ghost; element; (adj., participle) become, been, being; (at the end of a compound) being, like
+pApa	adj	bad, evil, wicked; (n.) sin, evil deed, misfortune
+SrI	f	splendour, beauty; prosperity, fortune, wealth; Sri, the goddess of fortune (Lakshmi); (before names) revered
+anta	m	end, limit; border, edge; death; (at the end of a compound) ending in, up to
+suta	m	son
+suKa	n	happiness, comfort, ease, pleasure; (adj.) pleasant, happy
+kara	m	hand; ray of light; trunk of an elephant; tax; (adj., at the end of a compound) making, causing
+maDya	n	middle, centre; waist; (adj.) middle, central
+tejas	n	brilliance, splendour, glow; energy, power, majesty; fire
+vIra	m	hero, warrior; (adj.) brave, heroic
+jana	m	person, man; (pl.) people, folk
+Sabda	m	sound, noise; word
+pAda	m	foot; quarter; line of a verse; (pl., honorific) His Reverence
+mUla	n	root; base, foundation; origin, source
+jala	n	water
+varza	m	rain; year
+budDi	f	intellect, understanding, reason; mind; thought, judgement
+BAva	m	being, existence; state, condition; nature; feeling, emotion; intention, meaning
+Siva	adj	auspicious, kind, gracious; (m.) Siva; (n.) welfare, happiness
+mantra	m	sacred text, hymn, spell; counsel, advice, plan
+mAtra	n	measure, quantity; (at the end of a compound) only, mere, as much as
+hita	adj	beneficial, good, wholesome; (n.) welfare, benefit; (participle of DA) put, placed
+pada	n	step, footstep; place, position; word; line of a verse
+yuDizWira	m	Yudhishthira, the eldest of the Pandavas
+lakzaRa	n	mark, sign; characteristic; definition; (m.) Lakshmana, Rama's brother
+rAkzasa	m	demon, rakshasa; (adj.) demonic
+indriya	n	sense, sense organ; strength, power
+hari	m	Hari (Vishnu, Krishna); lion; monkey; horse; (adj.) tawny, yellowish, green
+tIrTa	n	bathing place, ford; place of pilgrimage; worthy person, teacher
+veda	m	the Veda, sacred knowledge; knowledge
+pArTa	m	son of Prtha (Arjuna, also Yudhishthira and Bhima)
+BIzma	m	Bhishma, grand-uncle of the Pandavas and the Kauravas; (adj.) terrible
+ratna	n	jewel, gem; (at the end of a compound) the best of its kind
+Gora	adj	terrible, frightful, dreadful
+patra	n	leaf; letter, document; wing, feather
+Dana	n	wealth, riches, property; prize
+BU	f	earth, ground; land; the world
+go	fm	cow, ox, bull; (pl.) cattle; (f.) the earth; speech; ray of light
+Barata	m	Bharata (Rama's brother; the ancestor of the Bharatas); actor
+saMSaya	m	doubt, uncertainty
+droRa	m	Drona, teacher of the Pandavas and the Kauravas; bucket, trough; a measure of grain
+arjuna	m	Arjuna, the third of the Pandavas; (adj.) white, bright
+vrata	n	vow, religious observance; rule of conduct
+Sakra	m	Sakra (Indra); (adj.) strong, mighty
+kuru	m	Kuru, ancestor of the Kauravas; (pl.) the Kurus and their land
+SAstra	n	treatise, science, body of teaching; rule, precept
+Soka	m	grief, sorrow
+kzaRa	m	moment, instant
+vahni	m	fire
+prasAda	m	grace, favour; calm, serenity, clarity
+Bakti	f	devotion, love, faith; part, division
+mArga	m	path, way, road; manner, method
+yama	m	Yama, the god of death; restraint, self-control
+kalpa	m	rule, procedure; a world age (a day of Brahma); (at the end of a compound) like, almost
+amfta	adj	immortal; (n.) nectar of immortality
+graha	m	planet; seizing, grasping; a demon that seizes
+mati	f	thought, opinion, intention; mind, understanding
+mAna	m	honour, respect; pride; measure
+sat	adj	being, existing; real, true; good, virtuous
+div	f	sky, heaven; day
+ap	f	water (plural Apas)
+yaSas	n	fame, glory, renown
+Bava	m	existence, worldly life; birth, origin; Bhava (Siva)
+rAga	m	colour, redness; passion, desire, love; musical mode
+AhAra	m	food; eating
+mAyA	f	illusion, magic; trick, deceit; the power that makes the world appear
+prakfti	f	nature; original state; primal matter (in Sankhya); (pl.) the subjects of a king
+yoni	f	womb; birthplace, origin, source
+vizRu	m	Vishnu
+rudra	m	Rudra (Siva); (adj.) terrible, howling
+citta	n	mind, thought, heart; (adj., participle) noticed, thought of
+vara	adj	best, excellent; (m.) boon, gift; bridegroom, suitor
+arka	m	the sun; ray of light; a plant with milky sap (Calotropis)
