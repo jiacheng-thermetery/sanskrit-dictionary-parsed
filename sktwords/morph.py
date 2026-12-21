@@ -1,0 +1,1772 @@
+"""Morphological analysis of one un-sandhied word.
+
+`Morph.analyze` looks a pada up in vidyut's kosha and turns every entry into an
+`Analysis`, with duplicates collapsed, artefacts of the kosha's mechanical
+generation removed, and the readings ranked by a structural prior.
+
+The prior (`Analysis.score`) is a rough log-probability built only from the
+shape of the reading; corpus frequencies are added elsewhere. It is the sum of
+
+====================================  ======================================
+closed-class word (pronoun, numeral,   0
+common particle)
+other indeclinable                     -1.2
+underived nominal stem                 -1.0
+finite verb                            -1.0 (-0.5 for an everyday root)
+verbal derivative (kṛdanta)            -1.0 + `labels.KRT_INFO[...].prior`
+                                       (-0.2 for a past participle down to
+                                       -5.5 for a zero-suffix root noun)
+absolutive, infinitive                 -0.5 + `labels.KRT_INFO[...].prior`
+====================================  ======================================
+
+and of these adjustments:
+
+* case: nom 0, acc -0.1, gen -0.4, ins -0.6, loc -0.6, dat -1.0, abl -1.0, voc -1.5
+* number: sg 0, pl -0.5, du -1.5 (not applied to numerals)
+* tense: present 0, imperfect -0.4, perfect -0.5, optative -0.5, imperative -0.4,
+  future -0.6, aorist -1.2, periphrastic future -2.5, conditional -3.0,
+  benedictive -3.5, subjunctive -6.0; future participles -1.5
+* person: 3rd 0, 1st -1.1, 2nd -1.0; passive -0.3 in the present system, -1.0 in a
+  finite form of another tense
+* derived stems: causative -0.7, desiderative -2.5, intensive -3.5
+* a root that is not the usual one of its homonyms: up to -2.0
+* a one- or two-letter noun stem: -4.0 / -2.5
+* a gender the stem is not recorded with: -1.5 (m. / n.) or -2.5 (f.); only -0.5 for the
+  neuter of an a-stem recorded as masculine, which the kosha has for many neuters and adjectives
+* each prefix beyond the first: -0.3
+* a derivative whose stem is also listed as an underived noun: -0.8
+* the enclitic pronouns me, te, nas, vas ...: -0.2
+* an everyday neuter in -as, -is, -us (manas, cakzus): +0.2, and -1.0 for a rare stem
+  built on one (manasA)
+* a root noun that does not stand on its own (kft, Srut beside kfta, Sruta): -1.0
+* an indeclinable that is also a case form of a listed noun (kAle, nAmnA): -1.0
+
+Scores therefore run from 0 down to about -9. Readings more than 5 below the
+best one of a word are not returned.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import time
+from collections import OrderedDict
+from dataclasses import replace
+from pathlib import Path
+from typing import Callable, Iterable, NamedTuple, Optional
+
+from vidyut.kosha import Builder, DhatuEntry, Kosha, PadaEntry, PratipadikaEntry
+from vidyut.prakriya import DhatuPada, Krt, Pada, Prayoga, Purusha, Vacana, Vyakarana
+from vidyut.prakriya import Lakara as VLakara
+from vidyut.prakriya import Linga as VLinga
+from vidyut.prakriya import Vibhakti as VVibhakti
+
+from . import paths
+from .labels import (
+    GANA,
+    KRT_ALIAS,
+    KRT_INFO,
+    LAKARA,
+    LINGA,
+    PRAYOGA,
+    PREFIX_CANON,
+    PURUSHA,
+    SANADI_INFO,
+    VACANA,
+    VIBHAKTI,
+    iast,
+    krt_label,
+    nominal_label_en,
+    nominal_label_sa,
+    secondary_label_sa,
+    verb_label_en,
+    verb_label_sa,
+)
+from .types import Analysis
+
+_Tinanta = PadaEntry.Tinanta
+_Basic = PratipadikaEntry.Basic
+
+STEM_CACHE_VERSION = 5
+
+# --- phonology -------------------------------------------------------------------------
+
+VOWELS = frozenset("aAiIuUfFxXeEoO")
+_VOICELESS = frozenset("kKcCwWtTpPSzs")
+_HOMORGANIC = {
+    **dict.fromkeys("kKgG", "N"), **dict.fromkeys("cCjJ", "Y"), **dict.fromkeys("wWqQ", "R"),
+    **dict.fromkeys("tTdD", "n"), **dict.fromkeys("pPbB", "m"), **dict.fromkeys("Szsh", "M"),
+    "N": "N", "Y": "Y", "R": "R", "n": "n", "m": "m",
+}
+_DEVOICE = {"g": "k", "q": "w", "d": "t", "b": "p"}
+_VOICE = {v: k for k, v in _DEVOICE.items()}
+# Sounds that may stand between r / f / z and an n that they retroflex (A. 8.4.2).
+_NATVA_TRANSPARENT = VOWELS | frozenset("yvhkKgGNpPbBmM")
+_IT_VOWEL = re.compile(r"[aAiIuUfFxXeEoO]~")
+
+
+def bare_root(aupadeshika: str, adanta: bool = False) -> str:
+    """Strip the Pāṇinian markers from a root as the dhātupāṭha teaches it.
+
+    Only used where vidyut's own clean text is a derived stem (class 10 roots
+    and a few roots with a built-in suffix such as ``gup`` / ``gopAya``).
+    """
+    s = aupadeshika.replace("\\", "").replace("^", "")
+    for marker in ("Yi", "wu", "qu"):
+        if s.startswith(marker) and len(s) > 3:
+            s = s[2:]
+            break
+    irit = s.endswith("i~r")
+    if irit:
+        s = s[:-3]
+    idit = not irit and re.search(r"i~[a-zA-Z]?$", s) is not None
+    ends_in_consonant = bool(s) and s[-1] not in VOWELS and s[-1] != "~"
+    s = _IT_VOWEL.sub("", s)
+    if ends_in_consonant and not irit and len(s) > 1 and any(c in VOWELS for c in s[:-1]):
+        s = s[:-1]
+    elif adanta and len(s) > 2 and s.endswith("a") and not aupadeshika.endswith("~"):
+        s = s[:-1]
+    if s.startswith("z") and s[1:2] != "v":
+        s = "s" + {"w": "t", "W": "T", "R": "n"}.get(s[1:2], s[1:2]) + s[2:]
+    elif s.startswith("R"):
+        s = "n" + s[1:]
+    if idit:
+        last = max((i for i, c in enumerate(s) if c in VOWELS), default=-1)
+        after = s[last + 1:last + 2]
+        if last >= 0 and after and after not in "NYRnmM":
+            s = s[:last + 1] + _HOMORGANIC.get(after, "n") + s[last + 1:]
+    s = re.sub(r"n(?=[kKgGcCjJwWqQpPbBSzsh])", lambda m: _HOMORGANIC[s[m.end()]], s)
+    s = re.sub(r"(?<=[aiufx])C", "cC", s)
+    s = re.sub(r"([iu])(?=[rv][^aAiIuUfFxXeEoOy]$)", lambda m: m.group(1).upper(), s)
+    return s
+
+
+# Roots whose initial s is retroflexed after a prefix ending in i or u
+# (A. 8.3.65 ff.), with the prefixes that do it where the rule names them.
+_SATVA_ANY = frozenset({"su", "sU", "so", "stu", "stuB", "sTA", "siD", "sic", "saYj", "svaYj",
+                        "sad", "stamB"})
+_SATVA_AFTER = {
+    "sev": ("pari", "ni", "vi"), "siv": ("pari", "ni", "vi"), "sah": ("pari", "ni", "vi"),
+    "syand": ("anu", "vi", "pari", "aBi", "ni"), "skamB": ("vi",), "svan": ("vi",),
+}
+# After pra, pari, ..., the prefix ni becomes Ri only before these roots (A. 8.4.17).
+_NI_NATVA_ROOTS = frozenset({"gad", "nad", "pat", "pad", "dA", "DA", "de", "do", "De", "mA", "so",
+                             "han", "yA", "vA", "drA", "psA", "vap", "vah", "Sam", "ci", "dih"})
+_R_PREFIXES = frozenset({"pra", "pari", "parA", "nis", "dus"})
+# Roots that may take an s between certain prefixes and themselves (saṃskṛ, pariṣkṛ, upaskṛ).
+_SUT = {"kf": ("sam", "pari", "upa"), "kF": ("apa", "prati", "upa")}
+
+
+def canonical_prefixes(prefixes: Iterable[str]) -> tuple[str, ...]:
+    """vidyut's prefix spellings (``AN``, ``nir``, ``nir anu``) as citation forms."""
+    out = []
+    for p in prefixes:
+        out.extend(PREFIX_CANON.get(x, x) for x in p.split())
+    return tuple(out)
+
+
+def _join_one(prefix: str, rest: str, from_a: bool) -> tuple[str, bool]:
+    """Join one prefix to what follows; ``from_a`` says ``rest`` begins with A + i/u."""
+    c = rest[0]
+    if prefix in ("nis", "dus"):
+        base = prefix[:2]
+        if c not in _VOICELESS:
+            if c == "r":
+                return base[0] + base[1].upper() + rest, False
+            return base + "r" + rest, False
+        if c in "kKpP":
+            return base + ("H" if rest[1:2] in ("S", "z", "s") else "z") + rest, False
+        if c in "wW":
+            return base + "z" + rest, False
+        if c in "cC":
+            return base + "S" + rest, False
+        if c in "tT":
+            return base + "s" + rest, False
+        return base + "H" + rest, False
+    if prefix == "sam":
+        return ("sam" if c in VOWELS else "saM") + rest, False
+    if prefix == "ud":
+        if c in VOWELS or c in "gGdDbByrv":
+            return "ud" + rest, False
+        if c == "h":
+            return "udD" + rest[1:], False
+        if c == "S":
+            return "ucC" + rest[1:], False
+        if c == "s" and rest[1:2] in ("t", "T"):
+            return "ut" + rest[1:], False
+        assimilated = {"c": "c", "C": "c", "j": "j", "J": "j", "w": "w", "W": "w", "q": "q",
+                       "Q": "q", "l": "l", "n": "n", "m": "n"}.get(c, "t")
+        return "u" + assimilated + rest, False
+    if c not in VOWELS:
+        return prefix + ("c" if c == "C" else "") + rest, False
+    head, last = prefix[:-1], prefix[-1]
+    if last in "aA":
+        if c in "aA":
+            return head + "A" + rest[1:], False
+        if c in "iI":
+            return head + "e" + rest[1:], prefix == "A"
+        if c in "uU":
+            return head + "o" + rest[1:], prefix == "A"
+        if c in "fF":
+            return head + "Ar" + rest[1:], False
+        # a root's own e / o, and one made by A, swallow the prefix vowel
+        return head + rest, from_a and c in "eo"
+    if last in "iI":
+        if c in "iI":
+            return head + "I" + rest[1:], False
+        return head + "y" + rest, False
+    if c in "uU":
+        return head + "U" + rest[1:], False
+    return head + "v" + rest, False
+
+
+def join_prefixes(prefixes: Iterable[str], root: str, aupadeshika: str = "",
+                  sut: bool = False) -> str:
+    """Prefixes joined to a root as dictionaries list the verb.
+
+    ``sam+ava+i`` gives ``samave``, ``anu+i`` ``anvi``, ``ud+sTA`` ``utTA``,
+    ``ni+sad`` ``nizad``, ``pra+nam`` ``praRam``, ``sam+gam`` ``saMgam``.
+    With ``sut`` the s of ``saMskf`` / ``parizkf`` / ``upaskf`` is inserted.
+    """
+    prefixes = canonical_prefixes(prefixes)
+    if not prefixes:
+        return root
+    inner = prefixes[-1]
+    cur = root
+    marker_free = aupadeshika.replace("\\", "")
+    for marker in ("Yi", "wu", "qu"):
+        if marker_free.startswith(marker):
+            marker_free = marker_free[2:]
+            break
+    if sut and inner in _SUT.get(root, ()):
+        cur = ("z" if inner == "pari" else "s") + cur
+    elif cur.startswith("s") and inner[-1] in "iu" and (
+            (root in _SATVA_ANY and not (root == "sad" and inner == "prati"))
+            or inner in _SATVA_AFTER.get(root, ())):
+        cur = "z" + {"t": "w", "T": "W", "n": "R"}.get(cur[1:2], cur[1:2]) + cur[2:]
+    elif root == "stamB" and inner == "ava":
+        cur = "zw" + cur[2:]
+    elif marker_free.startswith("R") and cur.startswith("n"):
+        # n of a root taught with R is retroflexed by an r in the prefixes
+        before = "".join(prefixes)
+        for ch in reversed(before.replace("nis", "nir").replace("dus", "dur")):
+            if ch == "r":
+                cur = "R" + cur[1:]
+                break
+            if ch not in _NATVA_TRANSPARENT:
+                break
+    if root == "an" and inner == "pra":
+        prefixes, cur = prefixes[:-1], "prAR"
+    from_a = False
+    for i in range(len(prefixes) - 1, -1, -1):
+        p = prefixes[i]
+        if p == "ni" and i > 0 and prefixes[i - 1] in _R_PREFIXES and root in _NI_NATVA_ROOTS:
+            p = "Ri"
+        cur, from_a = _join_one(p, cur, from_a)
+    if root == "ay" and "r" in cur[:-2]:
+        # the r of a prefix becomes l before ay (palAyate)
+        i = cur[:-2].rindex("r")
+        cur = cur[:i] + "l" + cur[i + 1:]
+    return cur
+
+
+def natva(before: str, suffix: str) -> str:
+    """Retroflex the first n of ``suffix`` when ``before`` conditions it (A. 8.4.2)."""
+    i = suffix.find("n")
+    if i < 0:
+        return suffix
+    for ch in reversed(before + suffix[:i]):
+        if ch in "rfFz":
+            return suffix[:i] + "R" + suffix[i + 1:]
+        if ch not in _NATVA_TRANSPARENT:
+            break
+    return suffix
+
+
+def _common_prefix(a: str, b: str) -> int:
+    n = min(len(a), len(b))
+    i = 0
+    while i < n and a[i] == b[i]:
+        i += 1
+    return i
+
+
+def _nasal_neutral(s: str) -> str:
+    """Make anusvara and class nasals before a consonant compare equal."""
+    return re.sub(r"[NYRnmM](?=[^aAiIuUfFxXeEoO])", "M", s)
+
+
+_PEEL_VOCALIC = (
+    ("pra", "pra"), ("parA", "parA"), ("apa", "apa"), ("ava", "ava"), ("upa", "upa"),
+    ("A", "AN"), ("anu", "anu"), ("su", "su"), ("aDi", "aDi"), ("api", "api"), ("ati", "ati"),
+    ("aBi", "aBi"), ("prati", "prati"), ("pari", "pari"), ("vi", "vi"), ("ni", "ni"),
+)
+
+
+def peel_prefix(pada: str) -> list[tuple[str, str]]:
+    """Ways to read ``pada`` as one prefix joined to a shorter word.
+
+    Returns (prefix as vidyut names it, remainder) pairs; the remainder is the
+    word as it would stand without the prefix, with the junction sandhi and
+    the retroflexion the prefix causes undone. Nothing is checked against a
+    dictionary here.
+    """
+    out: list[tuple[str, str]] = []
+    n = len(pada)
+    if n < 5:
+        return out
+
+    def add(raw: str, rest: str) -> None:
+        if len(rest) < 2:
+            return
+        out.append((raw, rest))
+        if rest[0] == "R":
+            out.append((raw, "n" + rest[1:]))
+        elif rest[0] == "z":
+            out.append((raw, "s" + {"w": "t", "W": "T", "R": "n"}.get(rest[1], rest[1]) + rest[2:]))
+        elif rest[:2] == "cC":
+            out.append((raw, rest[1:]))
+
+    if pada.startswith("sa") and pada[2] in "mMNYRn":
+        if (pada[3] in VOWELS) == (pada[2] == "m") or (pada[2] == "m" and pada[3] in "pPbBm"):
+            add("sam", pada[3:])
+    if pada[0] == "u" and pada[1] in "dtcjwqln":
+        add("ud", pada[2:])
+        if pada[1:3] in ("tT", "tt"):
+            add("ud", "s" + pada[2:])
+        elif pada[1:3] == "dD":
+            add("ud", "h" + pada[3:])
+        elif pada[1:3] == "cC":
+            add("ud", "S" + pada[3:])
+    for base, raw in (("ni", "nis"), ("du", "dus")):
+        if pada.startswith(base) and pada[2] in "rSzsH":
+            add(raw, pada[3:])
+        elif pada.startswith(base[0] + base[1].upper() + "r"):
+            add(raw, pada[2:])
+    for prefix, raw in _PEEL_VOCALIC:
+        head, last = prefix[:-1], prefix[-1]
+        if not pada.startswith(head) or n < len(prefix) + 2:
+            continue
+        after = pada[len(head):]
+        c, tail = after[0], after[1:]
+        if c == last and tail[0] not in VOWELS:
+            add(raw, tail)
+        if last in "aA":
+            for merged, parts in (("A", "aA"), ("e", "iIe"), ("o", "uUo"), ("E", "eE"), ("O", "oO")):
+                if c == merged:
+                    for part in parts:
+                        add(raw, part + tail)
+            if after.startswith("Ar"):
+                add(raw, "f" + after[2:])
+        elif last == "i":
+            if c == "y" and tail[0] in VOWELS:
+                add(raw, tail)
+            elif c == "I":
+                add(raw, "i" + tail)
+                add(raw, "I" + tail)
+        elif c == "v" and tail[0] in VOWELS:
+            add(raw, tail)
+        elif c == "U":
+            add(raw, "u" + tail)
+            add(raw, "U" + tail)
+    return out
+
+
+_ANUSVARA = re.compile(r"M(?=[kKgGNcCjJYwWqQRtTdDnpPbBm])")
+
+
+def lookup_forms(word: str) -> tuple[str, ...]:
+    """The kosha spellings a typed word may stand for.
+
+    A final visarga is tried as ``s`` and ``r``, a final anusvara as ``m``; an
+    anusvara before a stop is also tried as the nasal of that stop's class
+    (``saMGa`` as ``saNGa``), which is how the kosha spells it.
+    """
+    if word.endswith("H"):
+        forms: tuple[str, ...] = (word[:-1] + "s", word[:-1] + "r")
+    elif word.endswith("M"):
+        forms = (word[:-1] + "m",)
+    else:
+        forms = (word,)
+    if "M" in forms[0]:
+        forms += tuple(
+            nasal for nasal in (
+                _ANUSVARA.sub(lambda m, f=f: _HOMORGANIC[f[m.end()]], f) for f in forms)
+            if nasal not in forms)
+    return forms
+
+
+# --- closed classes ----------------------------------------------------------------------
+
+# Stems declined pronominally. The kosha records one gender for most of them
+# although they are used in all three.
+PRONOUNS = frozenset("""
+    asmad yuzmad tad etad idam adas yad kim tyad ena Bavat sarva viSva anya anyatara itara
+    katara katama eka ekatara uBa uBaya sva para pUrva apara avara dakziRa uttara aDara
+    antara tva tvat nema sama sima
+""".split())
+_CORE_PRONOUNS = frozenset(
+    "asmad yuzmad tad etad idam adas yad kim sarva anya eka uBa".split())
+# Unaccented short forms of the personal pronouns; each has a commoner homonym or two.
+_ENCLITICS = frozenset("me te nas vas mA tvA nO vAm".split())
+NUMERALS = frozenset("dvi tri catur paYcan zaz saptan azwan navan daSan tisf catasf".split())
+# Words without a gender of their own: the personal pronouns and the numerals from five up.
+_GENDERLESS = frozenset("asmad yuzmad paYcan zaz saptan azwan navan daSan kati".split())
+# Nouns used in the plural only.
+_PLURAL_ONLY = frozenset({"ap"})
+# Genders the kosha records wrongly.
+_LINGA_OVERRIDE = {"mAtf": ("f",), "ap": ("f",)}
+# Root nouns that are everyday words on their own; the others close compounds (-kft, -jit).
+_ROOT_NOUNS = frozenset("""
+    vAc diS kzuD yuD mud ruc tviz dfS viS sraj ruj Suc tfz tvac gir pur Dur BU DI SrI hrI BI
+    dviz ap nf pad mAs Apad sampad vipad saMsad parizad upanizad samiD saMvid pratipad Sarad
+    samrAj fc yuj Buj
+""".split())
+_ROOT_NOUN = -1.0
+_FROZEN = -1.0
+_UNRECORDED_NEUTER = -0.5
+_EXTRA_PREFIX = -0.3
+_CORE_PARTICLES = frozenset("""
+    ca vA na eva api tu hi iti iva atra tatra yatra kutra atas tatas yatas kutas itas aTa
+    yadi yadA tadA kadA sadA yaTA taTA kaTam evam iha adya punar saha vinA mA sma ha vE kila
+    Kalu nanu nUnam ced cet uta aho he Bos prati anu upari aDas antar bahis atIva
+    itTam idAnIm aDunA sarvatra sarvadA ekadA purA tAvat yAvat svayam miTas prAyas alam
+    nAma namas svasti kva tarhi yarhi sakft muhur SaSvat pratyuta
+    kintu kiYca aTavA yadyapi taTApi sahasA sAkzAt satatam bata hanta Dik aNga aye ayi are
+    re Am om svAhA svaDA pUrvam paScAt puras puratas pfzWatas agre ciram cirAt JaWiti sapadi
+    sadyas Svas hyas prAtar sAyam divA naktam nityam prAk UrDvam tiryak samyak pfTak
+    nAnA mfzA miTyA vfTA muDA tUzRIm anyatra ekatra amutra paratra anyaTA sarvaTA
+    sarvatas samantAt paritas aBitas uBayatas anyatas tadAnIm antarA
+    antareRa fte sArDam sAkam aDastAt uparizwAt purastAt parastAt arvAk uccEs nIcEs
+    SanEs ekaDA dviDA bahuDA SataSas kramaSas prAyaSas bahuSas sarvaSas asakft yugapat dvis
+    tris akasmAt aTo no nahi cana cit svid nu u drAk Izat manAk
+""".split())
+# Indeclinables that readily stand first in a compound.
+_COMPOUND_PARTICLES = frozenset("""
+    a an su dus dur nis nir sa saha ku kad aDas antar bahis punar yaTA taTA sadA svayam prati
+    anu ati aDi upa apa ava ud pari aBi ni pra vi sam A parA miTas sAkzAt alam evam itTam
+    itas tatas atas tatra atra anyatra sarvatra upari puras tiras Avis prAdus divA naktam
+    ciram
+""".split())
+# Short stems that are real words.
+_SHORT_STEMS = frozenset("go nO rE DI BU BI nf Ka ap dyo dyu".split())
+
+# Everyday neuters in -as, -is, -us. The kosha lists a rare a-stem beside most of them
+# (mana beside manas), and a derived stem on some (manasA, cakzuza).
+_COMMON_S_STEMS = frozenset("""
+    manas tapas tejas yaSas Siras vacas tamas rajas namas vayas saras naBas ojas cetas payas
+    uras Sreyas BUyas Candas medas retas srotas enas aMhas amBas arRas rahas sadas rakzas
+    vakzas varcas ayas Agas eDas cakzus Danus Ayus vapus yajus havis jyotis arcis sarpis barhis
+""".split())
+_S_STEM_BYFORMS = frozenset(
+    (stem if stem.endswith("as") else stem[:-1] + "z") + suffix
+    for stem in _COMMON_S_STEMS for suffix in ("a", "A", "in"))
+_COMMON_NOUN = 0.2
+_BYFORM = -1.0
+_GENDER_ORDER = {None: 0, "m": 0, "n": 1, "f": 2}
+
+# Roots in everyday use, each with the classes it is usually conjugated in,
+# most usual first. A reading from another class of the same root, or from a
+# root that is not listed, is ranked lower (see `Morph._root_prior`).
+_COMMON_ROOTS = {
+    root: tuple(int(g) for g in ganas.split(","))
+    for root, _, ganas in (item.partition(":") for item in """
+    kf:8 BU:1 as:2,4 gam:1 vac:2 dA:3,1 dfS:1 sTA:1 i:2 yA:2 vid:2,6,4 jYA:9 Sru:1 han:2 nI:1
+    grah:9 brU:2 vad:1 pat:1 man:4,8 laB:1 ji:1 tyaj:1 yuj:7,4 Ap:5 As:2 vas:1,2 car:1 hf:1
+    smf:1 pA:1,2 DA:3 muc:6 kzip:6,4 viS:6 ruD:7 Bid:7 Cid:7 Buj:7,6 tan:8 krI:9 banD:9 su:5
+    Sak:5 ci:5 vf:5,9 Bf:3,1 hu:3 hA:3 sev:1 BAz:1 Ikz:1 SuB:1 Df:1,6 sf:1 sfp:1 kram:1
+    Bram:1,4 ram:1 ruh:1 tF:1 yaj:1 pac:1 sad:1,6 vah:1 vft:1 vfD:1 sfj:6,4 iz:6,4 pracC:6
+    spfS:6 liK:6 tud:6 diS:6 lip:6 sic:6 mf:6 kF:6 gF:6,9 aS:9,5 stu:2 SI:2 SAs:2 duh:2 rud:2
+    svap:2 Svas:2 dviz:2 ad:2 pU:9,1 lU:9 muz:9 manT:9,1 kliS:9,4 stf:5 stF:9 mA:2,3,4
+    div:4 jan:4 pad:4 nft:4 tuz:4 puz:4,9 naS:4 kup:4 kruD:4 muh:4 yuD:4 buD:4,1 siD:4,1
+    Sam:4 dam:4 snih:4 dIp:4 tfp:4 tras:4 duz:4 Suz:4 Sram:4 hfz:4,1 mad:4 kzuB:4,1 luB:4
+    vyaD:4 Sliz:4 kzam:1,4 tam:4 SuD:4 ruz:4,1 nah:4 druh:4 lup:6,4 kfS:4 qI:4,1
+    cur:10 cint:10 kaT:10 gaR:10 pUj:10 Bakz:10 taq:10 pAl:10 BUz:10 lakz:10 mantr:10 arT:10
+    daRq:10 varR:10 rac:10 pIq:10 kzal:10 tul:10 spfh:10 mfg:10 gavez:10 Gaww:10 cud:10
+    Cad:10 tark:10 sUc:10 mArg:10 kIrt:10 pUr:10,4 sAntv:10 kal:10 mAn:10,1 cUrR:10 KaRq:10
+    tantr:10 yantr:10 kuts:10 guRW:10 duHK:10 carc:10 Barts:10 kumAr:10
+    kfp:1 kam:1 ruc:1 mud:1 yat:1 vand:1 Sikz:1 kamp:1 BAs:1 dyut:1 has:1 jIv:1 rakz:1
+    nind:1 gE:1 DyE:1 hve:1 ve:1 jval:1 cal:1 Pal:1 kzar:1 tvar:1 vraj:1 aw:1 arh:1 arc:1
+    arj:1 Uh:1 eD:1 kAS:1,4 krIq:1 kruS:1 KAd:1 guh:1 Guz:1 cumb:1 jalp:1 tap:1,4 dah:1
+    nand:1 nam:1 paW:1 bAD:1 Baj:1 BaR:1 Bikz:1 yAc:1 raw:1 rAj:1 lap:1 lamb:1 laz:1 loc:1
+    lok:1,10 vap:1 vam:1 vfz:1 vep:1 vyaT:1 SaMs:1 SaNk:1 Sap:1,4 Suc:1 Sri:1 SlAG:1 sah:1
+    sPur:6 sraMs:1 sru:1 svad:1 svan:1 hiMs:7,10 hlAd:1 hras:1 kzi:1,5,6 gad:1 gal:1 gAh:1
+    gup:1 GrA:1 cezw:1 cyu:1 jF:4,9 jfmB:1 day:1 dal:1 du:5 dF:9 dru:1 DAv:1 DU:5,9 DmA:1
+    Dvan:1 DvaMs:1 nard:1 nud:6 pF:3,9 pyE:1 praT:1 prI:9,4 plu:1 bfMh:1 BaYj:7 BI:3
+    BraMS:1,4 majj:6 mil:6 miz:6 mI:9,4 mIl:1 mfd:9 mfS:6 mfz:4 mlE:1 yam:1 yas:4 yu:2
+    raYj:4,1 raB:1 rAD:5,4 ric:7 ru:2 ruj:6 laNG:1,10 lajj:6 las:1 lA:2 lih:2 lI:4,9 luW:1
+    luRW:1,10 vaYc:1,10 vA:2 vAYC:1 vij:6,7 vI:2 vfj:7 vraSc:6 Sad:1 Siz:7 SF:9 So:4 Svi:1
+    zWiv:1,4 saYj:1 sAD:5 siv:4 sU:2,4 skand:1 stamB:9,1 snA:2 spand:1 sparD:1 sPuw:6,1 smi:1
+    syand:1 svaYj:1 svid:4,1 heq:1 hrI:3 hval:1 aYj:7 aYc:1 an:2 am:1 av:1 fD:5,4 f:1,3
+    fz:6 ej:1 Ir:2 IS:2 Ih:1 kANkz:1 kUj:1 kUrd:1 kft:6,7 kfz:1,6 klam:4 klid:4 kvaT:1 kzuD:4
+    Kan:1 Kid:4,6,7 KyA:2 garj:1 garh:1 gfD:4 granT:9 glE:1 carv:1 cyut:1 jap:1 jAgf:2 juz:6
+    tarj:1 tfz:4 trE:1 dAS:1 dih:2 dIkz:1 df:6 dfp:4 do:4 drA:2 cakz:2 mfj:2 vaS:2
+    nij:3 piz:7 inD:7 san:8 kzaR:8 krand:1 Kel:1 guYj:1 gras:1 GUrR:1,6 cit:1 jvar:1 takz:1
+    trap:1 nad:1 paR:1 pyAy:1 mUrC:1 lag:1 val:1 valg:1 vAS:4 sKal:1 stan:1 sPAy:1 hez:1
+    kas:1 kuc:6,1 kaz:1 cam:1 tviz:1 dakz:1 De:1 Dfz:5,10 luYc:1 Brajj:6 Cfd:7 tfh:7
+    """.split())
+}
+# The first of these are listed most frequent first, which settles ties (vakzyati is vac
+# before it is vah).
+_ROOT_RANK = {root: rank for rank, root in enumerate(list(_COMMON_ROOTS)[:40])}
+# Roots of class 10 whose dhātupāṭha form is not how dictionaries cite them.
+_ROOT_OVERRIDE = {"kFta~": "kIrt", "mleCa~": "mlecC"}
+
+_CASE_PRIOR = {"nom": 0.0, "acc": -0.1, "gen": -0.4, "ins": -0.6, "loc": -0.6, "dat": -1.0,
+               "abl": -1.0, "voc": -1.5}
+_NUMBER_PRIOR = {"sg": 0.0, "pl": -0.5, "du": -1.5}
+_TENSE_PRIOR = {"lat": 0.0, "lan": -0.4, "lit": -0.5, "vidhilin": -0.5, "lot": -0.4, "lrt": -0.6,
+                "lun": -1.2, "lut": -2.5, "lrn": -3.0, "ashirlin": -3.5, "let": -6.0}
+_PRESENT_SYSTEM = frozenset({"lat", "lan", "lot", "vidhilin"})
+_PERSON_PRIOR = {"3": 0.0, "1": -1.1, "2": -1.0}
+_SECONDARY_PRIOR = {"causative": -0.7, "desiderative": -2.5, "intensive": -3.5,
+                    "denominative": -2.0}
+_SHADOWED = -0.8
+# A finite form of an everyday root is likelier than a rare noun that looks the same.
+_COMMON_VERB = 0.5
+# Readings this far below the best one are not reported.
+_MARGIN = 5.0
+# The gender of action nouns made with these suffixes.
+_KRT_GENDER = {"GaY": "m", "ap": "m", "naN": "m", "nan": "m", "aTuc": "m", "ki": "m",
+               "lyuw": "n", "ktin": "f", "a": "f", "aN": "f", "ani": "f", "ni": "f"}
+_KIND_ORDER = {"I": 0, "B": 1, "T": 2, "A": 3, "K": 4}
+# Suffixes whose stems end in -in and lose the n before another compound member.
+# Roots that borrow their forms outside the present from another root. A borrowed form
+# is read under the root it comes from, where dictionaries list it.
+_SUPPLETIVE = {("as", 2): ("BU", 1), ("brU", 2): ("vac", 2)}
+
+_LENDERS = {lender: borrower for borrower, lender in _SUPPLETIVE.items()}
+
+_IN_KRTS = frozenset({"Rini", "ini", "GinuR"})
+# A participle whose stem the kosha also lists as a plain noun or adjective
+# stands in for that entry; the listing only confirms that the form is in use.
+_SUPERSEDES_BASIC = frozenset({"kta", "ktavatu", "tavya", "anIyar"})
+
+# kṛt suffixes whose stems go into the inventory of compound members.
+STEM_KRTS = frozenset({
+    "kta", "ktavatu", "Satf", "SAnac", "tavya", "anIyar", "yat", "Ryat", "kyap",
+    "lyuw", "GaY", "tfc", "Rvul", "ktin", "ac", "ap", "Rini",
+})
+
+# Compound forms the kosha cannot supply: compound form -> (stem, is indeclinable, score).
+_EXTRA_STEMS = {
+    **{form: (stem, False, 0.0) for form, stem in (
+        ("mad", "asmad"), ("asmad", "asmad"), ("tvad", "yuzmad"), ("yuzmad", "yuzmad"),
+        ("tad", "tad"), ("etad", "etad"), ("yad", "yad"), ("kim", "kim"), ("idam", "idam"),
+        ("adas", "adas"), ("Bavat", "Bavat"), ("mahA", "mahat"), ("sva", "sva"),
+        ("sarva", "sarva"), ("anya", "anya"), ("eka", "eka"), ("uBaya", "uBaya"))},
+    **{form: (stem, True, 0.0) for form, stem in (
+        ("a", "a"), ("an", "a"), ("su", "su"), ("dus", "dus"), ("nis", "nis"), ("sa", "sa"),
+        ("ku", "ku"), ("kad", "ku"))},
+    **{form: (stem, False, -1.0) for form, stem in (
+        ("dvA", "dvi"), ("azwA", "azwan"), ("ahar", "ahan"), ("ahas", "ahan"),
+        ("mAtA", "mAtf"), ("pitA", "pitf"), ("pum", "puMs"), ("vidvat", "vidvas"))},
+}
+
+
+# Inflected forms the kosha lacks: pada -> (stem, gender, case, number) readings.
+def _supplement_table() -> dict[str, list[tuple[str, str, str, str]]]:
+    table: dict[str, list[tuple[str, str, str, str]]] = {}
+    rows = """
+    ena m enam:acc.sg enO:acc.du enAn:acc.pl enena:ins.sg enayos:gen.du enayos:loc.du
+    ena f enAm:acc.sg ene:acc.du enAs:acc.pl enayA:ins.sg enayos:gen.du enayos:loc.du
+    ena n enat:acc.sg enad:acc.sg ene:acc.du enAni:acc.pl enena:ins.sg enayos:gen.du enayos:loc.du
+    puMs m pumAn:nom.sg puman:voc.sg pumAMsam:acc.sg pumAMsO:nom.du pumAMsO:acc.du pumAMsas:nom.pl
+    asmad - mattas:abl.sg asmattas:abl.pl
+    yuzmad - tvattas:abl.sg yuzmattas:abl.pl
+    idam n imAni:nom.pl imAni:acc.pl
+    tad m sa:nom.sg
+    etad m eza:nom.sg
+    paYcan - paYca:nom.pl paYca:acc.pl paYcaBis:ins.pl paYcaByas:dat.pl paYcaByas:abl.pl
+    paYcan - paYcAnAm:gen.pl paYcasu:loc.pl
+    ap f Apas:nom.pl apas:acc.pl adBis:ins.pl adByas:dat.pl adByas:abl.pl apAm:gen.pl apsu:loc.pl
+    """
+    for row in rows.strip().splitlines():
+        stem, gender, *forms = row.split()
+        for item in forms:
+            pada, _, features = item.partition(":")
+            case, number = features.split(".")
+            table.setdefault(pada, []).append((stem, gender.strip("-"), case, number))
+    # monosyllabic feminines in I and U, which take iy / uv before a vowel
+    endings = """am:acc.sg O:nom.du O:acc.du as:nom.pl as:acc.pl A:ins.sg e:dat.sg E:dat.sg
+                 as:abl.sg As:abl.sg as:gen.sg As:gen.sg os:gen.du os:loc.du Am:gen.pl
+                 i:loc.sg Am:loc.sg""".split()
+    for stem in ("SrI", "DI", "hrI", "BI", "BU"):
+        weak = stem[:-1] + ("iy" if stem.endswith("I") else "uv")
+        for item in endings:
+            ending, _, features = item.partition(":")
+            case, number = features.split(".")
+            table.setdefault(weak + ending, []).append((stem, "f", case, number))
+    return table
+
+
+_SUPPLEMENT = _supplement_table()
+_SUPPLEMENT_AVYAYA = frozenset("SanEs JaWiti".split())
+
+# kaScit, kenacit, kadAcana: an interrogative with the particle that makes it indefinite.
+_INDEFINITE = re.compile(r"(cit|cid|cana)$")
+INDEFINITE_BASES = frozenset("kim kva kadA kaTam kutas kutra kati".split())
+
+
+def split_indefinite(pada: str) -> Optional[tuple[str, str]]:
+    """``kaScit`` -> ``("kas", "cit")``, undoing the sandhi before the particle."""
+    m = _INDEFINITE.search(pada)
+    if m is None or m.start() == 0:
+        return None
+    left = pada[:m.start()]
+    if left.endswith("MS"):
+        left = left[:-2] + "n"
+    elif left[-1] == "S":
+        left = left[:-1] + "s"
+    elif left[-1] in "MY":
+        left = left[:-1] + "m"
+    return left, m.group(1)
+
+
+def _natva_variant(pada: str) -> Optional[str]:
+    """The word with its last n / R exchanged, for texts that misspell the retroflex."""
+    i = max(pada.rfind("n"), pada.rfind("R"))
+    if i < 1:
+        return None
+    return pada[:i] + ("R" if pada[i] == "n" else "n") + pada[i + 1:]
+# Strong masculine forms of comparatives in -Iyas / -yas, which the kosha declines like manas.
+_COMPARATIVE = {
+    "yAn": (("nom", "sg"),), "yan": (("voc", "sg"),), "yAMsam": (("acc", "sg"),),
+    "yAMsO": (("nom", "du"), ("acc", "du")), "yAMsas": (("nom", "pl"),),
+}
+
+
+class RootInfo(NamedTuple):
+    """What `Morph` knows about one vidyut dhātu (root with prefixes and derived-stem suffixes)."""
+
+    root: str                    # bare root, "gam"
+    upadesha: str                # "ga\\mx~"
+    gana: Optional[int]
+    prefixes: tuple[str, ...]    # citation forms, outermost first
+    secondary: tuple[str, ...]
+    lemma: str                   # prefixes joined to the root
+    lemma_sut: Optional[str]     # the same with an inserted s (saMskf), where that exists
+    ident: tuple                 # roots with equal ident are the same root for the reader
+    prior: float
+    artha: str                   # English meaning from the dhātupāṭha, may be empty
+    usage: int = 0               # prefix combinations the kosha lists for the bare root
+    common: bool = False         # an everyday root in its usual class
+
+
+class _Reading:
+    """An analysis under construction, with what ranking and pruning need."""
+
+    __slots__ = ("a", "kind", "key", "order", "lingas", "features", "krt_class", "variant",
+                 "usage", "hidden", "listed")
+
+    def __init__(self, a: Analysis, kind: str, key: tuple, order: int):
+        self.a = a
+        self.kind = kind          # I(ndeclinable) B(asic) T(inanta) K(rdanta) A(bsolutive etc.)
+        self.key = key
+        self.order = order
+        self.lingas: tuple[str, ...] = ()
+        self.features = (a.gender, a.case, a.number)
+        self.krt_class = ""
+        self.variant = False
+        self.listed = False       # a zero-suffix root noun the kosha also has as a plain noun
+        self.usage = 0
+        # how much of the root shows in the word: jigamizati is gam before it is i
+        self.hidden = -len(a.root) if a.root and a.root in a.pada else 0
+
+
+class Morph:
+    """Analyses of single words, backed by vidyut's kosha.
+
+    ``data_dir`` is the directory that holds ``vidyut/``; by default
+    `paths.data_dir()`.
+    """
+
+    def __init__(self, data_dir: Optional[os.PathLike | str] = None, cache_size: int = 20000):
+        self._data_dir = Path(data_dir) if data_dir else None
+        self._kosha: Optional[Kosha] = None
+        self._stems: Optional[Kosha] = None
+        self._bases: Optional[dict] = None
+        self._root_ganas: dict[str, set] = {}
+        self._compounds: dict[tuple, int] = {}
+        self._best_compounds: dict[tuple, int] = {}
+        self._usual: dict[str, object] = {}
+        self._roots: dict[tuple, RootInfo] = {}
+        self._krt_stems: dict[tuple, tuple[str, ...]] = {}
+        self._cache: OrderedDict[tuple, tuple[Analysis, ...]] = OrderedDict()
+        self._cache_size = cache_size
+        self._lingas: dict[str, tuple[str, ...]] = {}
+        self._fast = Vyakarana(log_steps=False, nlp_mode=True)
+
+    # --- resources -----------------------------------------------------------------------
+
+    @property
+    def data_dir(self) -> Path:
+        return self._data_dir if self._data_dir else paths.data_dir()
+
+    @property
+    def vidyut_dir(self) -> Path:
+        return self._data_dir / "vidyut" if self._data_dir else paths.vidyut_dir()
+
+    @property
+    def kosha(self) -> Kosha:
+        if self._kosha is None:
+            path = self.vidyut_dir / "kosha"
+            if not path.is_dir():
+                raise FileNotFoundError(
+                    f"vidyut kosha not found at {path}; run `skt setup` or set SKTWORDS_DATA")
+            self._kosha = Kosha(str(path))
+        return self._kosha
+
+    @property
+    def stem_cache_dir(self) -> Path:
+        return self.data_dir / "cache" / "stems"
+
+    @property
+    def stems(self) -> Kosha:
+        """The inventory of compound-member stems, built on first use."""
+        if self._stems is None:
+            path = self.stem_cache_dir
+            if not _stem_cache_ok(path):
+                build_stem_cache(self.data_dir if self._data_dir else None, morph=self)
+            self._stems = Kosha(str(path))
+        return self._stems
+
+    def _base_roots(self) -> dict:
+        """(upadeśa, gaṇa, antargaṇa) -> (clean text, English, Sanskrit meaning) of bare roots.
+
+        Also counts, per root, the prefix combinations the kosha lists for it:
+        the only sign in vidyut's data of how much a root is in use.
+        """
+        if self._bases is None:
+            bases = {}
+            entries = {}
+            ganas: dict[str, set] = {}
+            compounds: dict[tuple, int] = {}
+            for de in self.kosha.dhatus():
+                d = de.dhatu
+                if d.sanadi:
+                    continue
+                gana = str(d.gana)
+                key = (d.aupadeshika, gana, str(d.antargana))
+                if d.prefixes:
+                    compounds[key] = compounds.get(key, 0) + 1
+                    continue
+                if key in bases:
+                    continue
+                root = _root_text(d.aupadeshika, gana, de.clean_text)
+                bases[key] = (root, de.artha_en or "", de.artha_sa or "")
+                entries[key] = de
+                ganas.setdefault(root, set()).add(GANA.get(gana))
+            best: dict[tuple, int] = {}
+            usual: dict[str, tuple[int, object]] = {}
+            for key, (root, _, _) in bases.items():
+                gana = GANA.get(key[1])
+                used = compounds.get(key, 0)
+                best[(root, gana)] = max(best.get((root, gana), 0), used)
+                ranks = _COMMON_ROOTS.get(root)
+                if ranks and ranks[0] == gana and used >= usual.get(root, (0, None))[0]:
+                    usual[root] = (used, entries[key])
+            self._bases, self._root_ganas = bases, ganas
+            self._compounds, self._best_compounds = compounds, best
+            self._usual = {root: entry for root, (_, entry) in usual.items()}
+        return self._bases
+
+    # --- roots ---------------------------------------------------------------------------
+
+    def root_info(self, dhatu_entry) -> RootInfo:
+        """Bare root, class, prefixes and dictionary form of a vidyut `DhatuEntry`."""
+        d = dhatu_entry.dhatu
+        aup = d.aupadeshika
+        gana_sa = str(d.gana)
+        raw_prefixes = tuple(d.prefixes)
+        sanadi = tuple(str(s) for s in d.sanadi)
+        antargana = str(d.antargana)
+        key = (aup, gana_sa, raw_prefixes, sanadi, antargana)
+        info = self._roots.get(key)
+        if info is not None:
+            return info
+        base = self._base_roots().get((aup, gana_sa, antargana))
+        if base is None:
+            root = _root_text(aup, gana_sa, bare_root(aup, gana_sa == "curAdi"))
+            artha_en, artha_sa = dhatu_entry.artha_en or "", dhatu_entry.artha_sa or ""
+        else:
+            root, artha_en, artha_sa = base
+        gana = GANA.get(gana_sa)
+        prefixes = canonical_prefixes(raw_prefixes)
+        secondary = tuple(dict.fromkeys(
+            SANADI_INFO[s].secondary for s in sanadi if s in SANADI_INFO))
+        if gana is None and "denominative" not in secondary:
+            secondary += ("denominative",)
+        lemma = join_prefixes(prefixes, root, aup)
+        lemma_sut = None
+        if prefixes and prefixes[-1] in _SUT.get(root, ()):
+            lemma_sut = join_prefixes(prefixes, root, aup, sut=True)
+        usual = self._root_prior(root, gana, (aup, gana_sa, antargana), bool(prefixes))
+        prior = usual + _EXTRA_PREFIX * max(0, len(prefixes) - 1)
+        info = RootInfo(
+            root=root, upadesha=aup, gana=gana, prefixes=prefixes, secondary=secondary,
+            lemma=lemma, lemma_sut=lemma_sut, ident=(root, gana, artha_sa), prior=prior,
+            artha=artha_en, usage=self._compounds.get((aup, gana_sa, antargana), 0),
+            common=usual == 0.0 and root in _COMMON_ROOTS,
+        )
+        self._roots[key] = info
+        return info
+
+    def _root_prior(self, root: str, gana: Optional[int], key: tuple, prefixed: bool) -> float:
+        """How usual a root is, from 0 (everyday) down to -2 (a rare homonym of a common root)."""
+        used = self._compounds.get(key, 0)
+        ranks = _COMMON_ROOTS.get(root)
+        if ranks:
+            if root == "as" and prefixed:
+                ranks = (4, 2)
+            if gana not in ranks:
+                return -2.0
+            prior = -0.5 * min(ranks.index(gana), 2)
+            # dhātupāṭha doublets of the same root and class that are hardly used
+            if used * 4 < self._best_compounds.get((root, gana), 0):
+                prior -= 0.5
+            return prior
+        if gana == 10 and len(self._root_ganas.get(root, ())) > 1 and not used:
+            return -1.5
+        if used >= 8:
+            return -0.2
+        return -0.5 if used else -1.0
+
+    @staticmethod
+    def _pick_lemma(info: RootInfo, pada: str) -> str:
+        """Choose between ``saMkf`` and ``saMskf`` by what the word itself shows."""
+        if info.lemma_sut is None:
+            return info.lemma
+        n = len(info.lemma) - len(info.root)
+        with_s = _nasal_neutral(info.lemma_sut[:n + 2])
+        return info.lemma_sut if _nasal_neutral(pada).startswith(with_s) else info.lemma
+
+    # --- derivations -----------------------------------------------------------------------
+
+    def _pada_type(self, entry, dhatu, pada: str) -> Optional[str]:
+        """P or A according to the ending the word actually has."""
+        args = dict(dhatu=dhatu, prayoga=entry.prayoga, lakara=entry.lakara,
+                    purusha=entry.purusha, vacana=entry.vacana)
+        try:
+            if any(p.text == pada for p in self._fast.derive(
+                    Pada.Tinanta(dhatu_pada=DhatuPada.Parasmaipada, **args))):
+                return "P"
+            if any(p.text == pada for p in self._fast.derive(
+                    Pada.Tinanta(dhatu_pada=DhatuPada.Atmanepada, **args))):
+                return "A"
+        except Exception:
+            return None
+        return None
+
+    def krdanta_stems(self, pratipadika_entry, info: RootInfo, krt: str,
+                      tense: Optional[str], voice: Optional[str]) -> tuple[str, ...]:
+        """All nominal stems a kṛdanta entry can have ("gata"; "jagmivas", "jaganvas").
+
+        vidyut's Python derivation ignores the tense and voice recorded on an
+        entry, so future and passive participles are built from the matching
+        finite verb instead.
+        """
+        d = pratipadika_entry.dhatu_entry.dhatu
+        key = (info.upadesha, info.gana, d.antargana, tuple(d.prefixes), tuple(d.sanadi),
+               krt, tense, voice)
+        stems = self._krt_stems.get(key)
+        if stems is not None:
+            return stems
+        try:
+            if tense == "lrt" or voice == "passive":
+                stems = self._tense_participle_stems(d, krt, tense, voice)
+            else:
+                stems = tuple(dict.fromkeys(
+                    p.text for p in self._fast.derive(pratipadika_entry)))
+        except Exception:
+            stems = ()
+        self._krt_stems[key] = stems
+        return stems
+
+    def finite_forms(self, dhatu, tense: Optional[str], voice: Optional[str],
+                     pada_type: str) -> tuple[str, ...]:
+        """3rd sg. forms of the tense and voice a participle is built on."""
+        lakara = VLakara.Lrt if tense == "lrt" else VLakara.Lat
+        prayoga = Prayoga.Karmani if voice == "passive" else Prayoga.Kartari
+        dhatu_pada = DhatuPada.Parasmaipada if pada_type == "P" else DhatuPada.Atmanepada
+        return tuple(dict.fromkeys(p.text for p in self._fast.derive(Pada.Tinanta(
+            dhatu=dhatu, prayoga=prayoga, lakara=lakara, purusha=Purusha.Prathama,
+            vacana=Vacana.Eka, dhatu_pada=dhatu_pada))))
+
+    def _tense_participle_stems(self, dhatu, krt: str, tense, voice) -> tuple[str, ...]:
+        out = []
+        if krt == "Satf":
+            for form in self.finite_forms(dhatu, tense, voice, "P"):
+                if form.endswith("ati"):
+                    out.append(form[:-1])
+        else:
+            for form in self.finite_forms(dhatu, tense, voice, "A"):
+                if form.endswith("ate"):
+                    base = form[:-2]
+                    out.append(base + natva(base, "mAna"))
+        return tuple(dict.fromkeys(out))
+
+    # --- analysis --------------------------------------------------------------------------
+
+    def is_pada(self, pada: str, *, derive: bool = False) -> bool:
+        """True if the kosha knows ``pada`` as an inflected word.
+
+        With ``derive`` the slower check of `analyze` is used for words the
+        kosha lacks, which also accepts verb forms with a prefix + root
+        combination the kosha does not list.
+        """
+        kosha = self.kosha
+        for form in lookup_forms(pada):
+            if (form in kosha or form in _SUPPLEMENT or form in _SUPPLEMENT_AVYAYA
+                    or form in _CORE_PARTICLES):
+                return True
+        return derive and bool(self.analyze(pada))
+
+    def analyze(self, pada: str, *, full: bool = False) -> list[Analysis]:
+        """All readings of one un-sandhied word (SLP1), best first.
+
+        ``Analysis.pada`` is the word as the kosha spells it: a final visarga
+        restored to ``s`` or ``r``, a final anusvara to ``m``, an anusvara
+        before a stop to the nasal of its class. A word with no reading is
+        tried as an interrogative + ``cit`` / ``cana`` (``kaScit``) and with
+        its last ``n`` / ``R`` exchanged.
+
+        By default readings that only reflect how the kosha was generated are
+        left out: genders a stem does not have, zero-suffix root nouns beside a
+        real reading, alternative suffixes that yield the same stem. ``full``
+        keeps them, at the bottom of the list.
+        """
+        key = (pada, full)
+        cached = self._cache.get(key)
+        if cached is None:
+            found: list[Analysis] = []
+            forms = lookup_forms(pada)
+            for form in forms:
+                found.extend(self._analyze_form(form, full))
+            if not found:
+                found.extend(self._indefinite(forms[0]))
+            if not found:
+                for form in forms:
+                    variant = _natva_variant(form)
+                    if variant is not None:
+                        found.extend(self._analyze_form(variant, full))
+            if len(found) > 1:
+                found.sort(key=lambda a: -a.score)
+            cached = tuple(found)
+            self._cache[key] = cached
+            if len(self._cache) > self._cache_size:
+                self._cache.popitem(last=False)
+        else:
+            self._cache.move_to_end(key)
+        return [replace(a, glosses=[], morphemes=[]) for a in cached]
+
+    def _analyze_form(self, pada: str, full: bool) -> list[Analysis]:
+        entries = self.kosha.get(pada)
+        readings: dict[tuple, _Reading] = {}
+        for order, entry in enumerate(entries):
+            try:
+                if isinstance(entry, _Tinanta):
+                    self._read_tinanta(entry, pada, order, readings)
+                else:
+                    pe = entry.pratipadika_entry
+                    if isinstance(pe, _Basic):
+                        self._read_basic(entry, pe, pada, order, readings)
+                    else:
+                        self._read_krdanta(entry, pe, pada, order, readings)
+            except (KeyError, ValueError):
+                continue
+        if not any(r.kind in "TA" or r.a.pos == "participle" for r in readings.values()):
+            self._unlisted(pada, readings, len(entries))
+        self._supplement(pada, readings, len(entries))
+        if not readings:
+            return []
+        self._complete(pada, readings)
+        kept = self._prune(list(readings.values()), full)
+        kept.sort(key=lambda r: (-r.a.score, _KIND_ORDER[r.kind], r.hidden,
+                                 _ROOT_RANK.get(r.a.root, 99), -r.usage,
+                                 _GENDER_ORDER[r.a.gender], r.order))
+        return [r.a for r in kept]
+
+    def _indefinite(self, pada: str) -> list[Analysis]:
+        """Readings of an interrogative written together with cit or cana."""
+        split = split_indefinite(pada)
+        if split is None:
+            return []
+        left, particle = split
+        note = iast(particle)
+        return [
+            replace(a, pada=pada, label_en=f"{a.label_en}, indefinite with {note}",
+                    label_sa=f"{a.label_sa} + {note}")
+            for a in self.analyze(left)
+            if a.lemma in INDEFINITE_BASES and a.pos in ("nominal", "indeclinable")]
+
+    def _supplement(self, pada: str, readings: dict, order: int) -> None:
+        """Readings for the few common forms the kosha does not have."""
+        core = pada in _CORE_PARTICLES
+        if (core or pada in _SUPPLEMENT_AVYAYA) and ("I", pada) not in readings:
+            a = Analysis(pada=pada, pos="indeclinable", lemma=pada, score=0.0 if core else -1.2,
+                         label_en="indeclinable", label_sa="avyaya")
+            readings[("I", pada)] = _Reading(a, "I", ("I", pada), order)
+        rows = list(_SUPPLEMENT.get(pada, ()))
+        for ending, features in _COMPARATIVE.items():
+            if pada.endswith(ending) and len(pada) > len(ending) + 1:
+                stem = pada[:-len(ending)] + "yas"
+                listed = any(
+                    not isinstance(e, _Tinanta) and isinstance(e.pratipadika_entry, _Basic)
+                    and e.pratipadika_entry.pratipadika.text == stem
+                    for e in self.kosha.get(stem + "A"))
+                if listed:
+                    rows.extend((stem, "m", case, number) for case, number in features)
+        for stem, gender, case, number in rows:
+            key = ("B", stem, gender or None, case, number)
+            if key in readings:
+                continue
+            closed = stem in PRONOUNS or stem in NUMERALS
+            score = (0.0 if closed else -1.0) + _CASE_PRIOR[case]
+            if stem not in NUMERALS and stem not in _PLURAL_ONLY:
+                score += _NUMBER_PRIOR[number]
+            a = Analysis(pada=pada, pos="nominal", lemma=stem, stem=stem, gender=gender or None,
+                         case=case, number=number, score=score,
+                         label_en=nominal_label_en(case, number, gender),
+                         label_sa=nominal_label_sa(case, number, gender))
+            readings[key] = _Reading(a, "B", key, order)
+
+    def _unlisted(self, pada: str, readings: dict, order: int) -> None:
+        """Verbal readings with a prefix + root combination the kosha does not list.
+
+        The word is tried as each prefix joined to a verb form the kosha does
+        have; a reading is added only if vidyut derives exactly this word from
+        the prefixed root.
+        """
+        tried: set[tuple] = set()
+        kosha = self.kosha
+        for raw, rest in peel_prefix(pada):
+            entries = kosha.get(rest)
+            if rest.endswith("ya"):
+                # the absolutive in -ya is not built on that in -tvA: find the root through
+                # other forms of the same weak stem
+                base = rest[:-2]
+                probes = [base + "yate", base + "tvA", base + "itvA", base + "tum"]
+                if base.endswith("t"):
+                    probes.append(base + "vA")
+                entries = entries + [e for probe in probes for e in kosha.get(probe)]
+            for entry in entries:
+                finite = isinstance(entry, _Tinanta)
+                pe = None if finite else entry.pratipadika_entry
+                if pe is not None and isinstance(pe, _Basic):
+                    continue
+                given = entry.dhatu_entry if finite else pe.dhatu_entry
+                d = given.dhatu
+                root = (raw, d.aupadeshika, str(d.gana), tuple(d.prefixes), tuple(d.sanadi))
+                try:
+                    grown = DhatuEntry(
+                        dhatu=d.with_prefixes([raw] + list(d.prefixes)),
+                        clean_text=given.clean_text, artha_sa=given.artha_sa,
+                        artha_en=given.artha_en)
+                    if finite:
+                        twin = PadaEntry.Tinanta(
+                            dhatu_entry=grown, prayoga=entry.prayoga, lakara=entry.lakara,
+                            purusha=entry.purusha, vacana=entry.vacana)
+                        if any(p.text == pada for p in self._fast.derive(twin)):
+                            self._read_tinanta(twin, pada, order, readings)
+                    elif KRT_INFO[pe.krt.name].pos != "nominal":
+                        mark = (root, pe.krt.name, str(pe.lakara), str(pe.prayoga),
+                                str(entry.linga), str(entry.vibhakti), str(entry.vacana))
+                        if mark not in tried:
+                            tried.add(mark)
+                            stem = PratipadikaEntry.Krdanta(
+                                dhatu_entry=grown, krt=pe.krt, prayoga=pe.prayoga,
+                                lakara=pe.lakara)
+                            twin = PadaEntry.Subanta(
+                                pratipadika_entry=stem, linga=entry.linga,
+                                vibhakti=entry.vibhakti, vacana=entry.vacana)
+                            if any(p.text == pada for p in self._fast.derive(twin)):
+                                self._read_krdanta(twin, stem, pada, order, readings)
+                    if pada.endswith("ya") and root not in tried:
+                        # the absolutive of a prefixed root is not built on the simple one
+                        tried.add(root)
+                        stem = PratipadikaEntry.Krdanta(dhatu_entry=grown, krt=Krt.ktvA)
+                        twin = PadaEntry.Subanta(pratipadika_entry=stem)
+                        if any(p.text == pada for p in self._fast.derive(twin)):
+                            self._read_krdanta(twin, stem, pada, order, readings)
+                except Exception:
+                    continue
+
+    def _complete(self, pada: str, readings: dict) -> None:
+        """Add the usual root where the kosha lists a form only under a rare homonym.
+
+        The kosha has the aorist of ``kf`` only for the class 5 root "to hurt",
+        although the class 8 root "to do" forms it identically.
+        """
+        for reading in list(readings.values()):
+            if reading.kind != "T":
+                continue
+            a = reading.a
+            usual = self._usual.get(a.root)
+            if usual is None or a.gana == GANA.get(str(usual.dhatu.gana)):
+                continue
+            entry = a.raw
+            given = entry.dhatu_entry.dhatu
+            dhatu = usual.dhatu
+            try:
+                if given.prefixes:
+                    dhatu = dhatu.with_prefixes(list(given.prefixes))
+                if given.sanadi:
+                    dhatu = dhatu.with_sanadi(list(given.sanadi))
+                twin = PadaEntry.Tinanta(
+                    dhatu_entry=DhatuEntry(dhatu=dhatu, clean_text=usual.clean_text,
+                                           artha_sa=usual.artha_sa, artha_en=usual.artha_en),
+                    prayoga=entry.prayoga, lakara=entry.lakara, purusha=entry.purusha,
+                    vacana=entry.vacana)
+                info = self.root_info(twin.dhatu_entry)
+                key = ("T", info.ident, info.prefixes, info.secondary, a.tense, a.person,
+                       a.number, a.voice)
+                if key in readings or not any(
+                        p.text == pada for p in self._fast.derive(twin)):
+                    continue
+            except Exception:
+                continue
+            self._read_tinanta(twin, pada, reading.order, readings)
+
+    def _read_tinanta(self, entry, pada: str, order: int, readings: dict) -> None:
+        dhatu_entry = entry.dhatu_entry
+        info = self.root_info(dhatu_entry)
+        if info.prefixes and not _initial_fits(pada, info.prefixes[0]):
+            return
+        tense = LAKARA[str(entry.lakara)]
+        person = PURUSHA[str(entry.purusha)].key
+        number = VACANA[str(entry.vacana)].key
+        prayoga = PRAYOGA[str(entry.prayoga)]
+        voice = prayoga.key
+        key = ("T", info.ident, info.prefixes, info.secondary, tense.key, person, number, voice)
+        if key in readings:
+            return
+        pada_type = "A" if voice == "passive" else self._pada_type(entry, dhatu_entry.dhatu, pada)
+        score = (-1.0 + _TENSE_PRIOR[tense.key] + _PERSON_PRIOR[person] + _NUMBER_PRIOR[number]
+                 + (0.0 if voice != "passive" else -0.3 if tense.key in _PRESENT_SYSTEM else -1.0)
+                 + info.prior
+                 + (_COMMON_VERB if info.common else 0.0)
+                 + sum(_SECONDARY_PRIOR[s] for s in info.secondary))
+        a = Analysis(
+            pada=pada, pos="verb", lemma=self._pick_lemma(info, pada), root=info.root,
+            root_upadesha=info.upadesha, gana=info.gana, prefixes=info.prefixes,
+            secondary=info.secondary, tense=tense.key, person=person, number=number,
+            voice=voice, pada_type=pada_type, score=score,
+            label_en=verb_label_en(tense.key, person, number, voice, pada_type, info.secondary),
+            label_sa=verb_label_sa(tense.key, person, number, prayoga.sa, pada_type,
+                                   info.secondary),
+            raw=entry,
+        )
+        reading = _Reading(a, "T", key, order)
+        reading.usage = info.usage
+        readings[key] = reading
+
+    def _read_basic(self, entry, pe, pada: str, order: int, readings: dict) -> None:
+        prati = pe.pratipadika
+        stem = prati.text
+        if prati.is_avyaya:
+            key = ("I", stem)
+            if key in readings:
+                return
+            score = 0.0 if stem in _CORE_PARTICLES else -1.2
+            a = Analysis(pada=pada, pos="indeclinable", lemma=stem, score=score,
+                         label_en="indeclinable", label_sa="avyaya", raw=entry)
+            readings[key] = _Reading(a, "I", key, order)
+            return
+        gender: Optional[str] = LINGA[str(entry.linga)].key
+        case = VIBHAKTI[str(entry.vibhakti)].key
+        number = VACANA[str(entry.vacana)].key
+        if stem in _GENDERLESS:
+            gender = None
+        if stem in NUMERALS or stem in _PLURAL_ONLY:
+            # the kosha declines these in all three numbers
+            if number != ("du" if stem == "dvi" else "pl"):
+                return
+        key = ("B", stem, gender, case, number)
+        if key in readings:
+            return
+        closed = stem in _CORE_PRONOUNS or stem in NUMERALS
+        score = (0.0 if closed else -1.0) + _CASE_PRIOR[case]
+        if stem not in NUMERALS and stem not in _PLURAL_ONLY:
+            score += _NUMBER_PRIOR[number]
+        if not closed and len(stem) <= 2 and stem not in _SHORT_STEMS:
+            score += -4.0 if len(stem) == 1 else -2.5
+        if gender is None and pada in _ENCLITICS:
+            score -= 0.2
+        if stem in _COMMON_S_STEMS and gender == "n":
+            score += _COMMON_NOUN
+        elif stem in _S_STEM_BYFORMS:
+            score += _BYFORM
+        a = Analysis(pada=pada, pos="nominal", lemma=stem, stem=stem, gender=gender, case=case,
+                     number=number, score=score,
+                     label_en=nominal_label_en(case, number, gender),
+                     label_sa=nominal_label_sa(case, number, gender), raw=entry)
+        reading = _Reading(a, "B", key, order)
+        if stem not in PRONOUNS and stem not in NUMERALS:
+            reading.lingas = _LINGA_OVERRIDE.get(stem) or tuple(
+                LINGA[str(x)].key for x in pe.lingas)
+            i = _common_prefix(stem, pada)
+            # an old spelling with a doubled consonant (karttavya) listed beside the usual one
+            reading.variant = 0 < i < len(stem) and stem[i] == stem[i - 1] and stem[i] not in VOWELS
+        readings[key] = reading
+
+    def _read_krdanta(self, entry, pe, pada: str, order: int, readings: dict) -> None:
+        info = self.root_info(pe.dhatu_entry)
+        if info.prefixes and not _initial_fits(pada, info.prefixes[0]):
+            return
+        krt = pe.krt.name
+        kinfo = KRT_INFO[krt]
+        secondary_prior = sum(_SECONDARY_PRIOR[s] for s in info.secondary)
+        common = dict(
+            pada=pada, lemma=self._pick_lemma(info, pada), root=info.root,
+            root_upadesha=info.upadesha, gana=info.gana, prefixes=info.prefixes,
+            secondary=info.secondary, raw=entry,
+        )
+        suffix_sa = secondary_label_sa(info.secondary)
+        if entry.is_avyaya or kinfo.pos in ("absolutive", "infinitive"):
+            if krt == "ktvA" and info.prefixes and pada.endswith("ya"):
+                krt = "lyap"
+            key = ("A", info.ident, info.prefixes, info.secondary, krt)
+            if key in readings:
+                return
+            if kinfo.pos == "absolutive":
+                label_en = "absolutive in " + ("-ya" if krt == "lyap" else "-tvā")
+                label_sa = iast("lyabanta avyaya" if krt == "lyap" else "ktvAnta avyaya")
+            elif kinfo.pos == "infinitive":
+                label_en, label_sa = "infinitive", iast("tumunanta avyaya")
+            else:
+                label_en, label_sa = kinfo.en, iast(krt + " avyaya")
+            if info.secondary:
+                label_en += ", " + " ".join(info.secondary)
+                label_sa += " " + suffix_sa
+            a = Analysis(pos=kinfo.pos if kinfo.pos != "nominal" else "indeclinable", krt=krt,
+                         score=-0.5 + KRT_INFO[krt].prior + info.prior + secondary_prior,
+                         label_en=label_en, label_sa=label_sa, **common)
+            reading = _Reading(a, "A", key, order)
+            reading.usage = info.usage
+            readings[key] = reading
+            return
+        tense = LAKARA[str(pe.lakara)].key if pe.lakara is not None else None
+        voice = PRAYOGA[str(pe.prayoga)].key if pe.prayoga is not None else None
+        krt_class = KRT_ALIAS.get(krt, krt)
+        gender = LINGA[str(entry.linga)].key
+        case = VIBHAKTI[str(entry.vibhakti)].key
+        number = VACANA[str(entry.vacana)].key
+        stems = self.krdanta_stems(pe, info, krt, tense, voice)
+        stem = max(stems, key=lambda s: _common_prefix(s, pada)) if stems else None
+        key = ("K", info.ident, info.prefixes, info.secondary, krt_class, tense, voice, stem,
+               gender, case, number)
+        old = readings.get(key)
+        if old is not None and KRT_INFO[old.a.krt].prior >= kinfo.prior:
+            return
+        score = (-1.0 + kinfo.prior + _CASE_PRIOR[case] + _NUMBER_PRIOR[number] + info.prior
+                 + secondary_prior + (-1.5 if tense == "lrt" else 0.0)
+                 + (-0.3 if voice == "passive" else 0.0))
+        name = krt_label(krt, tense, voice)
+        label_en = f"{nominal_label_en(case, number, gender)}, {name}"
+        label_sa = f"{iast(krt)} {nominal_label_sa(case, number, gender)}"
+        if info.secondary:
+            label_en += ", " + " ".join(info.secondary)
+            label_sa += " " + suffix_sa
+        a = Analysis(pos=kinfo.pos, stem=stem, krt=krt,
+                     tense=tense if krt_class in ("Satf", "SAnac", "kvasu", "kAnac") else None,
+                     voice=voice, gender=gender, case=case, number=number, score=score,
+                     label_en=label_en, label_sa=label_sa, **common)
+        reading = _Reading(a, "K", key, old.order if old is not None else order)
+        reading.krt_class = krt_class
+        reading.usage = info.usage
+        readings[key] = reading
+
+    def _listed_lingas(self, stem: str) -> tuple[str, ...]:
+        """Genders of a consonant stem the kosha lists as an underived noun, else ()."""
+        found = self._lingas.get(stem)
+        if found is None:
+            found = ()
+            for entry in self.kosha.get(stem + "A"):
+                pe = None if isinstance(entry, _Tinanta) else entry.pratipadika_entry
+                if isinstance(pe, _Basic) and pe.pratipadika.text == stem:
+                    found = _LINGA_OVERRIDE.get(stem) or tuple(
+                        LINGA[str(x)].key for x in pe.lingas)
+                    break
+            self._lingas[stem] = found
+        return found
+
+    # --- pruning ---------------------------------------------------------------------------
+
+    def _prune(self, readings: list[_Reading], full: bool) -> list[_Reading]:
+        if len(readings) < 2:
+            return readings
+        dropped: set[int] = set()
+
+        # Genders the stem is not recorded with.
+        by_stem: dict[str, list[_Reading]] = {}
+        for r in readings:
+            if r.kind == "B":
+                by_stem.setdefault(_nasal_neutral(r.a.stem), []).append(r)
+        for group in by_stem.values():
+            lingas = group[0].lingas
+            if not lingas:
+                continue
+            recorded = {(r.a.case, r.a.number) for r in group if r.a.gender in lingas}
+            for r in group:
+                if r.a.gender in lingas:
+                    continue
+                if (r.a.gender == "n" and "m" in lingas and r.a.stem.endswith("a")
+                        and (r.a.case, r.a.number) not in recorded):
+                    # many neuters and adjectives are recorded as masculine only (suKa, mitra)
+                    r.a.score += _UNRECORDED_NEUTER
+                    continue
+                r.a.score += -2.5 if "f" in (r.a.gender, *lingas) else -1.5
+                if recorded:
+                    dropped.add(id(r))
+
+        # A feminine listed in its own right (senA) beside the feminine of an a-stem (sena),
+        # and beside the feminine of a participle (hatA beside hata).
+        feminines = {(r.a.stem, r.a.case, r.a.number) for r in readings
+                     if r.a.gender == "f" and r.a.stem and r.kind == "B"}
+        participles = {(r.a.stem, r.a.case, r.a.number) for r in readings
+                       if r.a.gender == "f" and r.kind == "K" and r.krt_class in _SUPERSEDES_BASIC}
+        for r in readings:
+            if r.kind != "B" or r.a.gender != "f" or r.a.stem in PRONOUNS:
+                continue
+            stem, rest = r.a.stem, (r.a.case, r.a.number)
+            if stem.endswith("a") and ((stem[:-1] + "A", *rest) in feminines
+                                       or (stem[:-1] + "I", *rest) in feminines):
+                dropped.add(id(r))
+            elif stem.endswith("A") and (stem[:-1] + "a", *rest) in participles:
+                dropped.add(id(r))
+
+        # Root nouns: the ones that are words on their own are read as plain nouns.
+        zero = [r for r in readings
+                if r.kind == "K" and r.a.stem and KRT_INFO[r.a.krt].prior <= -5.5
+                and not r.a.secondary and r.a.stem[-1] not in VOWELS]
+        if zero:
+            stems = {r.a.stem for r in zero}
+            plain = set()
+            for r in readings:
+                if r.kind == "B" and r.a.stem in stems:
+                    plain.add(r.a.stem)
+                    if r.a.stem not in _ROOT_NOUNS and r.a.stem not in PRONOUNS:
+                        r.a.score += _ROOT_NOUN
+            for r in zero:
+                stem = r.a.stem
+                lingas = () if stem in plain else self._listed_lingas(stem)
+                if not lingas:
+                    continue
+                if r.a.gender in lingas:
+                    r.a.score = (-1.0 + _CASE_PRIOR[r.a.case] + _NUMBER_PRIOR[r.a.number]
+                                 + (0.0 if stem in _ROOT_NOUNS else _ROOT_NOUN))
+                    r.listed = True
+                else:
+                    dropped.add(id(r))
+
+        # Derivatives whose stem is also an underived entry.
+        basic = {(_nasal_neutral(r.a.stem), *r.features): r for r in readings
+                 if r.kind == "B" and id(r) not in dropped}
+        superseded: dict[int, tuple[_Reading, list[_Reading]]] = {}
+        misgendered: list[_Reading] = []
+        for r in readings:
+            if r.kind != "K" or r.a.stem is None:
+                continue
+            nominal = KRT_INFO[r.a.krt].pos == "nominal"
+            stem = _nasal_neutral(r.a.stem)
+            twin = basic.get((stem, *r.features))
+            if nominal and _KRT_GENDER.get(r.a.krt, r.a.gender) != r.a.gender:
+                # action nouns have one gender; the kosha declines them in all three
+                r.a.score -= 1.5
+                misgendered.append(r)
+            elif twin is None:
+                if nominal and stem in by_stem:
+                    # a gender the listed noun does not have
+                    r.a.score -= 2.5
+                    dropped.add(id(r))
+            elif (r.krt_class in _SUPERSEDES_BASIC and twin.a.stem not in PRONOUNS
+                  and r.a.root in _COMMON_ROOTS):
+                superseded.setdefault(id(twin), (twin, []))[1].append(r)
+            elif nominal:
+                r.a.score += _SHADOWED
+        for twin, group in superseded.values():
+            lift = twin.a.score - max(r.a.score for r in group)
+            if lift > 0:
+                for r in group:
+                    r.a.score += lift
+            dropped.add(id(twin))
+        if len(misgendered) < len(readings) - len(dropped):
+            dropped.update(id(r) for r in misgendered)
+
+        # Forms a defective root borrows, beside the same form under the lending root.
+        def shape(r: _Reading, root: str, gana: Optional[int]) -> tuple:
+            a = r.a
+            return (r.kind, root, gana, a.prefixes, a.secondary, a.krt, a.stem, a.tense,
+                    a.person, a.number, a.voice, *r.features)
+
+        verbal = {shape(r, r.a.root, r.a.gana) for r in readings if r.kind in "KTA"}
+        for r in readings:
+            lender = _SUPPLETIVE.get((r.a.root, r.a.gana)) if r.kind in "KTA" else None
+            if lender is not None and shape(r, *lender) in verbal:
+                dropped.add(id(r))
+
+        # Readings that differ only in the suffix or the derived stem assumed.
+        best: dict[tuple, _Reading] = {}
+        for r in readings:
+            if id(r) in dropped or r.kind not in "KTA":
+                continue
+            a = r.a
+            if r.kind == "K":
+                same = ("K", a.root, a.gana, a.prefixes, a.stem, a.tense, a.voice, *r.features)
+            elif r.kind == "T":
+                same = ("T", r.key[1], a.prefixes, a.tense, a.person, a.number, a.voice)
+            else:
+                same = ("A", r.key[1], a.prefixes, a.krt)
+            old = best.get(same)
+            if old is None:
+                best[same] = r
+            elif r.kind != "K" and len(a.secondary) == len(old.a.secondary):
+                continue
+            elif (a.score, -r.order) > (old.a.score, -old.order):
+                dropped.add(id(old))
+                best[same] = r
+            else:
+                dropped.add(id(r))
+
+        # Indeclinables the kosha also has as an absolutive, or as a case form of a noun
+        # (kAle, nAmnA).
+        absolutive = any(r.kind == "A" for r in readings)
+        oblique = any(r.kind == "B" and id(r) not in dropped
+                      and r.a.case not in ("nom", "acc", "voc") for r in readings)
+        for r in readings:
+            if r.kind == "I" and r.a.score < 0.0:
+                if absolutive:
+                    dropped.add(id(r))
+                elif oblique:
+                    r.a.score += _FROZEN
+
+        # Zero-suffix root nouns, Vedic forms and spelling variants beside anything better.
+        if any(id(r) not in dropped and not _is_exotic(r) for r in readings):
+            for r in readings:
+                if _is_exotic(r):
+                    dropped.add(id(r))
+
+        if full:
+            for r in readings:
+                if id(r) in dropped:
+                    r.a.score = min(r.a.score, -6.0) - 1.0
+            return readings
+        kept = [r for r in readings if id(r) not in dropped]
+        floor = max(r.a.score for r in kept) - _MARGIN
+        return [r for r in kept if r.a.score >= floor]
+
+    # --- compound members --------------------------------------------------------------------
+
+    def is_stem(self, stem: str) -> bool:
+        """True if ``stem`` can stand as a non-final member of a compound.
+
+        The stem is given in its compound form: ``rAja`` for ``rAjan``,
+        ``yogi`` for ``yogin``, ``vAk`` for ``vAc``, ``mahA`` for ``mahat``.
+        A final voiced stop, visarga or anusvara is accepted for the pada
+        form (``tad`` / ``tat``, ``manaH`` / ``manas``).
+        """
+        stems = self.stems
+        for form in _stem_forms(stem):
+            if form in _EXTRA_STEMS or form in stems:
+                return True
+        return False
+
+    def stem_analyses(self, stem: str) -> list[Analysis]:
+        """Readings of a bare stem standing as a non-final compound member, best first."""
+        key = (stem, "stem")
+        cached = self._cache.get(key)
+        if cached is None:
+            found: dict[tuple, Analysis] = {}
+            for form in _stem_forms(stem):
+                self._stem_readings(form, found)
+            cached = tuple(sorted(found.values(), key=lambda a: -a.score))
+            self._cache[key] = cached
+            if len(self._cache) > self._cache_size:
+                self._cache.popitem(last=False)
+        else:
+            self._cache.move_to_end(key)
+        return [replace(a, glosses=[], morphemes=[]) for a in cached]
+
+    def _stem_readings(self, form: str, found: dict) -> None:
+        extra = _EXTRA_STEMS.get(form)
+        if extra is not None:
+            stem, avy, score = extra
+            found[("I" if avy else "B", stem)] = Analysis(
+                pada=form, pos="stem", lemma=stem, stem=None if avy else stem, score=score,
+                label_en="compound member" + (", indeclinable" if avy else ""),
+                label_sa=iast("pUrvapada"))
+        basics: set[str] = set()
+        derived: dict[str, list[tuple[tuple, Analysis, str]]] = {}
+        for entry in self.stems.get(form):
+            pe = entry.pratipadika_entry
+            if isinstance(pe, _Basic):
+                prati = pe.pratipadika
+                stem = prati.text
+                if prati.is_avyaya:
+                    if ("I", stem) not in found:
+                        found[("I", stem)] = Analysis(
+                            pada=form, pos="stem", lemma=stem,
+                            score=-0.5 if stem in _COMPOUND_PARTICLES else -2.0,
+                            label_en="compound member, indeclinable",
+                            label_sa=iast("pUrvapada"), raw=pe)
+                    continue
+                basics.add(stem)
+                if ("B", stem) in found:
+                    continue
+                closed = stem in _CORE_PRONOUNS or stem in NUMERALS
+                score = 0.0 if closed else -1.0
+                if not closed and len(stem) <= 2 and stem not in _SHORT_STEMS:
+                    score += -4.0 if len(stem) == 1 else -2.5
+                found[("B", stem)] = Analysis(
+                    pada=form, pos="stem", lemma=stem, stem=stem, score=score,
+                    label_en="compound member", label_sa=iast("pUrvapada"), raw=pe)
+                continue
+            info = self.root_info(pe.dhatu_entry)
+            krt = pe.krt.name
+            kinfo = KRT_INFO[krt]
+            stem = form + "n" if krt in _IN_KRTS else form
+            passive = pe.prayoga is not None and str(pe.prayoga) != "kartari"
+            key = ("K", info.root, info.gana, info.prefixes, stem, passive)
+            lender = _SUPPLETIVE.get((info.root, info.gana))
+            if lender is not None and ("K", *lender, *key[3:]) in found:
+                continue
+            borrower = _LENDERS.get((info.root, info.gana))
+            if borrower is not None:
+                found.pop(("K", *borrower, *key[3:]), None)
+            score = (-1.0 + kinfo.prior + info.prior + (-0.3 if passive else 0.0)
+                     + sum(_SECONDARY_PRIOR[x] for x in info.secondary))
+            old = found.get(key)
+            if old is not None and old.score >= score:
+                continue
+            tense = "lat" if krt in ("Satf", "SAnac") else None
+            voice = ("passive" if passive else "active") if tense else None
+            label_en = "compound member, " + krt_label(krt, tense, voice)
+            if info.secondary:
+                label_en += ", " + " ".join(info.secondary)
+            a = Analysis(
+                pada=form, pos="stem", lemma=self._pick_lemma(info, form), stem=stem,
+                root=info.root, root_upadesha=info.upadesha, gana=info.gana,
+                prefixes=info.prefixes, secondary=info.secondary, krt=krt, tense=tense,
+                voice=voice, score=score, label_en=label_en,
+                label_sa=iast(krt + " pUrvapada"), raw=pe)
+            found[key] = a
+            derived.setdefault(stem, []).append((key, a, KRT_ALIAS.get(krt, krt)))
+        # the same interplay of listed stems and derivatives as for inflected words
+        for stem, group in derived.items():
+            group = [item for item in group if found.get(item[0]) is item[1]]
+            if stem not in basics or not group:
+                continue
+            twin = found.get(("B", stem))
+            lifted = [a for _, a, krt_class in group
+                      if krt_class in _SUPERSEDES_BASIC and a.root in _COMMON_ROOTS]
+            if lifted and twin is not None and stem not in PRONOUNS:
+                lift = twin.score - max(a.score for a in lifted)
+                if lift > 0:
+                    for a in lifted:
+                        a.score += lift
+                del found[("B", stem)]
+            for _, a, krt_class in group:
+                if krt_class not in _SUPERSEDES_BASIC and KRT_INFO[a.krt].pos == "nominal":
+                    a.score += _SHADOWED
+
+
+# --- helpers ---------------------------------------------------------------------------------
+
+
+def _root_text(aupadeshika: str, gana: str, clean: str) -> str:
+    """The bare root as a dictionary cites it, from vidyut's clean text where that is one."""
+    if aupadeshika in _ROOT_OVERRIDE:
+        return _ROOT_OVERRIDE[aupadeshika]
+    if aupadeshika == "kamu~\\":
+        return "kam"
+    if gana == "curAdi":
+        return bare_root(aupadeshika, adanta=True) or clean
+    if clean.endswith("a"):
+        return bare_root(aupadeshika)
+    return clean
+
+
+def _initial_fits(pada: str, prefix: str) -> bool:
+    """A prefixed form begins with its outermost prefix; the kosha has entries that do not."""
+    first = pada[0]
+    if first == prefix[0]:
+        return True
+    return prefix == "A" and first in "eEoO"
+
+
+def _is_exotic(r: _Reading) -> bool:
+    if r.kind in ("K", "A"):
+        return KRT_INFO[r.a.krt].prior <= -5.5 and not r.listed
+    return r.variant
+
+
+def _stem_forms(stem: str) -> tuple[str, ...]:
+    """Spellings under which a compound member may be stored."""
+    if not stem:
+        return ()
+    last = stem[-1]
+    if last in _DEVOICE:
+        return (stem, stem[:-1] + _DEVOICE[last])
+    if last in _VOICE:
+        return (stem, stem[:-1] + _VOICE[last])
+    if last == "H":
+        return (stem[:-1] + "s", stem[:-1] + "r")
+    if last == "r":
+        return (stem, stem[:-1] + "s")
+    if last == "M":
+        return (stem[:-1] + "m",)
+    return (stem,)
+
+
+# --- the stem inventory ------------------------------------------------------------------------
+
+
+def _stem_cache_ok(path: Path) -> bool:
+    meta = path / "meta.json"
+    if not meta.is_file() or not (path / "padas.fst").is_file():
+        return False
+    try:
+        return json.loads(meta.read_text()).get("version") == STEM_CACHE_VERSION
+    except (OSError, ValueError):
+        return False
+
+
+def compound_form(stem: str) -> Optional[str]:
+    """Compound form of a stem where a rule gives it; None for consonant stems that need deriving."""
+    if stem[-1] in VOWELS:
+        return stem
+    if len(stem) > 2 and stem.endswith(("an", "in")):
+        return stem[:-1]
+    return None
+
+
+def build_stem_cache(data_dir: Optional[os.PathLike | str] = None, *,
+                     morph: Optional[Morph] = None,
+                     progress: Optional[Callable[[str], None]] = None) -> dict:
+    """Build the inventory of compound-member stems as a vidyut kosha.
+
+    Keys are stems in the form they take before another member; values carry
+    the kosha's own stem entry. Underived stems come from the kosha as they
+    are; stems of the productive kṛt suffixes in `STEM_KRTS` are derived for
+    every root, with and without the causative. Returns the build statistics
+    that are also written to ``meta.json`` beside the data.
+    """
+    started = time.perf_counter()
+    morph = morph or Morph(data_dir)
+    kosha = morph.kosha
+    out = morph.stem_cache_dir
+    fast = Vyakarana(log_steps=False)
+    say = progress or (lambda message: None)
+
+    items: list[tuple[str, object]] = []
+    counts = {"basic": 0, "derived": 0, "consonant": 0}
+    seen_derived: set[tuple] = set()
+    for pe in kosha.pratipadikas():
+        if isinstance(pe, _Basic):
+            prati = pe.pratipadika
+            stem = prati.text
+            if not stem:
+                continue
+            if prati.is_avyaya:
+                items.append((stem, pe))
+                counts["basic"] += 1
+                continue
+            form = compound_form(stem)
+            if form is None:
+                counts["consonant"] += 1
+                form = _pada_form(fast, prati, pe.lingas) or stem
+                if form[-1] == "r" and form[-2] in "iu":
+                    # gir- and gIr-: the vowel is long before a consonant
+                    items.append((form[:-2] + form[-2].upper() + "r", pe))
+            items.append((form, pe))
+            counts["basic"] += 1
+            continue
+        krt = pe.krt.name
+        if krt not in STEM_KRTS:
+            continue
+        lakara, prayoga = pe.lakara, pe.prayoga
+        if lakara is not None and str(lakara) != "la~w":
+            continue
+        d = pe.dhatu_entry.dhatu
+        sanadi = tuple(str(s) for s in d.sanadi)
+        if sanadi not in ((), ("Ric",)):
+            continue
+        try:
+            if prayoga is not None and str(prayoga) != "kartari":
+                # vidyut cannot derive these; they are built on the passive present
+                stems = set(morph._tense_participle_stems(d, krt, "lat", "passive"))
+            else:
+                stems = {p.text for p in fast.derive(pe)}
+        except Exception:
+            continue
+        for stem in stems:
+            if not stem:
+                continue
+            form = stem[:-1] if stem.endswith("in") else stem
+            mark = (form, d.aupadeshika, str(d.gana), tuple(d.prefixes), sanadi, krt,
+                    str(prayoga))
+            if mark in seen_derived:
+                continue
+            seen_derived.add(mark)
+            items.append((form, pe))
+            counts["derived"] += 1
+        if counts["derived"] % 50000 == 0 and counts["derived"]:
+            say(f"{counts['derived']} derived stems")
+    say(f"sorting {len(items)} entries")
+    items.sort(key=lambda item: item[0])
+
+    tmp = out.with_name(out.name + f".tmp-{os.getpid()}")
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    builder = Builder(str(tmp))
+    for form, pe in items:
+        builder.insert(form, PadaEntry.Subanta(pratipadika_entry=pe))
+    builder.finish()
+    size = sum(f.stat().st_size for f in tmp.iterdir())
+    stats = {
+        "version": STEM_CACHE_VERSION,
+        "entries": len(items),
+        "keys": len({form for form, _ in items}),
+        "underived": counts["basic"],
+        "derived": counts["derived"],
+        "bytes": size,
+        "seconds": round(time.perf_counter() - started, 1),
+    }
+    (tmp / "meta.json").write_text(json.dumps(stats, indent=1) + "\n")
+    shutil.rmtree(out, ignore_errors=True)
+    os.replace(tmp, out)
+    say(f"wrote {out}")
+    return stats
+
+
+def _pada_form(vyakarana: Vyakarana, pratipadika, lingas) -> Optional[str]:
+    """A consonant stem as it stands at the end of a word, from its locative plural."""
+    stem = pratipadika.text
+    # Root nouns that vidyut, not knowing their suffix, gives a cerebral final.
+    if stem == "diS" or stem.endswith(("dfS", "spfS")):
+        return stem[:-1] + "k"
+    if stem.endswith("rAj"):
+        return stem[:-1] + "w"
+    if stem.endswith("duh") and len(stem) > 3:
+        return stem[:-3] + "Duk"
+    if stem.endswith("nah") and len(stem) > 3:
+        return stem[:-1] + "t"
+    linga = lingas[0] if lingas else VLinga.Pum
+    try:
+        forms = [p.text for p in vyakarana.derive(Pada.Subanta(
+            pratipadika=pratipadika, linga=linga, vibhakti=VVibhakti.Saptami,
+            vacana=Vacana.Bahu))]
+    except Exception:
+        return None
+    forms = [f for f in forms if f.endswith(("su", "zu")) and len(f) > 3]
+    if not forms:
+        return None
+    base = max(forms, key=lambda f: _common_prefix(f, stem))[:-2]
+    if base.endswith("wt"):
+        base = base[:-1]
+    if base[-1] in "Hz":
+        base = base[:-1] + "s"
+    return base
