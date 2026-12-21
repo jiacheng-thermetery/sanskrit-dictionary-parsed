@@ -103,7 +103,9 @@ class Analysis:
 class Token:
     """One word (or non-final compound member) found in the input."""
 
-    surface: str                 # the slice of normalized input this token covers, SLP1
+    surface: str                 # the slice of normalized input this token covers, SLP1;
+                                 # no space inside, except when two printed chunks had to be
+                                 # joined to read one word (an e-text that broke a word)
     pada: str                    # restored un-sandhied form, SLP1
     start: int                   # offsets into the normalized SLP1 input
     end: int
