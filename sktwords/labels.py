@@ -383,6 +383,53 @@ PREFIX_GLOSS = {
     "su": "well, easily",
 }
 
+# Gati words (A. 1.4.60 ff.) that stand before a verb like a prefix: alaṃkṛ, namaskṛ, āvirbhū.
+GATI_GLOSS = {
+    "alam": "enough; (with kṛ) adorn, make ready",
+    "namas": "homage, bow",
+    "Avis": "openly, into view",
+    "prAdus": "forth, into view",
+    "tiras": "across, aside; out of sight",
+    "antar": "within, between",
+    "sat": "good, true; (with kṛ) honour, treat well",
+    "sAkzAt": "before the eyes, directly",
+    "astam": "home; (with gam, i) setting",
+    "puras": "in front, before",
+    "Srat": "trust, faith",
+}
+GATI_WORDS = tuple(GATI_GLOSS)
+# What a noun stem in -ī / -ū (cvi, A. 5.4.50) before kṛ / bhū / as adds: svīkṛ, bhasmībhū.
+CVI_GLOSS = "(made) into, becoming"
+
+# --- secondary (taddhita) suffixes -------------------------------------------------------
+
+
+class TaddhitaInfo(NamedTuple):
+    stem: str        # what the suffix adds to the base, as the derived stem ends ("tva")
+    name: str        # the suffix as the grammar teaches it, SLP1 ("tva", "tal")
+    en: str          # label
+    gloss: str       # what it adds to the meaning of the base
+    genders: str     # genders the derived stem is used in
+    pos: str         # nominal or indeclinable
+
+
+TADDHITA_INFO = {
+    "tva": TaddhitaInfo("tva", "tva", "abstract noun in -tva", "-ness", "n", "nominal"),
+    "tA": TaddhitaInfo("tA", "tal", "abstract noun in -tā", "-ness", "f", "nominal"),
+    "tara": TaddhitaInfo("tara", "tarap", "comparative in -tara", "more", "mfn", "nominal"),
+    "tama": TaddhitaInfo("tama", "tamap", "superlative in -tama", "most", "mfn", "nominal"),
+    "vat": TaddhitaInfo("vat", "matup", "possessive adjective in -vat", "like / possessing",
+                        "mfn", "nominal"),
+    "mat": TaddhitaInfo("mat", "matup", "possessive adjective in -mat", "possessing",
+                        "mfn", "nominal"),
+    "maya": TaddhitaInfo("maya", "mayaw", "adjective in -maya", "made of", "mfn", "nominal"),
+    "in": TaddhitaInfo("in", "ini", "possessive adjective in -in", "possessing", "mfn",
+                       "nominal"),
+    "tas": TaddhitaInfo("tas", "tasil", "adverb in -tas", "from", "", "indeclinable"),
+    "Sas": TaddhitaInfo("Sas", "Sas", "adverb in -śas", "by ...s, ... at a time", "",
+                        "indeclinable"),
+}
+
 # --- derived (sanādi) stems ----------------------------------------------------------
 
 

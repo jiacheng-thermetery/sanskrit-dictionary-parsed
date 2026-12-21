@@ -393,7 +393,7 @@ evam        | evam   | indeclinable | | 1
 aTa         | aTa    | indeclinable | | 1
 vinA        | vinA   | indeclinable | | 1
 SanEH       | SanEs  | indeclinable | | 1
-kadAcit     | kadA   | indeclinable | | 1
+kadAcit     | kadAcit | indeclinable | | 1
 """
 
 
@@ -650,3 +650,200 @@ def test_compound_form():
     assert compound_form("rAjan") == "rAja"
     assert compound_form("yogin") == "yogi"
     assert compound_form("deva") == "deva"
+
+
+# --------------------------------------------------------------------------- #
+# Review fixes and the readings the kosha lacks
+# --------------------------------------------------------------------------- #
+
+def _first(morph, pada, **want):
+    for a in morph.analyze(pada):
+        if _matches(a, want):
+            return a
+    raise AssertionError(f"{pada}: no reading {want}: "
+                         f"{[(a.lemma, a.label_en) for a in morph.analyze(pada)[:6]]}")
+
+
+@needs_data
+@pytest.mark.parametrize("pada, root, person, voice", [
+    ("BUs", "BU", "2", "active"),           # mA BUH
+    ("kfTAs", "kf", "2", "active"),         # mA kfTAH
+    ("gamas", "gam", "2", "active"),        # mA gamaH
+])
+def test_injunctive_after_ma(morph, pada, root, person, voice):
+    from sktwords.morph import INJUNCTIVE
+    a = _first(morph, pada, pos="verb", root=root, tense="lun", person=person)
+    assert a.label_en.endswith(INJUNCTIVE) and a.pada == pada and not a.prefixes
+
+
+@needs_data
+def test_injunctive_is_not_offered_beside_a_finite_verb(morph):
+    from sktwords.morph import INJUNCTIVE
+    assert not any(a.label_en.endswith(INJUNCTIVE) for a in morph.analyze("gacCati"))
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma", [
+    ("pituH", "pitf"), ("mahatA", "mahat"), ("karmaRi", "karman"), ("nadInAm", "nadI"),
+    ("strIRAm", "strI"), ("apsu", "ap"), ("kuryAm", "kf"), ("cakrus", "kf"),
+])
+def test_unused_kosha_stems_rank_below_the_real_word(morph, pada, lemma):
+    # pitu, mahatA, karmaRi ... are stems the corpus never uses
+    assert morph.analyze(pada)[0].lemma == lemma
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma", [
+    ("kadAcit", "kadAcit"), ("kvacit", "kvacit"), ("kaTaYcit", "kaTaYcit"),
+    ("kadAcana", "kadAcana"),
+])
+def test_indeclinable_indefinites_are_their_own_lemma(morph, pada, lemma):
+    a = morph.analyze(pada)[0]
+    assert a.lemma == lemma and a.pos == "indeclinable"
+    assert _first(morph, "kaScit", lemma="kim").case == "nom"      # the declined kim keeps kim
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, case, number", [
+    ("garIyasI", "garIyas", "nom", "sg"), ("garIyasIm", "garIyas", "acc", "sg"),
+    ("BUyasI", "BUyas", "nom", "sg"), ("jyAyasI", "jyAyas", "nom", "sg"),
+    ("tejomayI", "tejomaya", "nom", "sg"), ("manomayI", "manomaya", "nom", "sg"),
+])
+def test_feminines_of_comparatives_and_maya(morph, pada, lemma, case, number):
+    a = morph.analyze(pada)[0]
+    assert (a.lemma, a.gender, a.case, a.number) == (lemma, "f", case, number)
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, gender", [
+    ("SrIs", "SrI", "f"), ("BUs", "BU", "f"), ("DIs", "DI", "f"),
+    ("gAm", "go", "f"), ("gAvas", "go", "f"), ("dyOs", "div", "f"), ("divi", "div", "f"),
+])
+def test_genders_the_kosha_gets_wrong(morph, pada, lemma, gender):
+    a = morph.analyze(pada)[0]
+    assert (a.lemma, a.gender) == (lemma, gender)
+    if lemma == "go":                       # the ox stays, after the cow
+        assert any(r.lemma == "go" and r.gender == "m" for r in morph.analyze(pada))
+
+
+@needs_data
+def test_borrowed_forms_are_read_under_the_lender(morph):
+    a = morph.analyze("aByuvAca")[0]
+    assert (a.lemma, a.root, a.prefixes, a.tense) == ("aBivac", "vac", ("aBi",), "lit")
+    assert all(r.root != "brU" for r in morph.analyze("aByuvAca"))
+    u = morph.analyze("Uce")[0]
+    assert (u.root, u.lemma, u.tense, u.pada_type) == ("vac", "vac", "lit", "A")
+    assert morph.analyze("bravIti")[0].root == "brU"          # the present stays brU
+
+
+@needs_data
+@pytest.mark.parametrize("pada", ["kimu", "kimuta", "utAho"])
+def test_particles(morph, pada):
+    assert _first(morph, pada, pos="indeclinable", lemma=pada).score == 0.0
+
+
+@needs_data
+@pytest.mark.parametrize("pada", ["saMcintya", "vihAya", "smarati", "saMprApya", "upetya"])
+def test_no_reading_is_shown_twice(morph, pada):
+    shown = [(a.pos, a.lemma, a.root, a.gana, a.prefixes, a.secondary, a.krt, a.stem, a.tense,
+              a.person, a.number, a.voice, a.gender, a.case, a.label_en)
+             for a in morph.analyze(pada)]
+    assert len(shown) == len(set(shown))
+
+
+@needs_data
+def test_edh_takes_vrddhi_after_a_prefix(morph):
+    assert morph.analyze("prEDate")[0].lemma == "prED"
+    assert morph.analyze("upEDate")[0].lemma == "upED"
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, case, gender, suffix", [
+    ("guhyatamam", "guhyatama", "nom", "n", "tama"),
+    ("durlaBataram", "durlaBatara", "nom", "n", "tara"),
+    ("aDikataram", "aDikatara", "nom", "n", "tara"),
+    ("AScaryavat", "AScaryavat", "nom", "n", "vat"),
+    ("AScaryavAn", "AScaryavat", "nom", "m", "vat"),
+    ("avivekitA", "avivekitA", "nom", "f", "tA"),
+    ("suvarRamayI", "suvarRamaya", "nom", "f", "maya"),
+])
+def test_secondary_derivatives(morph, pada, lemma, case, gender, suffix):
+    from sktwords.morph import Derived
+    a = _first(morph, pada, lemma=lemma, case=case, gender=gender)
+    assert a.pos == "nominal" and isinstance(a.raw, Derived) and a.raw.piece == suffix
+
+
+@needs_data
+def test_adverbs_in_tas_and_sas(morph):
+    a = morph.analyze("Darmatas")[0]
+    assert (a.pos, a.lemma) == ("indeclinable", "Darmatas")
+    assert morph.analyze("qzqzqtas") == []
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, prefixes, root, pos", [
+    ("alaMkaroti", "alaMkf", ("alam",), "kf", "verb"),
+    ("alaMcakAra", "alaMkf", ("alam",), "kf", "verb"),
+    ("namaskftya", "namaskf", ("namas",), "kf", "absolutive"),
+    ("svIkftya", "svIkf", ("svI",), "kf", "absolutive"),
+    ("svIkaroti", "svIkf", ("svI",), "kf", "verb"),
+    ("AvirBavati", "AvirBU", ("Avis",), "BU", "verb"),
+    ("AvirBUtas", "AvirBU", ("Avis",), "BU", "participle"),
+    ("prAdurBUtas", "prAdurBU", ("prAdus",), "BU", "participle"),
+    ("tirodaDe", "tiroDA", ("tiras",), "DA", "verb"),
+    ("antardaDe", "antarDA", ("antar",), "DA", "verb"),
+    ("BasmIBavati", "BasmIBU", ("BasmI",), "BU", "verb"),
+    ("stamBIBUtas", "stamBIBU", ("stamBI",), "BU", "participle"),
+    ("astaMgacCati", "astaMgam", ("astam",), "gam", "verb"),
+    ("sAkzAtkftya", "sAkzAtkf", ("sAkzAt",), "kf", "absolutive"),
+    ("satkftya", "satkf", ("sat",), "kf", "absolutive"),
+])
+def test_gati_and_cvi_verbs(morph, pada, lemma, prefixes, root, pos):
+    a = _first(morph, pada, lemma=lemma)
+    assert (a.prefixes, a.root, a.pos) == (prefixes, root, pos)
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, base", [
+    ("putrIyati", "putrIy", "putra"), ("namasyati", "namasy", "namas"),
+    ("SabdAyate", "SabdAy", "Sabda"),
+])
+def test_denominatives(morph, pada, lemma, base):
+    a = _first(morph, pada, lemma=lemma)
+    assert a.pos == "verb" and a.secondary == ("denominative",) and a.raw.base == base
+
+
+@needs_data
+def test_gender_hint():
+    hint = {"jala": {"n"}, "suKa": {"n"}, "deva": {"m"}}.get
+    with_hint, plain = Morph(gender_hint=lambda s: hint(s) or set()), Morph()
+    for pada in ("jalena", "suKena", "jalam"):
+        a = with_hint.analyze(pada)[0]
+        assert a.gender == "n", (pada, a.label_en)
+        assert all(r.gender != "m" for r in with_hint.analyze(pada) if r.lemma == a.lemma)
+    assert plain.analyze("jalena")[0].gender == "m"           # without the hint: the kosha's
+    assert with_hint.analyze("devena")[0].gender == "m"
+    # an adjective (all three genders) or an unknown stem changes nothing
+    every = Morph(gender_hint=lambda s: {"m", "f", "n"})
+    assert [a.label_en for a in every.analyze("jalena")] == \
+        [a.label_en for a in plain.analyze("jalena")]
+
+
+@pytest.mark.parametrize("prefixes, root, lemma", [
+    (("alam",), "kf", "alaMkf"), (("namas",), "kf", "namaskf"), (("Avis",), "BU", "AvirBU"),
+    (("Avis",), "kf", "Avizkf"), (("prAdus",), "BU", "prAdurBU"), (("tiras",), "DA", "tiroDA"),
+    (("antar",), "DA", "antarDA"), (("sat",), "kf", "satkf"), (("sAkzAt",), "BU", "sAkzAdBU"),
+    (("astam",), "gam", "astaMgam"), (("svI",), "kf", "svIkf"), (("pra",), "eD", "prED"),
+    (("upa",), "eD", "upED"), (("upa", "sam"), "gam", "upasaMgam"),
+])
+def test_join_prefixes_with_gati_and_edh(prefixes, root, lemma):
+    assert join_prefixes(prefixes, root) == lemma
+
+
+def test_peel_gati_and_cvi():
+    from sktwords.morph import peel_cvi, peel_gati
+    assert ("alam", "karoti") in peel_gati("alaNkaroti")
+    assert ("tiras", "daDe") in peel_gati("tirodaDe")
+    assert ("Avis", "Bavati") in peel_gati("AvirBavati")
+    assert peel_gati("gacCati") == []
+    assert ("svI", "karoti") in peel_cvi("svIkaroti")

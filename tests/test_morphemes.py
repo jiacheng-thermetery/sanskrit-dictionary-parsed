@@ -330,3 +330,100 @@ def test_running_text_first_readings(morph):
     wrong = {pada: morph.analyze(pada)[0].lemma for pada, lemma in want.items()
              if morph.analyze(pada)[0].lemma != lemma}
     assert not wrong
+
+
+# --------------------------------------------------------------------------- #
+# Review fixes and the readings Morph builds itself
+# --------------------------------------------------------------------------- #
+
+def _root_piece(morph, pada, lemma, pos):
+    return next(m for m in breakdown(_reading(morph, pada, lemma, pos)) if m.kind == "root")
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, pos, word", [
+    ("sIdati", "sad", "verb", "sit"),       # the dhātupāṭha's "to go, to lose power ..."
+    ("patati", "pat", "verb", "fall"),      # "to go"
+    ("nayati", "nI", "verb", "lead"),       # "to obtain, to carry"
+    ("hitam", "DA", "participle", "put"),   # "to wear, to obey"
+    ("BuNkte", "Buj", "verb", "eat"),
+])
+def test_root_is_glossed_from_the_dictionary(morph, pada, lemma, pos, word):
+    assert word in _root_piece(morph, pada, lemma, pos).gloss
+
+
+@needs_data
+def test_root_gloss_uses_the_lexicon_passed_in(morph):
+    class Fake:
+        def root_gloss(self, root, gana=None, prefixes=(), hint=None, full=False):
+            from sktwords.types import Gloss
+            return [Gloss(root, "", "FAKE " + root, "builtin")]
+    a = _reading(morph, "gacCati", "gam", "verb")
+    assert next(m for m in breakdown(a, lexicon=Fake()) if m.kind == "root").gloss == "FAKE gam"
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, label", [
+    ("jagAma", "gam", "ṇal (3rd sg. parasmaipada)"),
+    ("dadO", "dA", "ṇal (3rd sg. parasmaipada)"),
+    ("jajYe", "jan", "eś (3rd sg. ātmanepada)"),
+    ("cakrus", "kf", "us (3rd pl. parasmaipada)"),
+])
+def test_perfect_endings_name_the_substitute(morph, pada, lemma, label):
+    assert breakdown(_reading(morph, pada, lemma, "verb"))[-1].label == label
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, want", [
+    ("gurUn", "guru", ["gurU", "n"]), ("agnIn", "agni", ["agnI", "n"]),
+    ("nadIs", "nadI", ["nadI", "s"]), ("rAmAn", "rAma", ["rAma", "an"]),
+])
+def test_accusative_plural_keeps_the_long_vowel_with_the_stem(morph, pada, lemma, want):
+    a = next(r for r in morph.analyze(pada) if r.lemma == lemma and r.case == "acc")
+    assert [m.form for m in breakdown(a)] == want
+
+
+@needs_data
+def test_injunctive_has_no_augment(morph):
+    a = next(r for r in morph.analyze("BUs") if r.tense == "lun")
+    got = breakdown(a)
+    assert [(m.form, m.kind) for m in got] == [("BU", "root"), ("s", "ending")]
+    assert "be" in got[0].gloss
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, want", [
+    ("guhyatamam", "guhyatama", [("guhya", "stem"), ("tama", "taddhita"), ("m", "ending")]),
+    ("AScaryavAn", "AScaryavat", [("AScarya", "stem"), ("vAn", "taddhita"), ("", "ending")]),
+    ("avivekitA", "avivekitA", [("aviveki", "stem"), ("tA", "taddhita"), ("", "ending")]),
+    ("tejomayI", "tejomaya", [("tejo", "stem"), ("mayI", "taddhita"), ("", "ending")]),
+])
+def test_secondary_derivative_breakdown(morph, pada, lemma, want):
+    a = _reading(morph, pada, lemma, "nominal")
+    got = breakdown(a)
+    assert [(m.form, m.kind) for m in got] == want
+    assert got[0].gloss and got[1].gloss                # the base's meaning, the suffix's
+
+
+@needs_data
+def test_denominative_breakdown(morph):
+    got = breakdown(_reading(morph, "putrIyati", "putrIy", "verb"))
+    assert [(m.form, m.kind) for m in got] == [
+        ("putrI", "stem"), ("ya", "secondary"), ("a", "vikarana"), ("ti", "ending")]
+    assert got[0].label == "putra (noun stem)" and "son" in got[0].gloss
+    assert got[1].label.startswith("kyac")
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, pos, first, label", [
+    ("alaMkaroti", "alaMkf", "verb", "alam", "gati"),
+    ("namaskftya", "namaskf", "absolutive", "namas", "gati"),
+    ("AvirBavati", "AvirBU", "verb", "Avis", "gati"),
+    ("svIkaroti", "svIkf", "verb", "svI", "gati: sva with cvi (-ī)"),
+    ("BasmIBavati", "BasmIBU", "verb", "BasmI", "gati: bhasma with cvi (-ī)"),
+])
+def test_gati_is_a_piece_of_its_own(morph, pada, lemma, pos, first, label):
+    got = breakdown(_reading(morph, pada, lemma, pos))
+    assert (got[0].form, got[0].kind, got[0].label) == (first, "prefix", label)
+    assert got[0].gloss
+    assert any(m.kind == "root" for m in got)

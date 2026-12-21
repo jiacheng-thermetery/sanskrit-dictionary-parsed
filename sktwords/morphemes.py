@@ -6,6 +6,13 @@ to its final sound shape. Where two vowels have merged across a boundary the
 merger is undone, so that the pieces read ``sam + ava + i + ta + as`` for
 ``samavetAs``; joined together, the forms give the word back up to the sandhi
 at the seams.
+
+The root is glossed from the dictionary (`root_meaning`), not with the
+dhātupāṭha's semantic tag. A gati word or a cvi stem before a verb (alaM-kṛ,
+svī-kṛ) is a piece of kind ``prefix`` labelled "gati". Readings `Morph` builds
+itself (`morph.Derived`) are cut as: the base stem + the taddhita suffix + the
+ending; the noun + the denominative suffix + ...; an injunctive without its
+augment.
 """
 
 from __future__ import annotations
@@ -24,6 +31,8 @@ from .labels import (
     AUXILIARY_GLOSS,
     CASE_EN,
     CASE_GLOSS,
+    CVI_GLOSS,
+    GATI_GLOSS,
     NUMBER_EN,
     PADA_EN,
     PERSON_EN,
@@ -33,6 +42,7 @@ from .labels import (
     SANADI_INFO,
     SUP,
     SUP_SURFACE,
+    TADDHITA_INFO,
     TIN,
     TIN_PADA,
     VIKARANA,
@@ -40,7 +50,7 @@ from .labels import (
     krt_gloss,
     krt_label,
 )
-from .morph import INDEFINITE_BASES, split_indefinite
+from .morph import INDEFINITE_BASES, Derived, split_indefinite
 from .types import Analysis, Morpheme
 
 _VOWELS = frozenset("aAiIuUfFxXeEoO")
@@ -144,13 +154,20 @@ def _retag(slot: _Slot, text: str, rule: Optional[tuple]) -> None:
     slot.text = text
 
 
-def _record_mergers(slots: list[_Slot], before: list[str]) -> None:
-    """Note what each side of a boundary looked like before two vowels merged across it."""
+def _record_mergers(slots: list[_Slot], before: list[str], rule: Optional[tuple] = None) -> None:
+    """Note what each side of a boundary looked like before two vowels merged across it.
+
+    The lengthening of a stem's i / u / ṛ before the a of an ending (A. 6.1.102,
+    agnIn, gurUn, pitFn) is not undone: no sandhi of the seams would give the
+    word back from agni + an, so the long vowel stays with the stem.
+    """
     live = [i for i, text in enumerate(before) if text]
     for i, j in zip(live, live[1:]):
         a, b = slots[i], slots[j]
         a0, b0 = before[i], before[j]
         if (a0 == a.text and b0 == b.text) or a0[-1] not in _VOWELS or b0[0] not in _VOWELS:
+            continue
+        if rule == (6, 1, 102) and a0[-1] not in "aA" and len(b0) > 1:
             continue
         if "agama" in (a.role, b.role):
             continue
@@ -169,7 +186,9 @@ def _record_mergers(slots: list[_Slot], before: list[str]) -> None:
 def _trace(history, first_role: str) -> list[_Slot]:
     """Follow every term of a derivation to its final shape."""
     start = history[0].result
-    slots = [_Slot(first_role if i == 0 else "pad", text, text) for i, text in enumerate(start)]
+    # a denominative starts with its suffix already in place: putra + kyac
+    slots = [_Slot(first_role if i == 0 else "secondary" if text in SANADI_INFO else "pad",
+                   text, text) for i, text in enumerate(start)]
     prev = list(start)
     group = 0
     for step in history[1:]:
@@ -182,7 +201,7 @@ def _trace(history, first_role: str) -> list[_Slot]:
                 if slot.text != text:
                     _retag(slot, text, rule)
             if rule and rule[:2] == (6, 1) and 84 <= rule[2] <= 111:
-                _record_mergers(slots, prev)
+                _record_mergers(slots, prev, rule)
             prev = list(cur)
             continue
         dvitva = rule is not None and rule[:2] == (6, 1) and rule[2] <= 12
@@ -289,10 +308,18 @@ def _root_morpheme(a: Analysis, text: str, artha: str) -> Morpheme:
     return Morpheme(text, "root", label, artha)
 
 
+# The endings of the perfect that replace the tiṅ (A. 3.4.81, 3.4.82).
+_LIT_ENDINGS = {"tip": "Ral", "tas": "atus", "Ji": "us", "sip": "Tal", "Tas": "aTus", "Ta": "a",
+                "mip": "Ral", "vas": "va", "mas": "ma", "ta": "eS", "Ja": "irec"}
+
+
 def _ending(a: Analysis, text: str, tin: str = "") -> Morpheme:
     if a.pos == "verb":
         name = tin or TIN.get((a.pada_type or "P", a.person, a.number), "")
         pada_type = a.pada_type or TIN_PADA.get(name)
+        if a.tense == "lit":
+            # the substitute that actually surfaces: ṇal, not tip
+            name = _LIT_ENDINGS.get(name, name)
         what = f"{PERSON_EN.get(a.person, '')} {NUMBER_EN.get(a.number, '')}".strip()
         if pada_type:
             what += " " + PADA_EN[pada_type]
@@ -330,8 +357,105 @@ def _prefix_morphemes(tag: str) -> list[Morpheme]:
     out = []
     for name in tag.split():
         name = PREFIX_CANON.get(name, name)
-        out.append(Morpheme(name, "prefix", "upasarga", PREFIX_GLOSS.get(name, "")))
+        if name in PREFIX_GLOSS or not name:
+            out.append(Morpheme(name, "prefix", "upasarga", PREFIX_GLOSS.get(name, "")))
+        elif name in GATI_GLOSS:
+            out.append(Morpheme(name, "prefix", "gati", GATI_GLOSS[name]))
+        elif name[-1] in "IU":
+            base, meaning = _cvi_base(name)
+            label = f"gati: {iast(base)} with cvi (-{iast(name[-1])})" if base else "gati (cvi)"
+            gloss = f"{meaning} ({CVI_GLOSS})" if meaning else CVI_GLOSS
+            out.append(Morpheme(name, "prefix", label, gloss))
+        else:
+            out.append(Morpheme(name, "prefix", "gati", ""))
     return out
+
+
+def _cvi_base(form: str) -> tuple[str, str]:
+    """The noun a cvi form is made from (svI from sva, BasmI from Basman) and its meaning."""
+    body = form[:-1]
+    tails = ("u",) if form[-1] == "U" else ("a", "an", "i", "in", "as")
+    try:
+        lex = _default_lexicon()
+        for tail in tails:
+            found = [g for g in lex.lookup(body + tail, "nominal") if g.text]
+            if found:
+                return body + tail, found[0].text
+    except Exception:
+        pass
+    return "", ""
+
+
+def _stem_gloss(stem: str, lexicon=None) -> str:
+    """The first dictionary meaning of a nominal stem, or ""."""
+    try:
+        lex = lexicon if lexicon is not None else _default_lexicon()
+        found = lex.lookup(stem, "nominal")
+    except Exception:
+        return ""
+    return found[0].text if found else ""
+
+
+def _derived(a: Analysis, v: Vyakarana, lexicon) -> Optional[list[Morpheme]]:
+    """Morphemes of a reading `Morph` built itself (see `morph.Derived`)."""
+    d = a.raw
+    if d.kind == "injunctive":
+        entry = d.entry
+        dhatu_entry = _dhatu_entry(entry)
+        try:
+            found = [p for p in v.derive(entry) if p.text == d.base]
+        except Exception:
+            return None
+        if not found:
+            return None
+        artha = (dhatu_entry.artha_en or "") if dhatu_entry is not None else ""
+        artha = root_meaning(a, artha, lexicon)
+        out = _render(a, _trace(found[0].history, "root"), artha, with_ending=True)
+        # the augment is what mā takes away
+        return [m for m in out if m.kind != "augment"]
+    if d.kind == "denominative":
+        try:
+            found = [p for p in v.derive(d.entry) if p.text == a.pada]
+        except Exception:
+            return None
+        if not found:
+            return None
+        out = _render(a, _trace(found[0].history, "stem"), "", with_ending=True)
+        for m in out:
+            if m.kind == "stem":
+                m.label = f"{iast(d.base)} (noun stem)"
+                m.gloss = _stem_gloss(d.base, lexicon)
+                break
+        return out
+    if d.kind == "taddhita":
+        info = TADDHITA_INFO[d.piece]
+        base = Morpheme(a.pada[:d.cut], "stem", f"{iast(d.base)} (stem)",
+                        _stem_gloss(d.base, lexicon))
+        suffix_label = f"{iast(info.name)} ({info.en})"
+        if a.pos == "indeclinable":
+            return [base, Morpheme(a.pada[d.cut:], "taddhita", suffix_label, info.gloss)]
+        found = []
+        if not (a.stem and a.pada.startswith(a.stem)):
+            try:
+                found = [p for p in v.derive(d.entry) if p.text == a.pada]
+            except Exception:
+                found = []
+        if a.stem and a.pada.startswith(a.stem):
+            # guhyatama + m, avivekitA + (nothing)
+            body, ending = a.stem, _ending(a, a.pada[len(a.stem):])
+        elif found:
+            pieces = _render(a, _trace(found[0].history, "stem"), "", with_ending=True)
+            body = "".join(m.form for m in pieces if m.kind != "ending")
+            ending = next((m for m in reversed(pieces) if m.kind == "ending"), _ending(a, ""))
+        else:
+            split = _split_stem(a)
+            if len(split) != 2:
+                return None
+            body, ending = split[0].form, split[1]
+        if len(body) <= d.cut:
+            return None
+        return [base, Morpheme(body[d.cut:], "taddhita", suffix_label, info.gloss), ending]
+    return None
 
 
 def _render(a: Analysis, slots: list[_Slot], artha: str, with_ending: bool) -> list[Morpheme]:
@@ -394,6 +518,13 @@ def _tidy(a: Analysis, out: list[Morpheme]) -> None:
         if (m.kind == "root" and after.kind == "vikarana" and after.form == "a"
                 and len(m.form) > 2 and m.form.endswith("a")):
             m.form = m.form[:-1]
+    # gurU + n, agnI + n, nadI + s: before the -n / -s of the acc. pl. the stem's vowel is long
+    if (a.case == "acc" and a.number == "pl" and a.gender != "n" and len(out) >= 2
+            and out[-1].kind == "ending" and len(out[-1].form) == 2 and a.stem
+            and out[-1].form[0] in _SHORT
+            and out[-2].form[-1:] in (_SHORT[out[-1].form[0]], out[-1].form[0])):
+        out[-2].form = out[-2].form[:-1] + out[-1].form[0]
+        out[-1].form = out[-1].form[1:]
     # PalAn + i: the nasal and the long vowel of a neuter plural belong to the ending -Ani
     if (a.gender == "n" and a.number == "pl" and len(out) >= 2 and out[-1].kind == "ending"
             and out[-1].form == "i" and a.stem and a.stem[-1] in "aiuf"):
@@ -506,7 +637,36 @@ def _tense_participle(v: Vyakarana, a: Analysis, artha: str) -> Optional[list[Mo
     return None
 
 
-def breakdown(analysis: Analysis, vyakarana: Optional[Vyakarana] = None) -> list[Morpheme]:
+_lexicon = None
+
+
+def _default_lexicon():
+    global _lexicon
+    if _lexicon is None:
+        from .lexicon import Lexicon
+        _lexicon = Lexicon()
+    return _lexicon
+
+
+def root_meaning(a: Analysis, artha: str = "", lexicon=None) -> str:
+    """English meaning of the bare root of ``a``, for its root morpheme.
+
+    The dictionary's (builtin glossary first) is preferred: the dhātupāṭha's
+    ``artha`` is a Pāṇinian semantic tag ("gatau" for pat), not a translation,
+    and is the fallback only.
+    """
+    if not a.root:
+        return artha
+    lex = lexicon if lexicon is not None else _default_lexicon()
+    try:
+        found = lex.root_gloss(a.root, a.gana, hint=artha or None)
+    except Exception:
+        found = []
+    return found[0].text if found else artha
+
+
+def breakdown(analysis: Analysis, vyakarana: Optional[Vyakarana] = None,
+              lexicon=None) -> list[Morpheme]:
     """The morphemes of an analysed word, left to right.
 
     ``analysis`` must come from `Morph.analyze` or `Morph.stem_analyses`, whose
@@ -514,11 +674,21 @@ def breakdown(analysis: Analysis, vyakarana: Optional[Vyakarana] = None) -> list
     must log its steps and run in ``nlp_mode`` (which keeps final ``s`` and
     ``r`` as the kosha spells them). When vidyut has no derivation that ends in
     the word, the result falls back to stem + ending.
+
+    The root morpheme is glossed from ``lexicon`` (a `sktwords.lexicon.Lexicon`;
+    by default one over the packaged resources) with `root_meaning`.
     """
     a = analysis
     v = vyakarana or _default_vyakarana()
+    if isinstance(a.raw, Derived):
+        special = _derived(a, v, lexicon)
+        if special:
+            return special
+        return _split_stem(a)
     dhatu_entry = _dhatu_entry(a.raw)
     artha = (dhatu_entry.artha_en or "") if dhatu_entry is not None else ""
+    if dhatu_entry is not None and a.root:
+        artha = root_meaning(a, artha, lexicon)
     if a.krt in ("Satf", "SAnac") and (a.tense == "lrt" or a.voice == "passive"):
         out = _tense_participle(v, a, artha)
         return out if out else _split_stem(a)
