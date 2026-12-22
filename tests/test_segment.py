@@ -228,8 +228,9 @@ def in_top(seg, text: str, expected: str, k: int = 3) -> bool:
 
 SENTENCES = [
     # Nala
+    # DCS has no lemma vIrasenasuta; it writes vIrasena- sutas (vIrasena- is a member 10 times)
     ("AsId rAjA nalo nAma vIrasenasuto balI",
-     "AsIt rAjA nalas nAma vIrasenasutas balI"),
+     "AsIt rAjA nalas nAma vIrasena- sutas balI"),
     ("upapanno guREr izwE rUpavAn aSvakovidaH",
      "upapannas guREs izwEs rUpavAn aSva- kovidas"),
     # Raghuvamsa
@@ -753,3 +754,218 @@ def test_eval_tool_flag_errors():
     assert tool.flag_errors([("tadA", (), False), ("AtmAnam", (), False)], gold) == (2, 0)
     gold = [GoldWord(form="tat", lemma="tad"), GoldWord(form="AtmAnam", lemma="Atman")]
     assert tool.flag_errors([("tat", (), True), ("AtmAnam", (), False)], gold) == (2, 1)
+
+
+# --------------------------------------------------------------------------- #
+# Second round: reading statistics, derived words, chunks, nasals, split_compound
+# --------------------------------------------------------------------------- #
+
+def first_reading(seg, text: str, index: int):
+    a = seg.segment(text, 1)[0].tokens[index].analyses[0]
+    return a.lemma, a.case
+
+
+@needs_data
+@pytest.mark.parametrize("text,index,lemma,case", [
+    # te: the enclitic of yuzmad after a verb of saying at the end of a clause,
+    # tad nom. pl. at the start of one
+    ("etad bravImi te", 2, "yuzmad", "dat"),
+    ("te gacCanti", 0, "tad", "nom"),
+    ("te 'pi gacCanti", 0, "tad", "nom"),
+    ("BadraM te", 1, "yuzmad", None),
+    # mA: the particle before an imperative, asmad acc. as mAm
+    ("mA kuru", 0, "mA", None),
+    ("mAM paSya", 0, "asmad", "acc"),
+    ("tvA paSyAmi", 0, "yuzmad", "acc"),
+    ("rAjan SfRu", 0, "rAjan", "voc"),
+    ("SfRu rAjan", 1, "rAjan", "voc"),
+    ("naraH gacCati", 0, "nara", "nom"),
+    ("AcArya kiM karomi", 0, "AcArya", "voc"),
+    ("AcAryasya vacanam", 0, "AcArya", "gen"),
+    ("boDiM prApya", 0, "boDi", "acc"),
+    ("tasmAt sarvezu kAlezu", 0, "tasmAt", None),
+    ("tasmAd vfkzAt patati", 0, "tad", "abl"),
+    # DCS files Aha under ah
+    ("Aha rAjA", 0, "ah", None),
+])
+def test_reading_statistics(seg, text, index, lemma, case):
+    got = first_reading(seg, text, index)
+    assert got[0] == lemma, got
+    if case is not None:
+        assert got[1] == case, got
+
+
+@needs_data
+def test_reading_statistics_back_off(seg):
+    # a form below the reading table's threshold is ranked as before (lemma, prior, tags)
+    s = seg.segment("vIrasenasutaH", 1)[0]
+    assert all(t.analyses for t in s.tokens)
+
+
+def no_junk(out: str) -> bool:
+    """No piece of one or two letters other than a real short word, no tvA."""
+    pieces = [p.rstrip("-") for p in out.split()]
+    return all(len(p) > 2 or p in ("ca", "na", "a", "an", "sa", "su", "hi", "vA", "tu")
+               for p in pieces) and "tvA" not in pieces
+
+
+@needs_data
+@pytest.mark.parametrize("text,whole", [
+    # a derivative the kosha lacks inside a longer chunk is an edge, read whole or in the
+    # DCS manner (base- suffix), never as junk pieces (X- tvA at)
+    ("SarIrasyAnityatvAd duHKam", ("anityatvAt", "anitya- tvAt")),
+    ("cittasyASudDitvAn mokzo na", ("aSudDitvAt", "aSudDi- tvAt")),
+    ("mokzasyAprAptitvAd duHKam", ("aprAptitvAt", "aprApti- tvAt")),
+    ("jagato miTyAtvAd brahma satyam", ("miTyAtvAt", "miTyA- tvAt")),
+    ("cittanirmalatAyAM satyAm", ("nirmalatAyAm", "nirmala- tAyAm")),
+    ("sarvaDarmaSUnyatAyAM sTitaH", ("SUnyatAyAm", "SUnya- tAyAm")),
+    ("anaBijYo 'ham aparicitatvAt", ("aparicitatvAt", "aparicita- tvAt")),
+])
+def test_derived_word_in_chunk(seg, text, whole):
+    out = best(seg, text)
+    assert any(w in out for w in whole), out
+    assert no_junk(out), out
+
+
+@needs_data
+def test_derivative_of_compound_is_cut(seg):
+    # citta-nirmala-tA: the compound and the abstract of its last member, not one word
+    assert "cittanirmalatAyAm" not in best(seg, "cittanirmalatAyAM satyAm")
+
+
+@needs_data
+def test_derivative_tail(seg):
+    for form in ("anityatvAt", "SUnyatAyAm", "tejomayena", "guRavantam"):
+        assert seg._derivative_tail(form), form
+    for form in ("gacCati", "rAmasya", "tvAt"):
+        assert not seg._derivative_tail(form), form
+
+
+@needs_data
+@pytest.mark.parametrize("text,expected", [
+    # a printed chunk that is one common word is not two words fused (oM is not A + Um)
+    ("oM", "om"),
+    ("oM namaH SivAya", "om namas SivAya"),
+    ("rAma oM namaH", "rAmas om namas"),
+])
+def test_chunk_that_is_a_word(seg, text, expected):
+    assert best(seg, text) == expected
+
+
+@needs_data
+@pytest.mark.parametrize("text,expected", [
+    # a preverb + participle printed as one word is that word (saYjanayan), inside a
+    # chunk too, not a short word + the bare form (san janayan, upa gacCan)
+    ("saYjanayan", "saYjanayan"),
+    ("harzaM saYjanayan", "harzam saYjanayan"),
+    ("saYjanayaMstatra", "saYjanayan tatra"),
+    ("upagacCaMstatra", "upagacCan tatra"),
+    ("pravartayan", "pravartayan"),
+])
+def test_preverb_participle_one_word(seg, text, expected):
+    assert best(seg, text) == expected
+
+
+@needs_data
+@pytest.mark.parametrize("text,expected", [
+    # before a space a final m is printed as anusvara: a printed class nasal is that
+    # nasal (tAn), or a stop nasalised before a nasal (tan na = tat na)
+    ("tAn niboDa", "tAn niboDa"),
+    ("tan na", "tat na"),
+    ("tAn dfzwvA", "tAn dfzwvA"),
+    ("tAY jagAma", "tAn jagAma"),
+    ("rAmaM namAmi", "rAmam namAmi"),
+])
+def test_printed_class_nasal(seg, text, expected):
+    assert best(seg, text) == expected
+
+
+# split_compound: lexicalised compounds (pada or bare stem) with their division ...
+COMPOUNDS = [
+    ("avalokiteSvara", "avalokita- ISvara"), ("mahArAja", "mahA- rAja"),
+    ("narendra", "nara- indra"), ("samyaksamboDi", "samyak- samboDi"),
+    ("cakzuHSrotra", "cakzus- Srotra"), ("prajYApAramitA", "prajYA- pAramitA"),
+    ("rAjaputras", "rAja- putras"), ("sUryodayaH", "sUrya- udayas"),
+    ("candrodaya", "candra- udaya"), ("mahAtmA", "mahA- AtmA"),
+    ("rAjarziH", "rAja- fzis"), ("brahmarzi", "brahma- fzi"), ("devarzi", "deva- fzi"),
+    ("nIlotpalam", "nIla- utpalam"), ("pItAmbaraH", "pIta- ambaras"),
+    ("kurukzetre", "kuru- kzetre"), ("mahAbAhuH", "mahA- bAhus"),
+    ("mahAraTaH", "mahA- raTas"), ("padmanABa", "padma- nABa"),
+    ("jagannATa", "jagat- nATa"), ("vidyADaraH", "vidyA- Daras"),
+    ("himAlayaH", "hima- Alayas"), ("devAlayam", "deva- Alayam"),
+    ("sUryavaMSa", "sUrya- vaMSa"), ("raGuvaMSa", "raGu- vaMSa"),
+    ("kumArasamBava", "kumAra- samBava"), ("meGadUta", "meGa- dUta"),
+    ("SivAlaya", "Siva- Alaya"), ("mahAdevaH", "mahA- devas"),
+    ("maheSvara", "mahA- ISvara"), ("lokapAlAH", "loka- pAlAs"),
+    ("dikpAla", "dik- pAla"), ("narapatiH", "nara- patis"),
+    ("gajendraH", "gaja- indras"), ("surendra", "sura- indra"),
+    ("munIndra", "muni- indra"), ("rAjendra", "rAja- indra"), ("deveSa", "deva- ISa"),
+    ("sarveSvaraH", "sarva- ISvaras"), ("jIvAtman", "jIva- Atman"),
+    ("paramAtmA", "parama- AtmA"), ("paramArTaH", "parama- arTas"),
+    ("puruzottama", "puruza- uttama"), ("cakravartI", "cakra- vartI"),
+    ("SatruGna", "Satru- Gna"), ("rAjagfham", "rAja- gfham"),
+    ("nagaradvAre", "nagara- dvAre"), ("vanavAsa", "vana- vAsa"),
+    ("guruputra", "guru- putra"), ("Sizyavarga", "Sizya- varga"),
+    ("sUtraDAraH", "sUtra- DAras"), ("karmaPalam", "karma- Palam"),
+    ("jYAnayoga", "jYAna- yoga"), ("karmayogaH", "karma- yogas"),
+    ("Baktiyoga", "Bakti- yoga"), ("mokzaDarma", "mokza- Darma"),
+    ("rAjaDarmAH", "rAja- DarmAs"), ("lokanATa", "loka- nATa"),
+    ("prARanATa", "prARa- nATa"), ("sarvaDarmaSUnyatA", "sarva- Darma- SUnyatA"),
+]
+# ... and simple words, derivatives and prefixed words, which have none
+NON_COMPOUNDS = """rAmasya gacCati kartavya puruzas devena Bavati agnis rAjYas putrasya cintayati
+    vacanam saMsAra praDAna upadeSa vijaya Ananda prakASa vicAra SarIram BUmi nagaram kanyA
+    bAlaka vidyA Darmas kAmena sundara manuzya mArgeRa sevaka kAraRa ekatvam pARqitya gamana
+    kriyA jIvanam darSanam utsAha aDyayana avasTA saMskAra BArata dASaraTi Sakti Bakti kalyARa
+    vfkza AkASa aSva pustaka hasta mitra SatruRA gacCantam kftvA BavitavyaM uttama maDyama
+    samudra parvata nadI sAgara viSvAsa""".split()
+
+
+@needs_data
+def test_split_compound_lists_are_large_enough():
+    assert len(COMPOUNDS) >= 60 and len(NON_COMPOUNDS) >= 60
+
+
+@needs_data
+@pytest.mark.parametrize("word,expected", COMPOUNDS)
+def test_split_compound(seg, word, expected):
+    out = seg.split_compound(word)
+    assert len(out) == 1
+    assert " ".join(t.pada + ("-" if t.compound_with_next else "") for t in out[0]) == expected
+
+
+@needs_data
+@pytest.mark.parametrize("word", NON_COMPOUNDS)
+def test_split_compound_not_a_compound(seg, word):
+    assert seg.split_compound(word, k=3) == []
+
+
+@needs_data
+@pytest.mark.parametrize("word", ["BUpatiH", "BUpAla"])
+def test_split_compound_short_member_refused(seg, word):
+    # BU- is a two-letter member not in the short list: no division, not BUpa- Ala
+    assert seg.split_compound(word) == []
+
+
+@needs_data
+def test_split_compound_tokens(seg):
+    out = seg.split_compound("avalokiteSvaraH", k=3)
+    toks = out[0]
+    assert [t.compound_with_next for t in toks] == [True, False]
+    assert (toks[0].start, toks[0].end, toks[1].start, toks[1].end) == (0, 9, 8, 15)
+    assert toks[0].analyses and all(a.pos == "stem" for a in toks[0].analyses)
+    assert toks[1].analyses[0].lemma == "ISvara" and toks[1].analyses[0].case == "nom"
+    # a bare stem ends in a stem
+    last = seg.split_compound("prajYApAramitA")[0][-1]
+    assert last.pada == "pAramitA" and last.analyses
+    # k limits, never an empty division, nothing for junk input
+    assert len(seg.split_compound("rAjaputras", k=3)) <= 3
+    for bad in ("", "a", "rAma", "xyz123", "rAjaputras ca"):
+        assert seg.split_compound(bad) == []
+
+
+@needs_data
+def test_negation_member_form(seg):
+    # a- before a consonant, an- before a vowel: a- Ananda is no division
+    assert seg.split_compound("Ananda") == []
+    assert seg.split_compound("AkASa") == []

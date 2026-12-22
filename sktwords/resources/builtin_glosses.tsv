@@ -19,7 +19,7 @@ tatas	ind	then, thereupon; from there, from that; therefore
 yadi	ind	if; (with api) even if
 cet	ind	if (never first in its clause)
 yatas	ind	from where, whence; because, since; so that
-yaTA	ind	as, just as, in which way; that; (yaTA ... taTA) as ... so
+yaTA	ind	as, just as, in which way; that; ({yaTA} ... {taTA}) as ... so
 taTA	ind	so, in that way, likewise; and also
 yadA	ind	when, at the time that
 tadA	ind	then, at that time
@@ -183,7 +183,7 @@ tris	ind	three times
 bahuDA	ind	often, in many ways
 vfTA	ind	in vain, uselessly, for nothing
 # --- pronouns, pronominal adjectives, numerals
-tad	pron	that; he, she, it (the third-person pronoun); the (correlative of yad)
+tad	pron	that; he, she, it (the third-person pronoun); the (correlative of {yad})
 etad	pron	this (near the speaker); this here; the following
 idam	pron	this, this one here; he, she, it (nearby)
 adas	pron	that (over there, remote); the one yonder
@@ -433,7 +433,7 @@ JaWiti	ind	quickly, suddenly, at once
 a	ind	(prefix, an- before a vowel) not, un-, without
 an	ind	(prefix before a vowel) not, un-, without
 su	ind	(prefix) well, good, very, easily
-vat	ind	(suffix) like, as: brAhmaRavat "like a brahmin"
+vat	ind	(suffix) like, as: {brAhmaRavat} "like a brahmin"
 catasf	num	four (feminine)
 tisf	num	three (feminine)
 #
@@ -442,7 +442,7 @@ tisf	num	three (feminine)
 Darma	m	law, duty, right conduct; virtue, merit; religion; nature or property of a thing
 loka	m	world; people, folk; region, realm (the heavens, the earth)
 guRa	m	quality, property; virtue, merit; strand, thread; one of the three constituents of nature (sattva, rajas, tamas); (after a numeral) -fold
-nAman	n	name; (nAma, as an indeclinable) by name, namely
+nAman	n	name; ({nAma}, as an indeclinable) by name, namely
 deha	m	body
 varRa	m	colour; class, caste; letter, sound; outward look
 kula	n	family, lineage, noble house; herd, swarm
@@ -455,15 +455,15 @@ BIma	adj	terrible, fearsome; (m.) Bhima, the second of the Pandavas
 nala	m	Nala, king of the Nishadhas, husband of Damayanti; a kind of reed
 Sara	m	arrow; a kind of reed
 BArata	m	descendant of Bharata (often said to Arjuna or Dhrtarashtra); (n.) the story of the Bharatas
-Adi	m	beginning, first; (at the end of a compound) and so on, etc.: rAmAdayas "Rama and the others"
+Adi	m	beginning, first; (at the end of a compound) and so on, etc.: {rAmAdayas} "Rama and the others"
 arTa	m	aim, purpose; meaning, sense; wealth, property; thing, matter; (at the end of a compound) for the sake of
 Atman	m	self, oneself; soul, spirit; nature, essence; body
 putra	m	son; child
 tva	n	(suffix) -ness, -hood: makes abstract nouns (devatva "godhood")
-tA	f	(suffix) -ness, -ity: makes abstract nouns (devatA "divinity", janatA "people")
+tA	f	(suffix) -ness, -ity: makes abstract nouns ({devatA} "divinity", {janatA} "people")
 rasa	m	juice, liquid; taste, flavour; essence; mood, sentiment (in poetics); mercury (in alchemy)
 karman	n	act, deed, work; rite; the fruit of past deeds; (in grammar) the object
-Bagavat	adj	blessed, illustrious, holy; (m.) the Lord; (vocative BagavaH) venerable sir
+Bagavat	adj	blessed, illustrious, holy; (m.) the Lord; (vocative {BagavaH}) venerable sir
 kAla	m	time; the right time; death, all-destroying Time; (adj.) black, dark
 bala	n	strength, power, might; army, forces
 brahman	n	the absolute, Brahman; sacred word, Veda; (m.) Brahma, the creator; a priest
@@ -503,7 +503,7 @@ BAva	m	being, existence; state, condition; nature; feeling, emotion; intention, 
 Siva	adj	auspicious, kind, gracious; (m.) Siva; (n.) welfare, happiness
 mantra	m	sacred text, hymn, spell; counsel, advice, plan
 mAtra	n	measure, quantity; (at the end of a compound) only, mere, as much as
-hita	adj	beneficial, good, wholesome; (n.) welfare, benefit; (participle of DA) put, placed
+hita	adj	beneficial, good, wholesome; (n.) welfare, benefit; (participle of {DA}) put, placed
 pada	n	step, footstep; place, position; word; line of a verse
 yuDizWira	m	Yudhishthira, the eldest of the Pandavas
 lakzaRa	n	mark, sign; characteristic; definition; (m.) Lakshmana, Rama's brother
@@ -555,3 +555,2906 @@ rudra	m	Rudra (Siva); (adj.) terrible, howling
 citta	n	mind, thought, heart; (adj., participle) noticed, thought of
 vara	adj	best, excellent; (m.) boon, gift; bridegroom, suitor
 arka	m	the sun; ray of light; a plant with milky sap (Calotropis)
+#
+# --- the commonest lemmas of the DCS (by corpus frequency) that had no line above
+# Own wording; senses in the order a reader of epic, kavya, story and sastra literature meets them.
+# A noun carries its gender (m f n mn ...), an adjective adj. Several lines of one lemma are uses
+# that differ by gender or part of speech. A prefixed verb (pravac, Agam) is filed under the
+# prefixed lemma; a prefixed class 10 verb under its stem in -ay (prakIrtay).
+mahat	adj	great, large, big; mighty; important, eminent; (n.) the great principle, intellect (Sankhya)
+rAjan	m	king, ruler; kshatriya; (at the end of a compound) chief, best of
+sa	ind	(prefix) with, together with, having; same, equal: {sadoza} "with a fault"
+deva	m	god, deity; (as a title) lord, king, Your Majesty; (adj.) divine
+prAp	cl.5	to reach, attain, obtain; to arrive at; to incur, suffer
+raTa	m	chariot, war-car; (at the end of a compound) chariot-fighter
+nara	m	man, person; male; hero; Nara (the sage, friend of Narayana)
+manas	n	mind, heart, thought; intellect; intention, will
+bahu	adj	much, many; abundant, great
+brAhmaRa	m	brahmin, priest, member of the priestly class; (adj.) of a brahmin
+brAhmaRa	n	Brahmana, ritual prose text belonging to a Veda
+pUrva	adj	former, earlier, previous; first; eastern; (at the end of a compound) preceded by; (m. pl.) ancestors
+Agam	cl.1	to come, arrive; to return; to approach; to attain
+parama	adj	highest, supreme, best; utmost, extreme; (n.) the highest state, the best thing
+uttama	adj	highest, best, excellent; last; (m.) the best person; the first person (grammar)
+ja	adj	(at the end of a compound) born from, produced by, arising in
+strI	f	woman; wife; female
+vana	n	forest, wood, grove; thicket
+paS	cl.4	to see, behold; to look at; to consider, regard
+priya	adj	dear, beloved; pleasing, favourite; (m.) husband, lover; (n.) kindness, a favour
+pARqava	m	son of Pandu, Pandava (esp. one of the five brothers); (adj.) of the Pandavas
+nfpa	m	king, ruler, prince
+divya	adj	divine, heavenly; wonderful, magical; (n.) ordeal, divine thing
+vAta	m	wind; air; the wind-god; wind as a bodily humour (cause of disease)
+antara	n	interior, inside; interval, gap; difference; opportunity
+antara	adj	inner, interior; other, different; near; (at the end of a compound) other than
+devI	f	goddess; queen, lady; Devi (Durga, Parvati)
+satya	n	truth; promise, oath; the first age of the world (satya or krta yuga)
+satya	adj	true, real; honest, truthful; faithful
+jYAna	n	knowledge; wisdom, spiritual insight; awareness
+duHKa	n	pain, suffering, sorrow, trouble; (adj.) painful, hard to bear, difficult
+mahAtman	adj	great-souled, noble, magnanimous; mighty; (m.) a great soul, sage
+sTa	adj	(at the end of a compound) standing, staying, situated in; engaged in
+Baya	n	fear, dread, terror; danger, risk
+pravac	cl.2	to proclaim, declare; to teach, expound; to tell
+pitta	n	bile (one of the three bodily humours)
+pati	m	husband; lord, master, ruler (also at the end of a compound: "lord of")
+gaRa	m	troop, host, multitude; group, class; the attendants of a god (esp. Siva)
+rAja	m	king (mostly at the end of a compound: "king of"); best of its kind
+vacana	n	word, speech, saying, statement; command; (grammar) number
+tasmAt	ind	therefore, for that reason; from that, thence
+karRa	m	ear; Karna (the king of Anga, half-brother of the Pandavas); helm, rudder
+viDi	m	rule, injunction, prescribed method; ordinance; fate, destiny; Brahma, the creator
+dvija	m	twice-born (brahmin, kshatriya or vaisya); brahmin; bird; tooth
+vAkya	n	speech, saying, statement; sentence; command
+SuBa	adj	auspicious, good; beautiful, bright; (n.) welfare, good fortune
+puRya	adj	good, holy, pure; auspicious; meritorious; (n.) merit, virtue, good deed
+vipra	m	brahmin, priest; sage, learned man; seer
+maya	adj	(at the end of a compound) made of, consisting of, full of
+kArya	n	task, business, duty; matter, affair; purpose, result; (adj.) to be done
+nAga	m	snake, cobra; Naga (serpent-demon); elephant
+ISvara	m	lord, master, ruler; the Lord, God; Siva; (adj.) able, capable
+bAhu	m	arm; forearm; (also) the side of a figure
+BAga	m	part, portion, share; fraction; fortune
+Siras	n	head; top, summit; skull
+yudDa	n	battle, fight, war
+SrezWa	adj	best, most excellent, foremost; superior to; (m.) the best one, chief
+rakta	adj	red, crimson; coloured; passionate; (n.) blood
+deSa	m	place, spot, region; country; part
+SarIra	n	body; the physical frame; (also) corpse
+hetu	m	cause, reason; motive; means; (in logic) the reason for an inference
+Sakti	f	power, strength, ability; energy; spear; the active power of a god, personified as his consort
+ganDa	m	smell, scent, odour; perfume, fragrant substance
+kAraRa	n	cause, reason; means, instrument; origin
+viDA	cl.3	to arrange, ordain, prescribe; to do, make; to bestow
+viDA	f	kind, sort, manner; (at the end of a compound) -fold
+gati	f	going, motion; course, path; state, condition; refuge, resort; fate
+viza	n	poison, venom; (adj.) poisonous
+kaPa	m	phlegm, mucus; phlegm as one of the three bodily humours
+darSana	n	seeing, sight; view, appearance; vision, audience; philosophical system
+BUmi	f	earth, ground, soil; land, country; floor; stage, level
+dina	n	day; (m.) day
+vIrya	n	manliness, valour, strength, vigour; power; potency; semen
+praviS	cl.6	to enter, go into; to settle in; to begin
+uzRa	adj	hot, warm; sharp, fierce; (n.) heat; the hot season
+yajYa	m	sacrifice, offering; worship; ritual
+prARa	m	breath; life, vital air; (pl.) life, vital organs
+praBu	m	lord, master, ruler; (adj.) mighty, powerful; able to
+anna	n	food; cooked rice, grain
+aMSa	m	part, portion, share; fraction
+BrAtf	m	brother; (also) kinsman, comrade
+tatva	n	reality, truth; true nature; principle, element, category
+kzaya	m	destruction, loss, decay, wasting away; end; (also) dwelling, abode
+dravya	n	substance, thing, material; wealth, goods; medicinal drug; (in philosophy) a substance
+mAtf	f	mother; (as a title) goddess, divine mother; earth; cow
+diS	f	direction, quarter, point of the compass; region
+diS	cl.6	to point out, show; to assign, command; to teach
+banD	cl.9	to bind, tie, fetter; to put on; to catch, imprison; to build
+puzpa	n	flower, blossom; menstrual flow
+roga	m	disease, sickness, illness
+vAc	f	speech, voice, word; language; sound; Vac, the goddess of speech
+astra	n	missile, weapon (thrown or shot); arrow; divine weapon
+sidDi	f	success, accomplishment, fulfilment; perfection; supernatural power
+sTAna	n	place, position, spot; state, condition; city; (in grammar) place of articulation
+fzaBa	m	bull; the best of, chief; (at the end of a compound) the best among
+uttara	adj	northern; higher, upper; later, following; (n.) answer, reply; the north
+uttara	n	answer, reply; the north; the later part; (m.) Uttara, a son of Virata
+jagat	n	world, universe; the moving creation; (adj.) moving, living
+rAjya	n	kingdom, rule, sovereignty; realm
+kzIra	n	milk; milky sap
+bIja	n	seed; germ, source, origin; semen; (at the end of a compound) cause
+vacas	n	word, speech, saying; command, advice
+hasta	m	hand; (of an elephant) trunk; cubit; the 13th lunar mansion
+Adya	adj	first, original, primary; (at the end of a compound) beginning with
+vAyu	m	wind, air; Vayu, the wind-god; breath; bodily wind
+dAna	n	giving, gift; charity; donation; (of elephants) rut-fluid
+nihan	cl.2	to strike down, kill, slay; to destroy; to fix in
+sura	m	god, deity; (adj.) divine
+AdA	cl.3	to take, seize, receive; to take away; to accept; to take up
+SuD	cl.4	to become pure, be cleansed; to be purified
+hara	adj	(at the end of a compound) taking away, carrying, removing, destroying
+hara	m	Hara, a name of Siva; (in arithmetic) divisor
+tEla	n	sesame oil, oil
+arDa	n	half; (adj.) half; (m.) half
+tulya	adj	equal, like, similar; comparable to; equivalent
+maDura	adj	sweet; pleasant, charming; melodious; (n.) sweetness
+maDu	n	honey; sweet drink, wine, mead; (adj.) sweet
+maDu	m	spring (the month Caitra); Madhu, an asura killed by Vishnu
+cUrRa	n	powder, flour, dust; (adj.) powdered, ground
+aSva	m	horse; stallion
+agra	n	tip, point, front; top, summit; beginning; (adj.) foremost, first, chief
+Gfta	n	ghee, clarified butter
+alpa	adj	small, little, slight; few; trifling
+kriyA	f	action, doing, act; work; rite, ceremony; (grammar) verb; medical treatment
+vajra	n	thunderbolt (the weapon of Indra); diamond; (adj.) hard
+sUrya	m	sun; the sun-god, Surya
+loha	n	metal; iron; copper; (adj.) made of iron, red
+heman	n	gold
+kanyA	f	girl, maiden, virgin; daughter
+mAMsa	n	flesh, meat
+viSeza	m	difference, distinction; peculiarity, special feature; excellence; (at the end of a compound) specially
+Gna	adj	(at the end of a compound) killing, destroying, removing
+jYa	adj	(at the end of a compound) knowing, wise, familiar with
+jvara	m	fever
+tantra	n	loom, warp; system, doctrine; a Tantra, ritual text; essential point; procedure
+aSana	n	eating; food, meal
+aSru	n	tear
+svana	m	sound, noise, roar
+atiTi	m	guest
+madya	n	wine, intoxicating drink; liquor
+pratizWA	cl.1	to stand firm, be established; to set out, depart; to stay
+pratizWA	f	foundation, establishment; consecration (of an image); stability; fame
+prekz	cl.1	to look at, behold; to watch; to regard
+aruRa	adj	reddish, tawny, ruddy; (m.) the dawn; Aruna, charioteer of the sun
+bfhaspati	m	Brihaspati, the teacher of the gods; the planet Jupiter
+gOrava	n	weight, heaviness; importance; respect, reverence
+kfpa	m	Kripa, teacher of the Kauravas and Pandavas
+vidyADara	m	Vidyadhara, a class of semi-divine beings, attendants of Siva
+SoDana	n	cleansing, purification; purging; refining; correction; (adj.) purifying
+avekz	cl.1	to look at, observe; to consider; to look after; to regard
+parASara	m	Parasara, a sage, father of Vyasa
+dugDa	n	milk
+prakAra	m	kind, sort; manner, way, mode
+triviDa	adj	threefold, of three kinds
+kuRqala	n	earring; ring, coil
+parivf	cl.5	to surround, enclose; to cover; to hem in
+cAru	adj	lovely, beautiful, charming; pleasing
+jYAti	m	relative, kinsman, member of one's family
+vigraha	m	body, form; war, quarrel; separation, division; (grammar) analysis of a compound
+Alaya	m	house, dwelling, abode; receptacle; (at the end of a compound) the home of
+aDipati	m	lord, ruler, master; king; commander
+raSmi	m	rope, rein; ray of light, beam
+SudDa	adj	pure, clean; clear; faultless; unmixed; (n.) pure rock salt
+dvijAti	m	twice-born (brahmin, kshatriya or vaisya); brahmin; bird
+kratu	m	sacrifice, ritual; plan, resolve; intention; power
+svarUpa	n	one's own form, true nature, essence; shape, form; character
+Goza	m	noise, sound, cry; proclamation; a cowherds' settlement
+anfta	n	falsehood, lie, untruth; (adj.) false
+vipAka	m	ripening; result, consequence (esp. of past actions); digestion
+yena	ind	by which; whereby; because; in which direction; where
+DArA	f	stream, current; flow; edge of a sword; row; (at the end of a compound) a shower
+srotas	n	stream, current; river; channel of the body, vessel, duct; flow
+apatya	n	offspring, child, descendant
+medas	n	fat; marrow (one of the seven bodily tissues)
+nizad	cl.1	to sit down, settle; to sink; to be seated; to rest
+maNgala	n	auspiciousness, good fortune; welfare; blessing; (adj.) auspicious
+meru	m	Meru, the mythical golden mountain at the centre of the world
+arhat	m	worthy one; arhat (a Buddhist or Jain saint who has attained liberation); (adj.) worthy
+anDa	adj	blind; dark; (m.) a blind person
+arindama	adj	subduer of enemies; (m.) a personal name
+aBidru	cl.1	to run towards, rush at; to attack; to overrun
+aDI	cl.2	to study, learn; to read, recite; to learn by heart
+nirdiS	cl.6	to point out, show; to indicate; to specify; to assign; to name
+vicar	cl.1	to wander, move about; to reflect, consider; to act; to examine
+citraka	m	leadwort (a medicinal plant); painter; a kind of snake
+gras	cl.1	to swallow, devour; to seize with the mouth; to eclipse
+krUra	adj	cruel, harsh, fierce; terrible; hard; inauspicious
+Ahan	cl.2	to strike, hit, beat; to attack
+krameRa	ind	gradually, in order, successively, one after another
+aBihan	cl.2	to strike, hit, beat (a drum); to attack; to kill; to afflict
+dIpa	m	lamp, light
+prahfz	cl.4	to rejoice, be delighted; to exult
+rOdra	adj	terrible, fierce, wild; of Rudra; (m.) the sentiment of fury
+vismaya	m	wonder, astonishment, surprise; amazement
+prahas	cl.1	to laugh, burst out laughing; to laugh at, mock
+sADaka	m	adept, one who practises spiritual discipline; achiever; (adj.) effective, accomplishing
+guYjA	f	gunja berry (the red and black seed of Abrus precatorius, used as a small weight); humming
+pUrvaka	adj	(at the end of a compound) preceded by, accompanied by, with; earlier
+AScarya	n	wonder, marvel; astonishment; (adj.) wonderful, astonishing, strange
+niS	f	night
+paryanta	m	end, limit, boundary; edge; (at the end of a compound) up to, until
+SIGra	adj	quick, swift, speedy
+koSa	m	treasure, treasury; sheath, scabbard; vessel; lexicon
+prasTA	cl.1	to set out, depart; to march; to proceed
+viruD	cl.7	to oppose, hinder; to obstruct; to besiege; to be opposed to
+pramA	cl.3	to measure; to establish; to prove; to form, create
+pramA	f	valid knowledge, true cognition; measure; authority
+vAhana	n	vehicle, conveyance; carriage; mount (of a god); carrying
+pfTu	adj	broad, wide, extensive; large; great; (m.) Prthu, a legendary king
+tawa	m	bank, shore; slope; side; edge
+yaTAviDi	ind	according to rule, duly, as prescribed, properly
+aBizic	cl.6	to sprinkle, pour water over; to consecrate; to anoint (a king), install
+aYjali	m	joined hands (cupped hands held in respect or offering); a handful
+aja	m	goat; (adj.) unborn; the Unborn One (Brahma, Vishnu, Siva); Aja, Rama's grandfather
+gup	cl.1	to guard, protect; to defend; to hide, conceal
+taq	cl.10	to beat, strike; to knock; to punish
+izu	m	arrow, shaft
+mUrCA	f	fainting, swoon; stupor; (music) a mode, scale
+miTyA	ind	falsely, wrongly, in vain; (adj.) false
+lepa	m	ointment, salve, plaster; smearing; paste; stain
+parantapa	adj	tormentor of foes, enemy-scorcher (an epithet of heroes)
+uraga	m	snake, serpent
+vihf	cl.1	to move about for pleasure, wander; to separate, spread out; to take apart
+dehin	m	embodied being, living creature; the soul in the body; man
+pramuKa	adj	chief, foremost, principal; (at the end of a compound) headed by, led by
+samAcar	cl.1	to behave, act; to practise; to do, perform
+kfSa	adj	thin, lean, emaciated; weak; small
+sirA	f	vein, artery; sinew; channel; stream
+udi	cl.2	to rise (of the sun, moon); to go up; to come out; to arise
+marut	m	wind; the wind-god; (pl.) the Maruts, storm gods and companions of Indra
+puraskf	cl.8	to place in front; to honour; to make a leader; to put first
+saMKya	n	battle, war, fight
+samADi	m	concentration of the mind, meditative absorption; union
+SiKara	n	peak, summit; top; crest; tip
+pannaga	m	snake, serpent (one who goes on its belly); Naga
+upasaNkram	cl.1	to approach, go up to; to come near; to go over to
+SAKA	f	branch, bough; limb; branch of a Vedic school; subdivision
+arha	adj	worthy, deserving; fit, proper; (at the end of a compound) deserving of
+kAraka	adj	doing, making, producing; (n.) a syntactic role of a noun (case relation); (m.) doer
+ASaya	m	seat, abode; receptacle; intention, purpose, disposition
+aDizWA	cl.1	to stand upon, mount; to govern, preside over; to occupy; to inhabit
+praBava	m	origin, source; birth; power; (at the end of a compound) born of, arising from
+homa	m	offering into the fire, oblation; fire sacrifice
+ozaDi	f	herb, medicinal plant; plant that dies after fruiting
+vEdya	m	physician, doctor; (adj.) learned; of the Veda
+namaskf	cl.8	to bow to, salute respectfully, pay homage to
+pravara	adj	chief, foremost, excellent; eldest; (m.) a priestly lineage
+aNguli	f	finger; toe; thumb; a finger's breadth
+mAhAtmya	n	greatness, majesty, glory; praise of a deity or holy place (as a text)
+saMhitA	f	collection, compilation (esp. of Vedic hymns); continuous text; (grammar) euphonic combination
+saMvatsara	m	year
+vikalpa	m	alternative, option; doubt; imagination; variation; (Buddhist) conceptual discrimination
+vitta	n	wealth, property, riches; (participle of {vid}) found, known
+kuSa	m	kusha grass (sacred grass used in ritual)
+nakula	m	Nakula, fourth of the Pandavas, twin son of Madri; mongoose
+pOra	m	townsman, citizen; (adj.) of a city; (pl.) the townspeople
+dvandva	n	pair, couple; pair of opposites (heat and cold, pleasure and pain); (grammar) copulative compound
+paTya	adj	wholesome, suitable, beneficial; fit; (n.) wholesome diet
+ahaNkAra	m	ego, sense of "I"; self-conceit, pride; (Sankhya) the principle of individuation
+himavat	m	Himavat, the Himalaya; (adj.) snowy
+kavaca	n	armour, coat of mail; amulet, protective charm
+Arti	f	pain, suffering, distress; affliction
+ajYAna	n	ignorance; (adj.) ignorant
+anuga	adj	following, accompanying; (m.) follower, attendant, companion
+kuYjara	m	elephant
+mAza	m	bean (black gram); a small weight
+samudDf	cl.1	to lift up, raise; to pull out; to uproot; to rescue; to extract
+Cidra	n	hole, opening; flaw, defect, weakness; fault
+aBimuKa	adj	facing, turned towards; (at the end of a compound) directed towards
+saMvid	f	consciousness, knowledge; agreement, compact
+saMvid	cl.2	to know, understand; (cl.6) to find, get
+mEtreya	m	Maitreya, a sage; the future Buddha; (adj.) friendly
+yaSasvin	adj	famous, glorious, illustrious
+Catra	n	umbrella, parasol (an emblem of royalty)
+taru	m	tree
+utsava	m	festival, celebration; joy; enterprise
+cArin	adj	(at the end of a compound) moving, going, wandering; living in; practising
+evaMviDa	adj	of such a kind, such; of this sort
+samarTa	adj	able, capable, competent; fit, suitable; powerful
+utTa	adj	(at the end of a compound) rising, arising from; standing up
+Amantray	cl.10	to address, call; to invite; to take leave of
+Svan	m	dog
+laNkA	f	Lanka, the island and capital city of Ravana (Sri Lanka)
+saYj	cl.1	to cling to, adhere; to be attached to; to be engaged in
+bAzpa	m	tear; steam, vapour
+viSvAmitra	m	Visvamitra, the great sage, born a kshatriya, teacher of Rama
+gamBIra	adj	deep; profound; grave, serious; (of a voice) deep, resonant
+Dfti	f	firmness, steadfastness; constancy; resolve; fortitude
+vEra	n	enmity, hostility; feud; revenge
+Avaha	adj	bringing, causing, producing
+garuqa	m	Garuda, the mythical eagle, mount of Vishnu
+lohita	adj	red, reddish; (n.) blood; (m.) red colour
+sahAya	m	companion, helper, ally; assistance
+karza	m	karsha, a weight of gold or silver; drawing, ploughing
+puzkara	n	blue lotus; lotus; tip of an elephant's trunk; Pushkara (a sacred lake and pilgrimage place)
+tapasvin	m	ascetic, hermit; (adj.) practising austerities
+govinda	m	Govinda, a name of Krishna or Vishnu
+japa	m	muttering of prayers; repetition of a mantra
+Ardra	adj	wet, moist, damp; fresh, green; tender
+aDama	adj	lowest, worst, vilest; inferior; base
+ucita	adj	proper, fitting, suitable; usual, customary; accustomed
+velA	f	time, hour; shore, coast; boundary; limit; occasion
+ADA	cl.3	to put, place on; to take, accept; to deposit; to hold
+aByAsa	m	practice, repetition; constant exercise; study; habit; (grammar) reduplication
+aNganA	f	woman; a shapely woman
+nAqI	f	vein, tube, channel of the body; pulse; a period of 24 minutes
+praBfti	ind	beginning with, from ... onward; and so on (at the end of a compound)
+SradDA	f	faith, trust, confidence; belief; reverence; sincere desire
+SradDA	cl.3	to have faith, believe, trust; to have confidence in
+parikIrtay	cl.10	to proclaim, announce; to relate; to celebrate; to praise
+saptaDA	ind	in seven ways, sevenfold
+triDA	ind	in three ways, threefold; in three parts
+dviDA	ind	in two ways, twofold; in two parts
+vaDU	f	bride; wife; young woman; daughter-in-law
+vivAha	m	marriage, wedding
+ISAna	m	ruler, master; Isana, a form of Siva; (adj.) ruling
+viKyA	cl.2	to see, look at; to proclaim; (participle {viKyAta}) famous, renowned
+gada	m	disease, illness; Gada, a younger half-brother of Krishna
+Sama	m	calm, tranquillity; peace; control of the mind; cessation
+SuB	cl.6	to shine, look beautiful; to be splendid; to adorn
+sAman	n	saman, a sacred chant; the Samaveda; conciliation, gentle persuasion (first of the four political means)
+satkf	cl.8	to honour, treat respectfully; to welcome; to set right
+antaHpura	n	inner apartments of a palace; women's quarters, harem; the queens
+dama	m	self-control, restraint; taming; punishment, fine
+sAkzin	m	witness, eyewitness; (adj.) seeing, witnessing; (Vedanta) the witness-self
+udAra	adj	noble, generous, liberal; lofty, exalted; excellent
+vinASana	n	destroying, annihilation; removal; (adj.) destroying
+anujYA	cl.9	to permit, allow; to authorise; to forgive; to consent
+anujYA	f	permission, leave; consent; command
+raTin	m	charioteer; chariot-warrior; (adj.) riding in a chariot
+viparIta	adj	reversed, inverted, contrary; opposite; perverse, wrong
+gocara	adj	within range of; perceptible; (m.) pasture, range, scope; sphere of action
+asi	m	sword
+kasmAt	ind	why? from what cause? whence? from whom?
+madana	m	love, passion; the god of love, Kama; intoxication; spring
+nizka	m	gold ornament (for neck or breast); a gold coin or weight
+SAka	n	vegetable, greens, potherb; (m.) teak tree; Saka (a people and an era)
+mardana	n	crushing, grinding; rubbing; trampling; destroying; (at the end of a compound) crusher of
+niruD	cl.7	to hold back, stop, restrain; to confine; to obstruct; to control
+parigraha	m	taking, acceptance; possession; household, family; retinue; wife
+tyAga	m	abandonment, renunciation; giving up; generosity, gift
+viparyaya	m	reversal, inversion; contrary; mistake, error; change
+fkza	m	bear; star, constellation
+gAmin	adj	(at the end of a compound) going to, moving; leading to
+janamejaya	m	Janamejaya, king of the Kurus, to whom the Mahabharata is recited
+agrya	adj	foremost, chief, best; first; excellent
+rahita	adj	(at the end of a compound) without, devoid of; deprived of; abandoned
+SiKaRqin	m	Sikhandin, Drupada's son through whom Bhishma fell; peacock; (adj.) crested
+ekAnta	m	solitary place, seclusion; (adj.) exclusive, single-minded; absolute
+niSci	cl.5	to determine, decide; to ascertain; to resolve; to be sure of
+ruci	f	liking, taste; appetite; brightness, splendour; beauty
+aBiBU	cl.1	to overcome, overpower; to defeat; to surpass; to master
+brahmacArin	m	celibate student of the Veda (the first stage of life); (adj.) practising chastity
+nirji	cl.1	to conquer, vanquish; to win; to subdue; to overcome
+pradAna	n	giving, granting; gift; teaching
+rASi	m	heap, mass, pile; quantity, number; sign of the zodiac; (arithmetic) sum
+apahf	cl.1	to take away, carry off, steal; to remove; to snatch away
+upayuj	cl.7	to use, make use of; to apply; to enjoy; to consume
+DArmika	adj	righteous, virtuous, pious; just; lawful
+Srotra	n	ear; the organ of hearing; hearing
+bilva	m	bael tree (wood-apple); its fruit (sacred to Siva)
+dviviDa	adj	twofold, of two kinds, double
+kAnti	f	beauty, loveliness; splendour; lustre; wish
+yuvan	m	youth, young man; (adj.) young, youthful
+cara	adj	moving, going; (m.) spy, secret agent; (at the end of a compound) moving, living in
+sanniDi	m	nearness, proximity, presence; (at the end of a compound) in the presence of
+Bft	adj	(at the end of a compound) bearing, carrying, supporting; having
+sarvajYa	adj	all-knowing, omniscient; (m.) a Buddha; Siva
+Akram	cl.1	to approach, step up to; to attack; to overpower; to ascend
+SiKA	f	tuft of hair on the crown, topknot; flame; crest; peak
+kftya	n	duty, task; business; thing to be done; purpose; (adj.) to be done
+prasU	cl.2	to give birth to, bear; to produce; to beget; to bring forth
+SAriputra	m	Sariputra, one of the chief disciples of the Buddha
+mata	n	opinion, view, doctrine; thought; approval; (participle of {man}) thought, considered
+purIza	n	excrement, dung; faeces; earth
+sUtaka	n	mercury, quicksilver; ritual impurity after a birth or death
+viBaj	cl.1	to divide, share, distribute; to separate; to assign
+vistf	cl.9	to spread, extend; to expand; to be spread out
+DAraRa	n	holding, bearing; retaining; memory; (yoga) concentration, fixing the mind
+gfhapati	m	householder, master of the house; (a title for a wealthy layman)
+drupada	m	Drupada, king of the Panchalas, father of Draupadi and Dhrstadyumna
+manyu	m	anger, wrath, rage; grief; spirit, passion
+SaSin	m	moon (bearing the mark of a hare)
+tiryaYc	adj	horizontal, transverse; crooked; (m.) an animal, any non-human creature
+Sakuni	m	Sakuni, the Gandhara prince, Duryodhana's uncle and master of dice; bird
+lih	cl.2	to lick; to taste; to lap
+pfzWatas	ind	from behind, behind; from the back; at the back
+roman	n	body hair; hair of the skin
+upadeSa	m	instruction, teaching; advice; direction; precept
+gopa	m	cowherd, herdsman; protector; guard
+narendra	m	king, ruler of men
+viBUzay	cl.10	to decorate, adorn, embellish
+pratApavat	adj	majestic, powerful, glorious; mighty
+vEdehI	f	Vaidehi, a name of Sita (princess of Videha); a woman of Videha
+amitra	m	enemy, foe, adversary
+viSArada	adj	skilled, expert; learned, wise; proficient in
+durga	n	fortress, stronghold; difficult place, hard passage; (adj.) hard to approach
+nirmala	adj	spotless, clean, pure; bright; sinless
+saMgraha	m	collecting, gathering; summary, compendium; seizing; acceptance
+sahadeva	m	Sahadeva, the youngest of the five Pandavas
+upAgam	cl.1	to come near, approach; to arrive; to undergo
+paTa	m	way, path, road, course
+sTAvara	adj	stationary, immovable; fixed, permanent; (n.) the immovable world, plants
+sru	cl.1	to flow, stream; to gush forth; to emit
+aSvameDa	m	horse sacrifice
+drOpadI	f	Draupadi, daughter of Drupada, wife of the five Pandavas
+grAsa	m	mouthful, morsel; food
+saMgam	cl.1	to come together, meet; to join; to unite with
+vinikzip	cl.6	to throw down, put down; to insert; to fix
+brAhma	adj	of Brahma or brahmins; holy, sacred; (n.) the Brahma Purana
+darpa	m	pride, arrogance, haughtiness; insolence
+deveSa	m	lord of the gods (Indra, Brahma, Vishnu or Siva); king
+janapada	m	country, realm; the people of a country; provincial population
+antarikza	n	atmosphere, the space between earth and heaven; sky
+dveza	m	hatred, dislike, aversion; enmity
+gIta	n	song, singing; (participle of {gE}) sung
+samman	cl.4	to think together; to agree, approve; to consider, esteem
+sfzwi	f	creation; emission; production; the created world
+BAj	adj	(at the end of a compound) sharing in, partaking of, entitled to; possessing
+Bezaja	n	medicine, remedy, drug
+pavitra	n	means of purification; strainer; kusha grass; (adj.) pure, holy, sacred
+prasiD	cl.4	to be accomplished, succeed; to result; to become famous
+roza	m	anger, rage, wrath
+aNgada	m	Angada, a monkey prince, Vali's son; (n.) bracelet worn on the upper arm
+prajan	cl.4	to be born, be produced; to beget; to propagate
+tridaSa	m	the thirty gods (the gods collectively)
+triguRa	adj	threefold; having the three constituents (sattva, rajas, tamas); (n.) the three gunas
+vfz	cl.6	to rain, shower down; to pour out
+BArgava	m	descendant of Bhrigu, Bhargava (esp. Parasurama or Sukra); (adj.) of Bhrigu
+SyAma	adj	dark, dark-blue, black; dusky; (m.) dark colour; Krishna
+guh	cl.6	to cover, conceal, hide; to keep secret
+nivas	cl.1	to dwell, live, stay; to spend time
+rakzA	f	protection, guarding; care; safety; amulet
+saMgama	m	meeting, coming together; union, junction (of rivers); sexual union
+vigam	cl.1	to go apart; to depart; to disappear; to separate
+Buvana	n	world, realm; the earth; being, creature
+Soza	m	drying up, dryness; emaciation; consumption
+kzuD	f	hunger
+kzuD	cl.4	to be hungry
+rajanI	f	night
+ASA	f	hope, wish, desire; expectation; (m.) direction, quarter
+atyarTam	ind	excessively, exceedingly, very much
+caturviDa	adj	fourfold, of four kinds
+nAsA	f	nose; trunk (of an elephant)
+paRqita	m	scholar, learned man; (adj.) learned, wise, clever
+saMvft	cl.1	to turn towards, approach; to return; to come about
+vAda	m	speech, discourse; assertion, thesis; debate; doctrine
+aNka	m	lap, hip; mark, sign; number; act (a division of a play); hook
+Apat	cl.1	to fly towards; to rush upon, fall upon; to hasten
+utpat	cl.1	to fly up, jump up; to rise; to spring up
+sanDA	cl.3	to place together, join, fasten; to put (an arrow) on the bow; to make a treaty
+sanDA	f	agreement, promise; vow; intention
+amala	adj	spotless, stainless, pure, clean
+kAYjika	n	sour gruel; fermented rice water
+kArmuka	n	bow; arc; rainbow
+saMkalpa	m	resolve, intention; determination; will; idea formed in the mind
+dIkzA	f	consecration, initiation (for a rite, esp. a sacrifice); vow, religious preparation
+mil	cl.6	to meet, join; to unite; to encounter
+umA	f	Uma, a name of Parvati, Siva's wife
+viSAla	adj	broad, wide, spacious; great; powerful
+viqa	n	a kind of (black) salt; (also a proper name)
+SlakzRa	adj	smooth, slippery, polished; soft, tender; gentle
+bahula	adj	thick, dense; abundant, many; (m.) the dark half of a month
+madra	m	Madra, a country and people of the north-west; a king of the Madras
+prAya	m	({prAyeRa}, mostly) for the most part, generally; going forth; fasting unto death
+BAjana	n	vessel, receptacle, plate; recipient
+arcana	f	worship, homage paid to gods or superiors
+Samana	adj	calming, soothing, allaying; (n.) calming, pacification
+brahmacarya	n	celibate studentship (the first stage of life); chastity, continence
+lIlA	f	play, sport, diversion; ease, amusement; grace
+maDuka	n	the mahua tree; licorice; beeswax
+nizev	cl.1	to frequent, resort to; to practise; to serve, enjoy
+putrI	f	daughter
+DArin	adj	(at the end of a compound) bearing, wearing, holding; keeping in mind
+Sloka	m	verse, stanza (esp. the anushtubh metre); fame, renown; sound
+pAta	m	falling, fall; flight; throwing
+vidyut	f	lightning, flash
+vyAp	cl.5	to pervade, spread through; to fill; to reach; to occupy
+Ayatana	n	resting place, seat, abode; sanctuary; (Buddhism) sense-sphere
+fdDi	f	increase, growth; prosperity, success; wealth
+udyAna	n	garden, park, pleasure garden
+vasuDA	f	the earth; land, country
+bahuSas	ind	manifoldly, repeatedly, often; in large numbers
+jAnu	n	knee
+SayyA	f	bed, couch; lying down, resting
+anuprAp	cl.5	to reach, attain; to arrive at; to get
+niDana	n	settling; residence; (also) end, death; receptacle
+asita	adj	dark, black, dusky; (m.) Asita, a sage
+puzwi	f	nourishment, growth; well-fed state, plumpness; prosperity
+budDimat	adj	intelligent, wise, learned
+prApti	f	reaching, arrival; obtaining, acquisition; attainment
+tApa	m	heat, glow; pain, suffering; fever
+DAman	n	dwelling, abode, house; domain; splendour, glory (esp. of gods)
+aBinand	cl.1	to please, rejoice at; to welcome, greet; to praise
+dizwi	f	good fortune; (in some contexts) direction, prescription
+Danya	adj	wealthy, fortunate; blessed, praiseworthy; lucky
+SataSas	ind	by hundreds, in hundreds; a hundred times
+carita	n	going, course; conduct, deeds; life story, biography
+durbala	adj	weak, feeble, thin; (m.) a weakling
+niDi	m	treasure, hoard; store, receptacle; one of Kubera's nine treasures
+tumula	adj	tumultuous, noisy, uproarious; (n.) uproar, din
+upAdA	cl.3	to receive, accept; to take up; to acquire; to use
+kzama	adj	patient, enduring, forbearing; able, capable; suitable
+vinI	cl.1	to lead away, remove; to dispel; to train, discipline
+aRu	adj	fine, minute, tiny, subtle; (m.) an atom, a minute particle
+darSin	adj	(at the end of a compound) seeing, looking at; knowing, understanding
+dvipa	m	elephant (lit. "drinking twice")
+kAca	m	glass; crystal, quartz; a kind of salt
+kozWa	m	inner organ (esp. stomach, belly); store-room, granary
+tapoDana	m	ascetic, a man rich in austerity; (adj.) rich in austerities
+yogya	adj	fit, suitable, proper; capable; useful; (n.) a vehicle
+vAraRa	m	elephant; armour, defence; (n.) warding off, restraining
+vfkodara	m	Vrikodara ("wolf-belly"), a name of Bhima
+DAtrI	f	nurse, foster-mother; the earth; the myrobalan tree
+saMskf	cl.8	to put together; to prepare, form well; to refine, consecrate; to adorn
+sandeha	m	doubt, uncertainty; suspicion; hesitation
+kukzi	m	belly, abdomen; womb; cavity
+lalAwa	n	forehead; brow
+prAsAda	m	palace, mansion; terrace, platform; temple
+prakzip	cl.6	to throw, cast; to hurl at; to put in; to insert
+virAj	cl.1	to rule, reign; to shine forth; to excel
+virAj	mf	Viraj, the cosmic being born of the primal Purusha; (adj.) sovereign, shining
+niryA	cl.2	to go out, come forth; to march out; to set out
+pOruza	n	manhood, manly vigour; courage; human effort
+BrU	f	eyebrow
+kzudra	adj	small, tiny, minute; trifling; mean, low; wretched
+avayava	m	limb, member; part, component; (in logic) a member of a syllogism
+divAkara	m	the sun; (lit.) maker of day
+kinnara	m	kinnara, a mythical being, a celestial musician with a human body and a horse's head
+pre	cl.2	to come forth, go forth; to begin; to proceed; to advance
+rujA	f	pain, sickness, disease
+vartman	n	path, road, way; track of a wheel; course; edge
+vfttAnta	m	occurrence, event, incident; account, news; story
+anantara	adj	immediately following, next; adjacent; having no interval
+gfDra	m	vulture
+kAnana	n	forest, grove
+marica	n	black pepper
+sampuwa	m	hemispherical bowl; casket; the hollow of two joined hands
+taruRa	adj	young, tender, fresh; (m.) a youth
+BAryA	f	wife
+Cid	cl.7	to cut, cut off, split; to break; to destroy; to remove (doubt)
+liNga	n	mark, sign, characteristic; gender; the phallus of Siva
+garBa	m	womb; embryo, foetus; interior, inside; (at the end of a compound) containing
+pfTivI	f	earth; the world; ground, soil; the earth as a goddess
+mUtra	n	urine
+bARa	m	arrow, shaft
+sneha	m	oil, grease; affection, love, tenderness
+siD	cl.4	to succeed, be accomplished; to be fulfilled, be effected
+SIta	adj	cold, cool; (n.) cold, coldness
+asura	m	asura, demon, enemy of the gods; (Vedic) a lord, a god
+vidyA	f	knowledge, learning, science; lore; spell
+mAsa	m	month; (also) the moon
+da	adj	(at the end of a compound) giving, granting, producing
+Beda	m	breaking, splitting; division, difference; sowing dissension
+AKyA	cl.2	to tell, declare, announce; to relate; to name
+AKyA	f	name, appellation; (at the end of a compound) called, named
+kroDa	m	anger, wrath, rage
+tala	n	surface, flat top; bottom, base; palm of the hand; (at the end of a compound) the lower part
+prajA	f	offspring, children, progeny; people, subjects; creature
+bAla	m	child, boy; (adj.) young, childish, immature; foolish
+pARqu	adj	pale, yellowish-white; (m.) Pandu, father of the Pandavas; jaundice
+vijYA	cl.9	to know, understand; to recognise, discern; to learn
+hfdaya	n	heart; mind, soul; the innermost essence
+parvata	m	mountain, hill; rock
+sahita	adj	accompanied by, together with; possessed of; joined
+cakra	n	wheel; discus (Vishnu's weapon); circle, disc; army, host; (m.) the circle
+amla	adj	sour, acid; (n.) sourness, a sour thing
+daRqa	m	staff, rod, stick; punishment, fine; sceptre; army (also the god Yama's rod)
+tIkzRa	adj	sharp, keen; pungent; fierce, severe; hot
+Bartf	m	husband, lord; bearer, supporter; master
+pura	n	city, town; fortress; house; (the three cities of the Asuras)
+ced	ind	if (never first in its clause); (after a negative) otherwise
+dvaya	n	pair, couple; duality; (adj.) twofold
+vega	m	speed, rush, impetus; force; current, torrent; impulse
+vaDa	m	killing, slaying; death, destruction
+viviDa	adj	various, manifold, of many kinds
+mftyu	m	death; Death, the god; dying
+Danus	n	bow
+Seza	m	remainder, rest, what is left; end; Sesa, the cosmic serpent
+Seza	adj	remaining, left over
+pArTiva	m	king, ruler of the earth; (adj.) royal; earthly, of the earth
+pravft	cl.1	to set out, proceed; to begin, engage in; to occur
+tAta	m	father; (also affectionate address to a son or elder) dear, my child
+boDisatva	m	bodhisattva, one on the way to Buddhahood
+vizaya	m	sphere, domain, range; object (of the senses); country, realm; subject, topic
+Satru	m	enemy, foe, rival
+janman	n	birth; origin; life, existence; rebirth
+anvita	adj	accompanied by, endowed with, possessed of; connected with; following
+ASrama	m	hermitage; stage of life (student, householder, forest dweller, renouncer)
+sattama	adj	best, most excellent; most virtuous
+vastra	n	cloth, garment, clothes
+sEnya	n	army, troops
+sEnya	m	soldier; (adj.) of an army
+giri	m	mountain, hill; rock
+pala	n	a small weight (about four karshas); a measure of time; (also) meat, flesh
+avAp	cl.5	to obtain, gain, reach; to attain; to incur
+svarga	m	heaven, paradise; the world of the gods; (adj.) heavenly
+tAmra	n	copper; (adj.) copper-coloured, reddish
+kazAya	adj	astringent; reddish-brown, saffron-coloured; (n.) a decoction; astringent taste
+snigDa	adj	oily, smooth, glossy; tender, affectionate; friendly
+dakziRa	adj	right (hand, side); southern; skilful, able; courteous
+traya	n	triad, group of three; (adj.) threefold
+yuga	n	age, world-age; yoke; pair; (m.) a yuga, one of the four ages (krta, treta, dvapara, kali)
+Atmaka	adj	(at the end of a compound) having the nature of, consisting of; belonging to
+SUla	n	spike, pike, spear; stake; sharp pain, colic; (m.) Siva's trident
+pAtra	n	vessel, cup, bowl; worthy person, recipient; actor's role
+aDika	adj	more, additional; excessive, abundant; surpassing; superior
+gaja	m	elephant
+puwa	n	fold, hollow, pocket; cup made from a leaf
+upama	adj	like, equal, resembling; best (as in {upamA})
+candra	m	moon; the moon-god; (at the end of a compound) the best of; (n.) gold
+dAnava	m	danava, a kind of demon, descendant of Danu; (adj.) of the Danavas
+nadI	f	river, stream
+Basman	n	ashes; sacred ash
+maRqala	n	circle, disc, orb; region, district; circle of kings
+samara	m	battle, war, fight; meeting, conflict
+DAtu	m	element, constituent; mineral, metal; root of a verb; body tissue
+duryoDana	m	Duryodhana, the eldest of the Kauravas, son of Dhrtarashtra
+utTA	cl.1	to stand up, rise; to get up; to set out, arise
+manuzya	m	man, human being; person; (adj.) human
+ganDarva	m	gandharva, heavenly musician (a semi-divine being); singer
+pramARa	n	measure, standard; authority; proof, valid means of knowledge
+udaka	n	water; (the offering of water to the dead)
+SUra	m	hero, brave man, warrior; (adj.) valiant
+akza	n	eye
+akza	m	die, dice; axle; the dice-game
+kft	adj	(at the end of a compound) making, doing, causing, performing
+kft	cl.6	to cut, cut off, divide
+laGu	adj	light (in weight); quick, nimble; small, slight; easy
+vftti	f	conduct, behaviour; livelihood, occupation; mode, way; commentary; (grammar) compound or derivative
+upe	cl.2	to approach, come near; to go to, attain; to undertake
+prayA	cl.2	to go forth, set out, depart; to advance; to go to
+devatA	f	deity, divinity, god; image of a god
+padma	n	lotus, lotus flower; (m.) a lotus (also a vast number)
+pakza	m	side, party, faction; wing; half-month (a fortnight); proposition (in logic)
+pitAmaha	m	grandfather; Brahma
+Sastra	n	weapon, sword; knife, instrument
+saMjYA	f	name, designation; consciousness, understanding; sign, signal; technical term
+prIti	f	joy, delight, pleasure; affection, love; kindness
+vfj	cl.10	to avoid, shun; to give up, abandon
+sAD	cl.5	to accomplish, achieve, bring about; to master
+jambIra	m	citron tree; lemon
+pragrah	cl.9	to hold out, stretch forth; to offer, present; to seize; to take up
+suvrata	adj	firm in vows, devout; faithful to religious observance
+vismi	cl.1	to be astonished, wonder at; to be proud
+DaraRI	f	earth, ground
+pratI	cl.2	to go towards; to go to meet; to approach; to understand
+tfp	cl.4,6	to be satisfied, be satiated; to enjoy; to be pleased
+upavAsa	m	fast, fasting (a religious abstention from food)
+A	ind	(prefix, preposition) up to, until, as far as; towards; (with the ablative) from
+abda	mn	year; cloud
+dAtf	adj	giving, generous, liberal; (m.) a giver, donor
+samyaksamboDi	f	perfect enlightenment (Buddhist)
+nft	cl.4	to dance; to act on the stage
+pratijYA	f	promise, vow; admission, assertion; (in logic) the proposition to be proved
+pratijYA	cl.9	to promise, vow; to admit, acknowledge; to agree
+surA	f	liquor, wine, spirits
+catuzwaya	n	a group of four, quartet; (adj.) fourfold
+maDusUdana	m	Madhusudana ("slayer of Madhu"), a name of Krishna or Vishnu
+prahi	cl.5	to send, dispatch; to urge on; to direct
+yadu	m	Yadu, an ancient king, ancestor of the Yadavas; (pl.) the Yadavas
+Sarad	f	autumn; year
+BUri	adj	much, many, abundant, great
+aRqa	n	egg; testicle
+ayas	n	iron; metal
+janaka	m	father, begetter; Janaka, king of Videha, father of Sita; (adj.) producing
+paruza	adj	harsh, rough, coarse; hard; cruel; (n.) harsh speech
+svid	ind	(a particle of question or doubt) whether, I wonder
+svid	cl.4	to sweat, perspire
+veza	m	dress, attire; disguise; ornament; appearance
+DUpa	m	incense; fragrant smoke
+KAd	cl.1	to chew, eat; to devour; to bite
+durAtman	adj	evil-natured, wicked
+nirIkz	cl.1	to look at, behold; to observe; to regard
+vEzRava	adj	of Vishnu, devoted to Vishnu; (m.) a worshipper of Vishnu
+vacA	f	the sweet flag (Acorus calamus), a medicinal root
+aBiDAna	n	naming; name, title; word; speech; dictionary
+hiraRya	n	gold; golden ornament
+kOravya	m	descendant of Kuru, Kaurava; (adj.) of the Kurus
+Sruta	n	what is heard; sacred learning, tradition; (adj.) heard; learned, famed (participle of {Sru})
+samAyuj	cl.7	to join, fasten together; to prepare; to make ready
+veDa	m	piercing; penetration; opening; hitting (a mark)
+Ahvaya	m	challenge; a lawsuit on bets (betting on fights between animals); name
+Sulba	n	cord, string, rope; copper
+granTi	m	knot; joint; tie; knot in a garment
+preta	m	ghost, spirit of the dead; (adj.) departed, dead
+cAraRa	m	bard, celestial singer; wandering performer; spy
+manuja	m	man (born of Manu); human
+DAtf	m	creator, establisher, supporter; Brahma
+pAdapa	m	tree (lit. foot-drinker)
+tApya	n	pyrites (an iron-copper mineral)
+java	m	speed, swiftness, velocity; impulse
+saciva	m	companion, friend; minister, counsellor
+SAli	m	rice, esp. the rice plant
+guwikA	f	small ball, pill; bead; pearl
+meha	m	urine; diabetes, urinary disorder
+niyuj	cl.7	to appoint, engage; to bind; to command; to employ
+suKin	adj	happy, joyful, comfortable; pleasing
+aSani	mf	thunderbolt; lightning flash
+anuBU	cl.1	to experience, feel, undergo; to perceive; to enjoy
+guhA	f	cave, hiding-place; (fig.) the heart
+paryAya	m	turn, succession, order; course; synonym; period
+rAjarzi	m	royal sage, a king who has become a seer
+sitA	f	white sugar; moonlight
+viBIzaRa	m	Vibhishana, Ravana's virtuous brother who joined Rama; (adj.) terrifying
+viGna	mn	obstacle, hindrance, impediment
+SiSu	m	child, infant; the young of an animal; (adj.) young
+aBaya	n	fearlessness, safety, security; (adj.) fearless
+sannipAta	m	meeting, assembly; collision; (medicine) a disorder of all three humours
+varcas	n	vigour, energy, splendour; (also) excrement
+AramBa	m	beginning, undertaking; commencement; effort
+asfj	n	blood
+kAka	m	crow
+muzwi	m	fist; handful
+nyAya	m	rule, method; logic, reasoning; justice, right; (a school of philosophy: Nyaya)
+BUpati	m	king, lord of the earth
+Brama	m	wandering, roaming; whirling; error, confusion; delusion
+golaka	m	ball, globe; sphere
+upahan	cl.2	to strike, beat; to hit at; to touch; to injure
+Amalaka	n	the fruit of the myrobalan tree (Emblic myrobalan, amla); (f.) the tree
+Cardi	f	vomiting; nausea
+samAgama	m	meeting, coming together; union, junction; assemblage
+palASa	m	palasa tree (Butea frondosa, flame of the forest); (n.) leaf
+vasA	f	fat, marrow; grease
+avagam	cl.1	to go down, descend; to understand, know; to reach
+duHSAsana	m	Duhsasana, a son of Dhrtarashtra, Duryodhana's brother
+dyUta	n	gambling, play with dice; game; wager; contest
+janana	n	birth, origin; production; lineage; (adj.) generating
+santApa	m	burning, heat; pain, affliction; remorse
+yAtrA	f	journey, march, expedition; going; way of life, livelihood; procession
+BraMS	cl.1	to fall, drop; to slip; to fall away; to be lost
+SiSira	adj	cool, cold; (n.) cold, the cool season (winter); dew
+mUlya	n	price, value, worth; wages
+svaka	adj	one's own; (m.) a relative, kinsman; (n.) one's own property
+Akfz	cl.1	to draw towards, attract; to drag; to draw (a sword or bow); to pull
+duzkara	adj	hard to do, difficult, arduous; (n.) a hard deed, austerity
+gATA	f	verse, stanza; song; (Buddhist) a verse
+kaSyapa	m	Kasyapa, an ancient sage, father of gods and demons; tortoise
+BaNga	m	breaking, splitting; destruction; defeat; wave; fragment
+azwaka	n	a group of eight; (adj.) consisting of eight; (m.) Ashtaka, a son of Visvamitra
+majj	cl.6	to sink, plunge; to be submerged; to drown
+prasTa	m	plateau, table-land; a measure of capacity
+sPuwa	adj	open, expanded, blossomed; clear, distinct, manifest
+tArA	f	star; pupil of the eye; Tara, the wife of the monkey Vali
+aSman	m	stone, rock; (also) a precious stone
+adri	m	mountain, rock; stone
+hArin	adj	(at the end of a compound) carrying away, stealing; captivating, charming
+havis	n	oblation, offering (esp. clarified butter or grain put in the fire)
+manIzin	adj	wise, thoughtful, intelligent; (m.) a sage, scholar
+miSra	adj	mixed, mingled; various, manifold; (n.) a mixture
+parigrah	cl.9	to take hold of, embrace; to surround; to receive; to accept; to marry
+yayAti	m	Yayati, a king of the lunar race, ancestor of the Yadavas and the Pauravas
+BfSa	adj	strong, vehement, much; ({BfSam}) greatly, very
+ezin	adj	(at the end of a compound) seeking, desiring, striving for
+guhya	n	secret, mystery; private parts; (adj.) to be hidden, secret
+pOtra	m	grandson, son's son
+SrAvaka	m	disciple, hearer (esp. of the Buddha)
+kaMsa	m	Kamsa, the tyrant king of Mathura, Krishna's maternal uncle; metal cup
+kavi	m	poet, seer; sage; wise man; Sukra (the planet Venus)
+parIkz	cl.1	to examine, test, investigate; to look around at
+vamana	n	vomiting; emetic; (m.) a dwarf; Vamana, Vishnu's dwarf incarnation
+Ikz	cl.1	to see, look at, behold; to regard; to look for
+Palguna	m	Phalguna, a name of Arjuna; the month Phalguna
+anitya	adj	impermanent, transient; not eternal; occasional
+prayojana	n	purpose, aim, object; motive; use, need; occasion
+svasTa	adj	well, healthy; self-possessed, at ease; being in one's natural state
+bahuviDa	adj	of many kinds, manifold, various
+pradakziRa	adj	moving to the right; (n.) circumambulation keeping the object on the right
+puras	ind	in front, before; (before a verb or noun) first, in advance
+suBaga	adj	fortunate, lucky; beautiful, lovely; beloved
+jawA	f	matted hair (as worn by ascetics); a fibrous root
+nigrah	cl.9	to hold down, restrain; to suppress; to punish; to control
+vyAhf	cl.1	to utter, speak; to say; to call
+anuzWA	cl.1	to carry out, perform; to practise; to follow out; to attend to
+camU	f	army, host, a division of an army
+hfdya	adj	pleasing to the heart, dear; heartfelt; (n.) the heart
+prAYjali	adj	with joined hands held out in respect
+sUtaputra	m	son of a charioteer (esp. Karna)
+santap	cl.1	to heat, scorch; to burn; to suffer pain; to torment
+virAwa	m	Virata, king of the Matsyas, at whose court the Pandavas lived in hiding; his country
+vyUha	m	arrangement, array (of troops); formation; combination; multitude
+rUpya	n	silver; coin; (adj.) beautiful
+viz	f	excrement, faeces
+kUrma	m	tortoise; Kurma, the tortoise incarnation of Vishnu
+kzamA	f	patience, forbearance, forgiveness; the earth
+prasaNga	m	occasion, context; connection; attachment; (logic) logical consequence
+ASin	adj	(at the end of a compound) eating, consuming
+DErya	n	firmness, steadiness; patience; courage
+saMGAta	m	assemblage, mass, group; striking together; killing
+daMzwra	f	tusk, fang, large tooth
+anDaka	m	Andhaka, a demon killed by Siva; (adj.) blind
+anurUpa	adj	suitable, corresponding, conformable; fit, similar
+nimba	m	neem tree
+niveSana	n	entering; dwelling, house; settling
+purohita	m	family priest, domestic chaplain of a king
+tAlaka	n	orpiment (yellow arsenic ore); lock, bolt
+cala	adj	moving, trembling; unsteady, fickle; (m.) wind
+nAgara	n	dry ginger; (m.) citizen, townsman; (adj.) of a city
+anarTa	m	evil, misfortune, calamity; (adj.) useless, worthless
+apriya	adj	disagreeable, unpleasant, disliked; (n.) something unpleasant
+dAsa	m	servant, slave; (Vedic) a non-Aryan enemy of Indra
+hAra	m	necklace, string of pearls; taking away; (at the end of a compound) bearing, removing
+rajata	n	silver; (adj.) silvery
+upacAra	m	service, attendance; courtesy, homage; treatment, remedy; ritual offering
+saMhf	cl.1	to draw together; to collect, contract; to withdraw; to destroy
+samutTA	cl.1	to rise up; to get up; to arise; to stand up
+anuja	m	younger brother; (adj.) born after
+praBU	cl.1	to arise, originate; to be able, prevail; to be master of
+suDA	f	nectar, ambrosia; mortar, plaster
+vinaya	m	discipline, training; modesty, courtesy; humility; (Buddhism) the monastic code
+bfhat	adj	great, vast, lofty; tall; abundant
+mAriza	m	sir (respectful address); a worthy man
+mudrA	f	seal, signet; stamp; ring; hand gesture (in worship or dance); coin
+pradeSa	m	region, place, spot; part; specification
+ruc	cl.1	to shine, be bright; to please, be liked by; to like
+Ayasa	adj	made of iron; (n.) iron
+anuBAva	m	influence, power, majesty; experience; (in poetics) an outward sign of an emotion
+kanyakA	f	girl, maiden, virgin; daughter
+mahizI	f	chief queen; female buffalo; consort
+prahf	cl.1	to strike at, attack; to hurl at; to offer; to send
+putraka	m	little son, boy; child (as an affectionate address)
+BIru	adj	timid, fearful, cowardly; (f.) a timid woman
+Ceda	m	cutting, section; piece, portion; division; destruction
+aBizeka	m	consecration, anointing (esp. of a king); inauguration; ritual bath
+jaNgama	adj	moving, mobile; living; (m.) a Shaiva ascetic
+sevA	f	service, attendance; devotion; worship; resorting to
+tAvaka	adj	thy, thine, your
+cOra	m	thief, robber
+hutASana	m	fire, the god of fire (consumer of oblations)
+medinI	f	earth, land
+praSam	cl.4	to become calm, be appeased; to cease; to be pacified
+vAhinI	f	army, host; river
+kUpa	m	well; pit, hole
+patAkA	f	flag, banner, pennant; sign, emblem
+rAj	cl.1	to shine, be splendid; to rule, reign; to be conspicuous
+varAha	m	boar, wild pig; Varaha, Vishnu's boar incarnation
+vilokay	cl.10	to look at, behold; to examine; to see
+aNgiras	m	Angiras, an ancient sage; (pl.) the Angirases, a class of divine seers
+vilap	cl.1	to lament, wail, bewail; to cry out
+BAvanA	f	contemplation, meditation; imagination; feeling, sentiment; mental formation
+gotra	n	family, lineage, clan; line of descent; cow-pen
+hrada	m	deep lake, pool
+piSAca	m	pisaca, a flesh-eating demon, goblin
+svADyAya	m	private recitation of the Veda; study of scripture
+utsah	cl.1	to be able, dare; to endure; to make an effort; to be eager
+aNgAra	m	charcoal; ember; (Angaraka) the planet Mars
+kapila	adj	tawny, reddish-brown; (m.) Kapila, the sage and traditional founder of Sankhya
+pawa	m	cloth, woven fabric; garment; painted cloth
+yaTAkramam	ind	in due order, in succession, respectively
+palita	n	grey hair; (adj.) grey, hoary
+vyavahAra	m	conduct, dealing; business, trade; lawsuit, legal procedure; custom
+pAtaka	n	sin, crime; a grave sin causing loss of caste
+pallava	m	sprout, young shoot, twig; foliage
+saMcaya	m	collection, accumulation; hoard; heap; store
+svaDarma	m	one's own duty; one's own law, proper conduct
+tApasa	m	ascetic, hermit; (adj.) ascetic
+vartin	adj	(at the end of a compound) staying in, abiding in; living in; following
+ADAra	m	support, base; container, receptacle; basis
+pramuc	cl.6	to release, set free; to let go; to emit; to discharge (an arrow)
+puruzottama	m	the highest person; Vishnu, Krishna (the Supreme Spirit)
+Bakzya	n	food, something to be eaten; (adj.) edible
+purogama	adj	(at the end of a compound) preceded by, led by, headed by; going before
+samIkz	cl.1	to look at, examine closely; to consider; to observe
+suraBi	adj	fragrant, sweet-smelling; pleasant; (f.) the divine wish-granting cow Surabhi; a cow
+guda	n	anus, rectum; intestine
+muktA	f	pearl
+paripracC	cl.6	to ask, question; to enquire about
+sraj	f	garland, wreath
+yaTAnyAyam	ind	according to what is right, duly, rightly
+nigraha	m	restraint, control; suppression; punishment; defeat (in debate)
+lokaDAtu	m	world-system, world-region; (Buddhist) a world-realm
+mandira	n	house, dwelling, palace; temple
+pAcana	n	cooking, digesting; (adj.) digestive
+pAzARa	m	stone, rock
+SuBra	adj	bright, shining; white, radiant; pure; beautiful
+anuyA	cl.2	to follow, go after; to pursue; to accompany; to imitate
+luB	cl.4	to be greedy, covet; to desire eagerly; to be bewildered
+mAs	m	moon; month
+vikram	cl.1	to stride, step out; to show valour; to advance; to depart
+ahita	adj	harmful, unbeneficial; unfavourable; hostile; (n.) harm; (m.) enemy
+durDarza	adj	hard to approach or withstand, invincible; fierce; (m.) Durdharsha, a Kaurava
+gomuKa	m	crocodile; a cow's-mouth-shaped horn or drum
+prAdurBU	cl.1	to appear, become manifest; to come into being
+vinyas	cl.4	to put down, place; to spread out; to arrange; to deposit
+Agamana	n	coming, arrival; approach; return
+Avantya	m	king or native of Avanti; (adj.) of Avanti
+BAnu	m	the sun; ray of light; brightness
+arGya	n	respectful offering of water to a guest or deity; (adj.) worthy of honour
+caturguRa	adj	fourfold, four times as much
+nizkram	cl.1	to go out, come forth; to depart; to leave
+saMhAra	m	destruction; withdrawal; dissolution of the world; summary; collection
+vihAra	m	walk, roaming; sport, recreation; (Buddhism) monastery; arrangement
+SAlin	adj	(at the end of a compound) possessing, endowed with, abounding in
+agastya	m	Agastya, a great sage who humbled the Vindhya mountain and drank the ocean
+aruci	f	lack of appetite; distaste, aversion
+pAtAla	n	the netherworld; the regions beneath the earth, home of the nagas
+rasendra	m	mercury, quicksilver ("lord of the essences")
+tridoza	m	the three humours (wind, bile, phlegm) of the body
+vakzas	n	chest, breast
+vitan	cl.8	to spread out, extend; to stretch; to perform; to display
+Agneya	adj	of Agni, fiery; south-eastern (Agni's quarter); (n.) ghee
+hiNgu	n	asafoetida (a resin used as spice and medicine)
+ikzu	m	sugar cane
+kfpaRa	adj	pitiable, wretched, poor; miserly, stingy
+majjan	m	marrow
+mfttikA	f	earth, clay, soil
+aSvin	m	Asvin, one of the two divine physicians and horsemen (dual: the Asvins)
+avaman	cl.4	to despise, disdain; to treat with contempt
+praSna	m	question; inquiry; problem
+saMjYita	adj	named, called; (at the end of a compound) called
+takra	n	buttermilk
+lokapAla	m	world guardian (guardian deity of a quarter); king
+kARqa	n	section, chapter (of a text); stem, trunk; arrow
+samutpad	cl.4	to arise, spring up; to be born; to come into being
+stanya	n	milk from the breast
+svayamBu	m	the Self-born; Brahma; Vishnu; Siva
+vistAra	m	extent, expanse; breadth; detail, elaboration; spreading
+Atreya	m	descendant of Atri; Atreya, a physician and medical teacher
+nivftti	f	cessation, ending; turning back; withdrawal from worldly activity; abstention
+saMcintay	cl.10	to think about, think over; to consider carefully; to reflect
+svAgata	n	welcome, greeting; (adj.) welcome
+unnam	cl.1	to rise up; to bend upward; to raise oneself
+yati	m	ascetic, renouncer; one who has restrained himself
+aBiDAv	cl.1	to run towards, rush at; to attack
+anviz	cl.6	to seek, look for; to search; to desire
+dAsI	f	female servant, maid; slave woman
+itihAsa	m	tradition, legendary history; epic (esp. the Mahabharata); history
+kUwa	m	peak, summit; heap; trick, deceit; (adj.) false
+kadala	m	banana, plantain (tree and fruit)
+kevalam	ind	only, merely; wholly, entirely
+kumArI	f	girl, young maiden; virgin; princess
+rava	m	roar, cry; sound; howl
+GrARa	n	nose; the sense of smell
+aDara	m	lower lip, lip; (adj.) lower, inferior, low
+grahaRI	f	the duodenum, seat of the digestive fire; chronic diarrhoea
+hft	adj	(at the end of a compound) carrying away, taking, stealing; captivating
+mustA	f	nutgrass (Cyperus rotundus), a medicinal grass
+pAra	n	far shore, other side; end, limit; bank
+parRa	n	leaf; feather, wing; betel leaf
+rucira	adj	bright, splendid; beautiful, lovely; pleasing
+BAvin	adj	about to be, future, destined; (at the end of a compound) becoming, being
+aNguzWa	m	thumb; great toe
+nasya	n	nasal medicine (snuff taken through the nose); (adj.) of the nose
+rucya	adj	pleasing, tasty; stimulating the appetite; bright
+sTAlI	f	cooking pot, pan; dish
+saMkula	adj	crowded, thronged, filled with; confused; (n.) a crowd; a confused battle
+sfYjaya	m	Srnjaya, a people (allies of the Pandavas) and their kings
+tarpaRa	n	satisfying; refreshing; libation of water to gods and ancestors
+virecana	n	purging, a purgative; (adj.) purging
+AKya	adj	(at the end of a compound) named, called
+anvaya	m	connection, succession; lineage, family; (grammar) construing words in prose order
+dAqima	m	pomegranate (tree and fruit)
+manohara	adj	charming, captivating, delightful; (n.) gold
+parizvaj	cl.1	to embrace, clasp
+pralaya	m	dissolution (of the world); destruction; the end of a cosmic cycle; death; fainting
+sarzapa	m	mustard; mustard seed (used as a tiny measure)
+aSoka	m	the ashoka tree; Ashoka, the Mauryan emperor; (adj.) free from sorrow
+anAgata	adj	not yet come, future; (n.) the future
+boDa	m	awareness, knowledge; waking; understanding
+jananI	f	mother
+kaWina	adj	hard, firm, solid; stiff; harsh; difficult; severe
+nyAsa	m	placing, laying down; deposit; entrusting; renunciation; ritual placing of mantras on the body
+vAlukA	f	sand; gravel
+zoqaSa	adj	sixteenth; (in compounds) sixteen
+cakravartin	m	universal emperor, a ruler whose wheel rolls everywhere; (adj.) ruling a vast realm
+jvAlA	f	flame, blaze; torch
+kapAla	n	skull; bowl, begging bowl; potsherd; cup
+nigad	cl.1	to say, recite, declare; to tell
+samAdA	cl.3	to take up, take hold of; to accept; to undertake; to give (back)
+BaradvAja	m	Bharadvaja, an ancient sage (father of Drona); skylark
+Garma	m	heat, warmth; sunshine; the hot season; sweat
+aDikAra	m	authority, office; right, claim, qualification; governing rule; topic, section
+aDyayana	n	study, learning; reading, recitation (esp. of the Veda)
+druti	f	melting, flowing; softening
+kASyapa	m	descendant of Kasyapa; Kasyapa, a sage; (adj.) of Kasyapa
+manaHSilA	f	realgar (red arsenic ore)
+nArAca	m	iron arrow
+niSAcara	m	night-ranger, rakshasa; (adj.) going about at night
+praRaS	cl.4	to perish, be lost; to disappear, vanish; to be destroyed
+tejasvin	adj	brilliant, radiant; powerful, energetic; majestic
+capala	adj	unsteady, fickle, restless; quick, moving; (m.) wind; quicksilver
+daSaraTa	m	Dasaratha, king of Ayodhya, father of Rama
+naga	m	mountain; tree
+nizWA	f	firm devotion; steadfastness; basis; state, final stage
+nizWA	cl.1	to stand firm, be established; to be devoted to; to end
+plIhan	m	spleen
+purAtana	adj	ancient, old, former; (n.) an ancient tale
+skAnda	n	the Skanda Purana; (adj.) of Skanda
+tarhi	ind	then, in that case, at that time; (in a question) in that case?
+yugapad	ind	at the same time, simultaneously, together
+anuvft	cl.1	to follow, go after; to conform to; to continue
+gomaya	n	cow dung
+mahIpAla	m	king, protector of the earth
+pARqura	adj	whitish, pale, yellowish-white; (m.) pallor; jaundice
+sArTavAha	m	caravan leader; merchant, trader
+kftavarman	m	Kritavarman, a Yadava warrior who fought for the Kauravas
+sAhasa	n	boldness, daring; violence, rashness; a violent deed; punishment, fine
+tuza	m	husk, chaff of grain
+yamunA	f	Yamuna, the river (Jumna)
+mAnin	adj	(at the end of a compound) thinking oneself, proud; esteeming; (m.) a proud man
+pawu	adj	sharp, clever, skilful; shrewd; (n.) salt
+rahas	n	secret, privacy; solitude; ({rahasi}) in secret
+saMjYaka	adj	(at the end of a compound) named, called
+vfTak	ind	in vain, uselessly; without reason; wrongly
+vivfD	cl.1	to grow, increase; to thrive; to become great
+Danvin	adj	armed with a bow; (m.) an archer
+Sram	cl.4	to be weary, tire; to toil, labour; to exert oneself
+aparADa	m	offence, fault, crime; sin; transgression
+asta	m	setting (of the sun, moon); the western mountain; home; (adj.) gone, ended
+dayita	adj	beloved, dear; cherished; (m.) husband, lover
+sOBAgya	n	good fortune, prosperity; marital bliss; beauty
+upakram	cl.1	to begin, undertake; to approach; to attack; to treat (medicine)
+vicakzaRa	adj	clever, wise, skilful; perceptive; distinguished
+gAnDArI	f	Gandhari, princess of Gandhara, wife of Dhrtarashtra and mother of the Kauravas
+nirvARa	n	extinction; liberation, final peace (nirvana); (adj.) extinguished, calmed
+sAmya	n	equality, evenness; equilibrium; likeness
+vftra	m	Vritra, the demon slain by Indra; enemy; obstacle
+viqaNga	n	vidanga, a medicinal plant (Embelia ribes) used as a vermifuge
+aBiprAya	m	intention, purpose; meaning; wish; opinion
+caRqa	adj	fierce, violent, hot-tempered; passionate; (m.) Chanda, a demon
+dvijasattama	m	best of brahmins
+kAMsya	n	bell-metal, bronze, brass; a bronze vessel
+sOmitri	m	son of Sumitra (Lakshmana, also Satrughna)
+samADA	cl.3	to place together; to compose; to fix; to settle; to concentrate (the mind)
+aBiyA	cl.2	to attack, advance against; to approach; to go up to
+drAva	m	running; flight; melting, liquefaction
+lAGava	n	lightness; speed, quickness; skill, dexterity
+suyoDana	m	Suyodhana, a name of Duryodhana ("good fighter")
+utsAha	m	energy, enthusiasm; effort, resolve; perseverance; strength of will
+varman	n	armour, coat of mail; protection
+kirIwin	m	wearer of a diadem; Arjuna
+samASri	cl.1	to take refuge in; to resort to; to depend on
+vEqUrya	n	cat's-eye gem (beryl)
+kaRwaka	m	thorn; prickle; sting; a pest, annoyance
+paYcaka	n	group of five; (adj.) consisting of five
+rADeya	m	son of Radha, a name of Karna
+saMyam	cl.1	to restrain, control; to hold together; to tie; to concentrate (the mind)
+saMgrah	cl.9	to collect, gather; to seize; to hold; to compile; to include
+skanda	m	Skanda, the war god, son of Siva; drying up
+viSezeRa	ind	especially, particularly; with distinction
+yukta	adj	joined, yoked; engaged in; fit, proper; endowed with; (participle of {yuj})
+BUyizWa	adj	most numerous, abundant; chief; mostly
+Danvantari	m	Dhanvantari, physician of the gods, god of medicine
+aBiBAz	cl.1	to speak to, address; to talk with
+ahi	m	snake, serpent; the demon Vritra
+jaqa	adj	dull, stupid; cold; stiff, numb; senseless
+no	ind	not, no (a form of {na})
+raNga	m	colour, dye; stage, theatre; arena; place of assembly; joy
+vizad	cl.1	to despair, be despondent; to sink; to be dejected
+BAradvAja	m	descendant of Bharadvaja (esp. Drona)
+aByaNga	m	anointing with oil, massage; oil-bath
+caryA	f	conduct, practice; wandering; behaviour
+cezwA	f	effort, exertion; gesture; movement; activity
+kAkutsTa	m	descendant of Kakutstha (esp. Rama)
+pariGa	m	iron bar; club; crossbar for a gate; obstacle
+SaNk	cl.1	to doubt, suspect; to fear; to be apprehensive; to think probable
+Sakft	n	dung, excrement
+ajIrRa	n	indigestion; (adj.) undigested
+ujjvala	adj	blazing, bright, brilliant; shining; clear
+asakft	ind	repeatedly, not once; often
+gAyatrI	f	the Gayatri (a Vedic metre); the Gayatri mantra
+pArvatI	f	Parvati, daughter of the mountain, wife of Siva
+samA	f	year; season
+Candas	n	metre (in verse); Vedic hymn; the Veda; desire, will
+candramas	m	the moon; the moon-god
+grIvA	f	neck
+ikzvAku	m	Ikshvaku, son of Manu, ancestor of the solar dynasty
+rakzaRa	n	protection, guarding; watching
+sUnu	m	son
+vizAda	m	dejection, despondency; despair; grief; gloom
+Izat	ind	a little, slightly, somewhat
+adfzwa	adj	unseen, invisible; unforeseen; (n.) fate, luck; the unseen effect of past acts
+guRavat	adj	possessing good qualities, virtuous; having qualities
+juz	cl.6	to enjoy, like; to be pleased with; to be favourable; to frequent
+mahiza	m	buffalo
+prakAS	cl.1	to become visible, appear; to shine; to become evident
+sTala	n	dry ground, land; place, spot; site
+udvij	cl.6	to be agitated, be distressed; to shrink from; to spring up
+vAlin	m	Vali, the monkey king killed by Rama; (adj.) having a tail
+yAdava	m	descendant of Yadu, a Yadava (esp. Krishna and his kin); (adj.) of the Yadavas
+anugrah	cl.9	to show favour to; to support; to receive; to oblige
+lOha	n	iron; metal; (adj.) of iron or metal
+mudga	m	mung bean, green gram
+svarasa	m	natural juice; the fresh-pressed juice of a plant (in medicine); own taste
+tfpti	f	satisfaction, contentment; satiety
+Arogya	n	health, freedom from disease
+arizwa	n	evil omen; misfortune; (adj.) unhurt, safe; (m.) the soapberry tree
+hiMsA	f	injury, harm; violence; killing
+mAtaNga	m	elephant; Matanga, a sage
+pariRAma	m	change, transformation; development; ripening; result; digestion
+plu	cl.1	to float, swim; to bathe; to leap; to cross over
+praveSa	m	entrance, entry; admission
+samAKyA	cl.2	to count up, enumerate; to tell; to relate; to name
+samAKyA	f	name, appellation; explanation
+tfz	f	thirst; craving, greed
+tfz	cl.4	to be thirsty; to thirst for; to desire
+upadrava	m	calamity, misfortune; trouble; attack; (medicine) a complication of a disease
+upayA	cl.2	to come near, approach; to go to; to attain
+vyaTA	f	pain, anguish; distress; agitation; fear
+vyoza	n	the three pungent spices (dry ginger, black pepper, long pepper)
+yugma	n	pair, couple; twins; (adj.) even (of numbers)
+cetanA	f	consciousness, sentience; intelligence; (Buddhism) volition
+kilbiza	n	sin, fault, offence; guilt; injury; disease
+manoraTa	m	wish, desire; fancy; hope
+BUti	f	prosperity, well-being; power, might; existence; (sacred) ash
+dAraka	m	boy, child; son; young animal
+gfhasTa	m	householder (the second stage of life); (adj.) living in a house
+AvaraRa	n	covering, concealing; cover, veil; enclosure; obstruction
+BakzaRa	n	eating; food; devouring
+kfpA	f	pity, compassion, mercy; tenderness
+mAdrI	f	Madri, second wife of Pandu, mother of Nakula and Sahadeva; a woman of the Madras
+paramezWin	m	the supreme being, Brahma; Prajapati; (adj.) highest
+puz	cl.4,1,9	to be nourished, thrive, flourish; to prosper; to nourish
+sANKya	n	Sankhya, the philosophical system of enumeration; (m.) a follower of Sankhya
+tvarA	f	haste, speed, hurry
+udaDi	m	ocean, sea
+unmad	cl.4	to go mad, be crazed; to be intoxicated; to be wild
+vasunDarA	f	the earth; land, realm
+Adara	m	respect, regard; honour; care, attention; eagerness
+BaginI	f	sister
+kazwa	adj	bad, painful; difficult; miserable; (n.) pain, hardship, suffering
+lI	cl.4,9	to cling, stick to; to hide; to melt, dissolve; to disappear
+nfSaMsa	adj	cruel, wicked; injuring men; ruthless
+parI	cl.2	to go around, circle; to flow round; to surround
+prARAyAma	m	breath control (a yoga practice)
+rahasya	n	secret, mystery; secret doctrine; (adj.) secret, private
+yUTapa	m	leader of a herd; chief of a troop (esp. of elephants or monkeys)
+balA	f	the plant Sida cordifolia (medicinal); strength
+darada	n	cinnabar (red sulphide of mercury); (m. pl.) the Daradas, a people of the north-west
+kovida	adj	skilled, learned, expert (in)
+krimi	m	worm, insect
+Satakratu	m	Indra (the performer of a hundred sacrifices)
+aMSu	m	ray of light, beam; filament; thread (of the soma plant)
+daridra	adj	poor, needy; (m.) a poor man
+kElAsa	m	Kailasa, the mountain home of Siva and Kubera
+niyoga	m	appointment, command; employment; duty, task; injunction
+prAkfta	adj	common, vulgar; natural, original; of low rank; (n.) Prakrit, a vernacular language
+saMraB	cl.1	to flare up (in anger); to be excited; to seize; to begin vigorously
+aDizWAna	n	standing by, dwelling; seat, base; city, town; authority
+ftvij	m	priest (esp. an officiating priest at a Vedic rite)
+nAnAviDa	adj	of various kinds, manifold, diverse
+pAnIya	n	drink, drinking water; beverage
+pArzata	m	son of Prshata (Drupada, and also Dhrstadyumna)
+paNka	m	mud, mire; clay; dirt; (moral) impurity
+prahAra	m	blow, stroke; striking; attack
+sADya	adj	to be accomplished; curable; conquerable; (m.) a Sadhya, one of a class of gods
+vatsala	adj	affectionate, tender, fond of; (esp. of a parent or teacher) loving
+arcis	n	ray, flame, light; blaze
+atri	m	Atri, an ancient sage, one of the seven seers
+sakASa	m	presence, vicinity; ({sakASam}) near, before
+viSudDi	f	complete purification, purity; clearing; correctness
+niram	cl.1	to rest, cease; to stop; to be engaged in; to desist
+pradru	cl.1	to run forward; to flee, run away; to rush
+rohiRI	f	Rohini, the fourth lunar mansion; Balarama's mother; a red cow
+ekASIti	f	eighty-one
+granTa	m	knot; book, text, treatise; composition; verse
+kuNkuma	n	saffron
+nandin	m	Nandin, Siva's bull and attendant; (adj.) rejoicing, delighting in
+nirmuc	cl.6	to free, release; to loosen; to slough off
+pUjana	n	worship, honour, veneration; respectful treatment
+pipAsA	f	thirst
+satra	n	a long Soma sacrifice (a sacrificial session); alms-house; shelter
+viSram	cl.4	to rest, take a rest; to recover from fatigue; to cease
+BikzA	f	begging, alms; food obtained by begging
+cAra	m	spy, secret agent; going, motion; movement
+jyA	f	bowstring; (in geometry) a chord
+prAyaScitta	n	atonement, expiation, penance
+sara	adj	flowing, moving; liquid; laxative; (n.) lake
+tAraka	m	Taraka, an asura slain by Skanda; (n.) star; pupil of the eye; (adj.) saving, carrying across
+aBiman	cl.4	to think oneself, be proud; to conceive; to desire; to intend to harm
+divOkas	m	god, heavenly being (a dweller in heaven)
+drAkzA	f	grape, grapevine
+saMsarga	m	mixture, combination; association, contact; connection
+saMkzaya	m	complete destruction, ruin, decay; end of the world; wasting
+samfD	cl.4	to prosper, succeed; to thrive; to be accomplished
+timira	n	darkness, gloom; a disease of the eye (impaired vision)
+Dvani	m	sound, echo, noise; tone; (in poetics) suggested meaning
+alaNkAra	m	ornament, decoration; figure of speech; rhetoric
+ambuja	n	lotus (water-born); (adj.) water-born
+gola	m	ball, globe, sphere
+SiKin	m	peacock; fire; (adj.) crested
+bfMhaRa	adj	strengthening, nourishing; (n.) a tonic
+haridrA	f	turmeric
+preman	n	love, affection; fondness; kindness
+sinDu	m	river, esp. the Indus; sea, ocean; the Sindh region
+uzwra	m	camel
+DarA	f	earth, ground
+Pena	m	foam, froth, scum
+mETuna	n	sexual union; pair, couple; (adj.) paired, coupled
+mUrKa	adj	foolish, stupid, dull; (m.) a fool
+niroDa	m	restraint, control; confinement; cessation; suppression; blockade
+vikfti	f	change, alteration, modification; abnormal state
+Kaga	m	bird (a sky-goer)
+matimat	adj	intelligent, wise, thoughtful
+SmaSAna	n	cremation ground, cemetery
+asADya	adj	incurable; impossible to accomplish; unmanageable
+durjaya	adj	hard to conquer, invincible
+stuti	f	praise, eulogy, hymn of praise
+unmAda	m	madness, insanity; intoxication; frenzy
+aBimanyu	m	Abhimanyu, son of Arjuna and Subhadra, killed in the chakravyuha
+ahorAtra	m	a day and a night, a full day of 24 hours
+ambA	f	mother; (respectful address to a woman); Amba, princess of Kasi
+dayA	f	compassion, pity, mercy; sympathy
+kAvya	n	poetry, poem; a poetic work; (adj.) poetic
+kesara	m	mane; filament of a flower; saffron
+lag	cl.1	to cling, stick, adhere; to be attached; to touch; to begin (to)
+nanda	m	joy, delight; Nanda, the cowherd who fostered Krishna
+nirGoza	m	sound, noise; rattling
+praTamam	ind	first, at first; for the first time; in the first place
+savyasAcin	m	Savyasachin ("the left-handed archer"), a name of Arjuna
+ucCri	cl.1	to raise, erect; to lift up; to rise; to exalt
+upavas	cl.1	to dwell near; to stay; to fast; to wait
+vasudeva	m	Vasudeva, father of Krishna and Balarama
+Denu	f	milch cow, cow; a cow given as a gift
+balya	adj	strengthening, giving strength; strong, powerful
+kUla	n	bank, shore; slope
+kfte	ind	for the sake of, on account of; because of
+praRipat	cl.1	to bow down before, prostrate oneself; to fall at the feet of
+rAkzasI	f	female demon, rakshasi
+saMSri	cl.1	to join; to resort to, take refuge in; to attach oneself to
+upekz	cl.1	to overlook, disregard, ignore; to wait patiently; to be indifferent
+vfzaBa	m	bull; (at the end of a compound) the best of, chief among
+vyAyAma	m	exercise, physical exertion; struggle, effort
+ASIviza	m	a venomous snake (lit. with poison in its fangs)
+SAntanava	m	son of Santanu (Bhishma)
+SaNkA	f	doubt, suspicion; fear, apprehension
+aDastAt	ind	below, underneath, from below
+dAru	n	wood, timber, log; the deodar tree
+jvalana	m	fire; (adj.) blazing, burning
+samprati	ind	now, at present; directly, at once; opposite
+BfNga	m	large black bee, bumblebee
+Sikz	cl.1	to learn; to study; to practise; to be able
+aByantara	n	inside, interior; (adj.) inner, inside; included in
+ajina	n	antelope skin; deer skin (used as a seat or garment)
+kuRqa	n	bowl, pot, basin; fire-pit; sacred pool
+kzema	m	safety, security, well-being; peace; rest
+ozWa	m	lip
+praRava	m	the sacred syllable om
+tulA	f	balance, scales; weight; equality; likeness
+turaga	m	horse
+upayoga	m	use, application; employment; enjoyment; consumption
+SarAva	m	shallow dish, plate; earthen bowl
+anumAna	n	inference, logical conclusion; reasoning from signs
+durmati	adj	foolish, ignorant; ill-minded; (f.) evil disposition
+lajjA	f	shame, modesty, bashfulness
+pfTivIpati	m	king, lord of the earth
+udBU	cl.1	to arise, spring up; to come into being; to rise
+Aloka	m	sight, seeing; light; look, view
+catuHzazwi	f	sixty-four (e.g. the sixty-four arts)
+praBAta	n	daybreak, dawn, morning
+pravIra	m	hero, chief; (adj.) outstanding in valour
+saMkzepa	m	abridgement, summary; compression; destruction; ({saNkzepeRa}) in brief
+samBram	cl.1	to wander about, whirl; to be confused; to rush
+sanatkumAra	m	Sanatkumara, one of the four mind-born sons of Brahma
+santAna	m	continued succession, continuity; lineage, family; offspring
+tanmAtra	n	a mere trace, rudiment; (Sankhya) a subtle element; (adj.) only that, merely that
+uddeSa	m	pointing out; specification; brief statement, enumeration; purpose
+mantr	cl.10	to speak, say; to consult, deliberate; to consecrate with mantras
+marIci	m	Marici, one of the seven sages (Brahma's mind-born sons); ray of light
+musala	m	pestle; club
+saMsfj	cl.6	to join, unite; to mix; to meet; to be afflicted with
+samAp	cl.5	to complete; to attain; to obtain fully; to finish
+samAvf	cl.5	to cover completely; to envelop; to conceal
+vAsara	m	day; (also) morning
+vasanta	m	spring (the season)
+anubanDa	m	attachment, connection; consequence; (grammar) an indicatory letter
+fc	f	a verse of praise, a Rigvedic verse; the Rigveda
+gajapuwa	n	small pit for a fire, used to heat medicinal preparations
+kzuB	cl.1	to be shaken, tremble; to be agitated; to be disturbed
+mayUra	m	peacock
+muRqa	m	head; (adj.) bald, shaven
+nirdah	cl.1	to burn up, consume by fire; to destroy
+padAti	m	foot-soldier, infantryman; pedestrian
+purandara	m	"destroyer of cities", a name of Indra
+sammA	cl.3	to measure; to create; to make equal
+tatpara	adj	intent on that, devoted to it; having that as the chief aim
+Sigru	m	horse-radish tree (Moringa); drumstick tree
+akAla	m	wrong or bad time; (adj.) untimely, unseasonable
+boDi	f	enlightenment, perfect knowledge; the Bodhi tree
+gOrI	f	Gauri, a name of Parvati; a fair girl
+grAhin	adj	(at the end of a compound) seizing, holding; (of a drug) astringent, binding
+loman	n	body hair
+mAraRa	n	killing, slaying; death; a magical rite to kill; (in alchemy) calcining a metal
+parivAra	m	retinue, attendants; family, household; cover; surroundings
+pratihan	cl.2	to strike back, beat against; to ward off; to oppose; to attack
+sAvitrI	f	a verse addressed to Savitr (the Gayatri); Savitri, devoted wife of Satyavan
+samAviS	cl.6	to enter together; to enter into; to take possession of
+snuhI	f	spurge (Euphorbia), a plant with milky juice used in medicine
+AkarRay	cl.10	to listen to, give ear to; to hear
+BUDara	m	mountain
+pAvana	adj	purifying, sacred, pure; (n.) a purifying agent; (m.) fire
+punarnavA	f	hogweed (Boerhavia diffusa), a medicinal plant
+revAKaRqa	m	the Reva-khanda, a section of the Skanda Purana on the Narmada
+Amiza	n	flesh, meat; food; prey; bait; object of desire
+Cad	cl.1	to cover, cover over; to clothe; to conceal
+mAgaDa	m	inhabitant or king of Magadha; a bard; (adj.) of Magadha
+mAlin	adj	garlanded, wearing a garland; (m.) a gardener
+nAla	n	stalk (esp. of the lotus); tube; hollow stem
+pravAla	n	young shoot, sprout; coral
+sObala	m	son of Subala (Sakuni, also Gandhari)
+saMvAda	m	conversation, dialogue; agreement; discussion
+satI	f	good and faithful wife, Sati; (feminine of {sat}) existing, good; Sati, Siva's first wife
+aByaDika	adj	surpassing, exceeding; extra, additional; pre-eminent
+haraRa	n	taking away, carrying off; fetching; removal; (adj.) carrying, removing
+sADAraRa	adj	common, general; shared by all; ordinary; like, similar
+sAray	cl.10	to cause to run; to set in motion; to strike (a lute)
+syandana	m	chariot; flowing, dripping; (adj.) moving quickly
+vakra	adj	crooked, curved, bent; oblique; deceitful; (n.) a bend, curve
+vraja	m	cow-pen, cowherd settlement; flock, herd; (the region around Mathura)
+devarAja	m	king of the gods, Indra; a king
+duzkfta	n	evil deed, wrongdoing, sin
+kftAYjali	adj	with joined palms (in reverence or supplication)
+praSamana	adj	calming, pacifying; healing; (n.) calming, appeasement
+pratimA	f	image, likeness; statue; reflection; counterpart
+puNKa	m	the feathered part of an arrow, the notch
+sOBadra	m	son of Subhadra (Abhimanyu)
+upaci	cl.5	to heap up, accumulate; to collect; to nourish
+vEvasvata	m	son of Vivasvat (Yama; the seventh Manu; Saturn); (adj.) of the sun
+Avarta	m	whirl, eddy, whirlpool; turning, revolving; curl of hair
+Uzman	m	heat; steam, vapour; ardour; (grammar) a sibilant
+anAdi	adj	beginningless, eternal, without origin
+hrasva	adj	short, small, little; dwarfish; (m.) a short vowel
+jIvana	n	life, living; livelihood; (adj.) vivifying, enlivening
+ketu	m	banner, flag; bright light; comet; Ketu, the descending lunar node
+krAmaRa	n	an alchemical process applied to mercury
+paramAtman	m	the Supreme Self, the highest spirit
+saMhfz	cl.4	to bristle; to stand erect (of the hair); to rejoice
+taRqula	m	grain of rice (husked); rice
+Bujaga	m	snake, serpent (lit. going on the arm/curve); (n.) lead, tin
+darBa	m	tuft of kusha grass, sacred grass
+hantf	adj	killing, destroying; (m.) killer, slayer
+kIwa	m	worm, insect
+prabuD	cl.4	to wake up, awake; to become aware; to blossom
+samBrama	m	whirling; confusion, bewilderment; haste, flurry; respect
+sambanDin	adj	connected with, related to, belonging to; (m.) a relative
+vinirmuc	cl.6	to release, free; to abandon; to give up (the body)
+AsaYj	cl.1	to fasten on; to attach; to cling to
+nivAsa	m	dwelling, residence; abode; staying overnight
+prakram	cl.1	to step forward, advance; to set out; to begin; to exert oneself
+prasaYj	cl.1	to cling to, be attached to; to apply; to follow as a consequence
+samudBava	m	origin, birth, production; arising
+anulepana	n	anointing the body; ointment, unguent
+avatAra	m	descent (of a deity to earth); incarnation, avatar; appearance
+gARqIva	n	Gandiva, the bow of Arjuna
+gala	m	throat, neck
+mAtula	m	maternal uncle
+nAyaka	m	leader, guide, chief; hero (of a drama); lord; husband
+nIti	f	conduct, policy; statecraft; guidance; ethics
+nisvana	m	sound, noise, voice
+nivAsin	adj	(at the end of a compound) dwelling in, living in; (m.) an inhabitant
+praT	cl.1	to spread; to extend; to grow wide
+pratyeka	adj	each, each single one, every one
+sAtmya	n	suitability, habit; what agrees with one (esp. diet or regimen); (adj.) wholesome, natural
+upADyAya	m	teacher, preceptor (who teaches a part of the Veda for a living)
+vyaya	m	loss, decay, disappearance; expenditure, expense; (adj.) perishable
+bila	n	cave, hole, pit; opening; cavity
+niHsf	cl.1	to go out, come forth; to depart; to withdraw
+paRa	m	play, gaming, gambling; a stake, bet; wager
+tomara	mn	lance, javelin
+dAyin	adj	(at the end of a compound) giving, granting, yielding
+dvApara	m	the third age of the world (the Dvapara yuga); the die side marked with two spots
+jalada	m	rain cloud; the ocean (giver of water)
+jayadraTa	m	Jayadratha, king of Sindhu, brother-in-law of Duryodhana, killed by Arjuna
+mETilI	f	Mithili, a name of Sita (princess of Mithila)
+Darmya	adj	lawful, legal, just; customary; righteous
+SivA	f	Siva's wife, Parvati; jackal
+cakzuzya	adj	good for the eyes, pleasing to the eyes; (n.) an eye medicine
+carAcara	n	the whole creation of moving and unmoving things
+eraRqa	m	the castor-oil plant
+kiYca	ind	moreover, further, what is more
+kulatTa	mn	horse gram (a kind of pulse)
+kumBakarRa	m	Kumbhakarna, the giant brother of Ravana, famed for his long sleep
+pAtana	adj	causing to fall, felling; punishing; (n.) causing to fall; (in alchemy) sublimation
+racay	cl.10	to make, produce, fashion; to compose; to arrange; to construct
+veDin	adj	piercing; hitting (a mark); (in alchemy) penetrating, transmuting
+AKyAna	n	telling, narration; story, tale; (grammar) a statement
+kawi	f	hip, waist; loins
+kruS	cl.1	to cry out, shout, shriek; to call out; to lament
+sadana	n	seat; dwelling, house; abode
+tAmasa	adj	dark; of the quality of tamas; ignorant, dull; (m.) a malignant person
+upaspfS	cl.6	to touch; to rinse the mouth, sip water (a ritual purification); to reach
+vidru	cl.1	to run apart, flee in all directions; to scatter, disperse
+kAsIsa	n	green vitriol (iron sulphate), used in medicine
+karpUra	mn	camphor
+makara	m	sea monster (a mythical crocodile-like creature); the zodiac sign Capricorn
+mandara	m	Mandara, the mountain used as the churning stick in the churning of the ocean
+sAtvata	m	descendant of Satvat, a Yadava (esp. Krishna and his kin); (adj.) of the Satvatas
+saMSraya	m	refuge, shelter; connection; dependence
+vatsara	m	year
+viBava	m	power, might; wealth; omnipresence; (adj.) mighty
+vibuDa	m	wise man, scholar; a god; (adj.) very wise
+vinDya	m	the Vindhya mountains, separating northern and southern India
+vivf	cl.5	to uncover, open; to spread out; to expose; to explain
+Sarva	m	Sarva, a name of Siva, the god of arrows
+aBivft	cl.1	to approach, go towards; to attack; to prevail
+gANgeya	m	son of Ganga (Bhishma, also Skanda); (adj.) of the Ganges
+gAruqa	adj	of Garuda; (n.) an emerald; a charm against poison
+jaWara	mn	stomach, belly; womb; interior
+kzata	n	wound, hurt, sore; injury; (adj.) wounded
+meDA	f	intelligence, mental power; wisdom; retentive memory
+pAramitA	f	perfection, transcendent virtue (Buddhist: generosity, morality, patience, energy, meditation, wisdom)
+vicAraRA	f	consideration, deliberation; discrimination; investigation
+viraha	m	separation, parting (esp. of lovers); absence; loss
+Apta	adj	reached, obtained; trustworthy, reliable; (m.) a trustworthy person, an authority
+dunduBi	m	large kettledrum
+elA	f	cardamom
+gal	cl.1	to drip, ooze, trickle; to fall; to melt away
+laya	m	dissolution; clinging; absorption; rest; (music) tempo
+paNkaja	n	lotus (born from mud)
+retas	n	semen; flow, stream
+santati	f	continuity, succession; offspring, lineage; row; expanse
+sasya	n	grain, corn; crop
+taTAviDa	adj	of such a kind, of that sort
+tuzwi	f	satisfaction, contentment
+upakaraRa	n	help, service; instrument, appliance, equipment
+Kecara	m	bird; sky-goer (any aerial being); (adj.) flying, moving in the air
+amarza	m	impatience, anger, indignation; intolerance
+cirAt	ind	after a long time, at length; for a long time
+dvAr	f	door, gate
+fRa	n	debt; obligation
+kalaSa	m	water-pot, jar, pitcher; pinnacle
+siMhanAda	m	lion's roar; war-cry; a loud shout
+vinihan	cl.2	to strike down, slay; to destroy
+acintya	adj	inconceivable, beyond thought
+apAna	m	the downward vital breath; the breath that carries wind out of the body
+puzpita	adj	flowered, in bloom; flowery
+vErAgya	n	dispassion, detachment; aversion to worldly things; loss of colour
+Akzip	cl.6	to throw down upon; to draw off; to censure; to attract
+Aplu	cl.1	to leap towards or over; to bathe; to flood
+aNkura	m	sprout, shoot, young plant; (a swelling)
+garta	m	pit, hole, hollow; grave; cave
+maT	cl.4,1	to churn, stir; to produce fire by friction; to crush
+nO	f	ship, boat
+pIqA	f	pain, suffering; harm, injury; oppression
+paNkti	f	row, line; a set of five; a company of persons dining together
+rukma	n	gold; (m.) a gold ornament
+saMsTAna	n	shape, form, arrangement; abiding; condition
+upapatti	f	occurrence, happening; fitness, propriety; proof, demonstration; reasoning
+vIRA	f	the vina, a stringed musical instrument (lute)
+vasana	n	clothing, garment, dress; dwelling
+naya	m	conduct, policy, statecraft; leading; method; principle
+parihf	cl.1	to avoid; to take round; to put aside; to abandon; to surround
+savya	adj	left; (n.) the left side; the left hand
+suDI	adj	intelligent, wise; (f.) good sense
+Aji	f	battle, combat, contest; arena
+Gawotkaca	m	Ghatotkaca, son of Bhima and the rakshasi Hidimba
+apanI	cl.1	to lead away; to take off; to remove; to steal
+hrIm	ind	a seed syllable (bija mantra) of the goddess
+lAkzA	f	lac; red dye from lac
+prajval	cl.1	to blaze up, flare; to begin to burn; to be kindled
+saMhan	cl.2	to strike together; to join; to harden, make compact; to kill
+santyaj	cl.1	to abandon altogether; to give up; to renounce
+vyakti	f	manifestation, appearance; individual, a single person or thing; distinctness
+yadfcCA	f	chance, accident; spontaneity; free will
+BAminI	f	beautiful woman; passionate woman
+gErika	n	red chalk, red ochre; gold
+kfzi	f	ploughing; agriculture, farming; cultivation
+manasvin	adj	intelligent, wise; high-minded, magnanimous
+pravfD	cl.1	to grow up, increase; to magnify; to become strong
+reKA	f	line, streak, stripe; scratch; a row
+smara	m	remembrance, memory; love; Smara, the god of love; (adj.) remembering
+viBrama	m	bewilderment, confusion; wavering; error; coquetry (in women)
+aSuci	adj	impure, unclean, foul
+aYj	cl.7	to anoint, smear with; to apply an ointment; to honour
+apekz	cl.1	to look for; to expect, wait for; to take into account; to regard; to need
+avara	adj	lower, inferior; later; posterior; western
+devakI	f	Devaki, mother of Krishna, wife of Vasudeva
+dfQam	ind	firmly, strongly; very much; certainly
+klama	m	fatigue, exhaustion, weariness
+lakzya	n	target, mark; aim, goal; (adj.) to be indicated, characterised
+manorama	adj	pleasing, charming, delightful
+maryAdA	f	boundary, limit; shore; bound of propriety; rule; (also) moral limit
+niviS	cl.6	to enter, settle in; to encamp; to settle down; to be fixed on
+samAhf	cl.1	to bring together, collect; to gather; to withdraw
+viroDa	m	opposition, hostility; conflict, quarrel; inconsistency
+Adf	cl.6	to respect, honour; to regard; to care for
+AgAra	n	house, dwelling; chamber, apartment
+baka	m	crane, heron
+dvAtriMSat	f	thirty-two
+hfzIkeSa	m	Hrishikesha ("lord of the senses"), a name of Krishna or Vishnu
+hiNgula	mn	cinnabar, vermilion
+rogin	adj	sick, diseased, ill; (m.) a patient
+vihvala	adj	agitated, distressed; overcome, bewildered; helpless
+viyoga	m	separation, parting; loss
+ADmAna	n	blowing, inflation; swelling, flatulence (esp. of the abdomen); bellows
+GAtin	adj	(at the end of a compound) killing, destroying; (m.) a killer
+GaRwA	f	bell
+ajita	adj	unconquered, invincible; (m.) a name (of Vishnu, a Buddha, and others)
+ambuda	m	cloud
+apekzA	f	expectation, looking for; regard, consideration; need; reference
+deveSI	f	Devesi, a name of Durga or Devaki
+kliS	cl.9	to torment, afflict; to cause pain; to be distressed
+prameha	m	urinary disease, a class of disorders of urine (incl. diabetes)
+puraHsara	adj	going before, preceding; (m.) forerunner, attendant; (at the end of a compound) preceded by
+Atmavat	adj	self-possessed, composed; prudent; having a soul
+aBijYA	cl.9	to recognise, perceive; to know; to remember
+ahiMsA	f	non-injury, non-violence, harmlessness
+arbuda	m	a large number, ten crore; a cloud-demon; tumour, cancer; Abu, the mountain
+ayoDyA	f	Ayodhya, the capital of Rama's kingdom
+dolAyantra	n	a device (a bag of drugs suspended in boiling liquid) used in medicine
+mAtuluNga	mn	citron
+parAji	cl.1	to be defeated, lose; to be deprived of; to be overcome
+prasava	m	birth, begetting; generation; fruit; impulse; setting in motion; the Soma pressing
+tretA	f	the second age of the world (the Treta yuga); triad; the three sacred fires
+tripura	n	three cities; Tripura, a triple city of the demons destroyed by Siva
+vinad	cl.1	to resound, roar, bellow; to cry out; to sound
+AtmajA	f	daughter
+atula	adj	unequalled, incomparable
+nirguRa	adj	without qualities or attributes; (of a cord) stringless; bad, worthless; free from the gunas
+pramadA	f	young and wanton woman, woman; a beautiful woman
+sEnika	m	soldier; guard, sentinel; (adj.) military
+vaha	adj	(at the end of a compound) carrying, bearing, conveying; bringing; causing
+valI	f	fold of skin, wrinkle; wave
+Baga	m	Bhaga, a Vedic god of fortune; good fortune; (in names) lord; vulva
+SuRWI	f	dry ginger
+aSvatTAman	m	Asvatthaman, the son of Drona
+atyaya	m	passing, lapse; passing away; death; danger; transgression
+ekaviMSati	f	twenty-one
+mUlaka	n	radish; root
+nahuza	m	Nahusha, a legendary king who became Indra and was cursed to become a serpent
+prasah	cl.1	to conquer, overpower; to endure, withstand; to dare
+sOvarRa	adj	golden, made of gold; (n.) gold
+samAkula	adj	crowded, filled with, full of; agitated, confused
+suparRa	m	Suparna, a large bird; Garuda; an eagle or vulture
+utpAda	m	birth, production; rise; coming into existence
+Akara	m	mine, source; quarry; abundant store; (at the end of a compound) a mine of
+bimba	mn	disc (of the sun or moon); orb; reflection, image; bimba fruit (red, like lips)
+hAni	f	loss, decrease; abandonment; harm; decline
+niras	cl.4	to cast out, expel; to throw away; to reject; to refute
+paRya	n	ware, goods for sale; commodity; trade; (adj.) saleable
+vam	cl.1	to vomit; to spit out; to eject; to emit
+viram	cl.1	to stop, pause, cease; to desist from; to rest
+aMsa	m	shoulder
+anupAna	n	a liquid vehicle taken with or after medicine; drink taken with a drug
+hiMs	cl.7	to injure, harm; to kill
+kOtuka	n	curiosity, interest; eagerness; festivity, ceremony; wonder
+kzetrajYa	m	knower of the field (the individual soul, in Sankhya and the Gita); (adj.) familiar with the field
+nimajj	cl.1	to sink down, dive; to plunge into; to be submerged
+nimna	adj	deep; low, depressed; sloping; (n.) hollow, depth
+senApati	m	general, army commander; Kartikeya
+udaYc	adj	upward; northern; turned upward; (m.) the north
+upanI	cl.1	to bring near, lead to; to initiate (a pupil); to offer
+vAha	m	carrying, drawing; riding; flow; draught animal; vehicle
+Acam	cl.1	to sip water from the palm (a ritual purification)
+Aroha	m	ascent, climbing; rider, mounting; height
+akfta	adj	not done, not made; uncreated; unprepared; (n.) an act not done
+anuSAs	cl.2	to rule, govern; to command, order; to teach, instruct; to advise
+brAhmaRI	f	brahmin woman, a brahmin's wife
+grAha	m	crocodile or other water monster; seizing, grasp; eclipse; planet; a demon that seizes
+mfDa	n	fight, battle, war
+pAWA	f	the plant Cissampelos pareira (a medicinal creeper)
+praRaya	m	affection, love; confidence, trust; request, entreaty
+mfga	m	deer, antelope; wild animal, beast; game
+krama	m	step, stride; order, sequence; course, procedure
+kAya	m	body; trunk; (at the end of a compound) a mass, group
+praBA	f	light, radiance, splendour; (at the end of a compound) glow, brilliance
+praBA	cl.2	to shine forth, appear; to be bright; to seem
+citra	adj	variegated, bright; wonderful, strange; various; (n.) picture, painting; wonder
+lavaRa	n	salt; saltiness; (adj.) salty
+vfkza	m	tree
+vaSa	m	will, power, control; ({vaSam}, at the end of a compound) under the control of
+nitya	adj	constant, eternal, perpetual; regular, fixed; (n.) a regular rite, daily duty
+tena	ind	therefore, for that reason; by that means; thus
+kaTA	f	story, tale; talk, conversation; narration
+Asana	n	seat; sitting; posture; stay
+kzatriya	m	kshatriya, member of the warrior and ruling class; (adj.) ruling
+pARi	m	hand
+Ayus	n	life, lifespan; vitality; long life
+Suci	adj	pure, clean; bright, white; honest, virtuous
+SaNKa	m	conch shell; temple (of the head)
+BImasena	m	Bhimasena, Bhima, the second of the Pandavas
+vESampAyana	m	Vaisampayana, pupil of Vyasa, who recited the Mahabharata to Janamejaya
+jF	cl.4	to grow old, wear out, decay; to be digested
+dEtya	m	Daitya, demon, descendant of Diti
+kuzWa	n	leprosy, skin disease; the medicinal plant costus
+tamas	n	darkness, gloom; ignorance; inertia, dullness (a guna)
+rAtri	f	night
+rajas	n	dust; passion, activity (a guna); atmosphere, mist; menstrual flow
+soma	m	soma, the sacred plant and its juice; the moon; Soma, the moon-god
+Arta	adj	afflicted, distressed, suffering; (n.) pain, distress
+AyA	cl.2	to come, come near, arrive; to approach; to fall into (a state)
+vAnara	m	monkey, ape
+vfdDa	adj	grown, increased; old, aged; great, eminent; (m.) old man, elder
+sampad	cl.4	to turn out, succeed; to become, be accomplished; to be obtained
+sampad	f	prosperity, success; wealth; perfection; (at the end of a compound) endowment with
+rAvaRa	m	Ravana, the demon king of Lanka, abductor of Sita
+puMs	m	man, male; person, human being; (grammar) masculine
+dAha	m	burning, heat; fire; cremation; burning pain, fever
+AsTA	cl.1	to stand on, mount; to rely on; to resort to; to take up, adopt
+AsTA	f	regard, concern, care; reliance; hope; assent
+payas	n	milk; water, any liquid
+ganDaka	m	sulphur
+moha	m	delusion, bewilderment, confusion; infatuation; unconsciousness
+mitra	mn	friend, companion, ally
+mitra	m	Mitra, a Vedic god (usually with Varuna); the sun
+saMyuj	cl.7	to join, unite, connect; to bind; to furnish with
+sidDa	adj	accomplished, perfected, successful; (m.) a siddha, perfected sage with supernatural powers
+vyADi	m	disease, illness, sickness
+yogin	m	yogin, practiser of yoga, ascetic; (adj.) joined, endowed with
+kAYcana	n	gold; (adj.) golden
+SilA	f	stone, rock; slab
+ga	adj	(at the end of a compound) going, going to, moving; living in
+siMha	m	lion; (at the end of a compound) the best of, foremost among
+hfd	n	heart; mind
+anila	m	wind, air; the wind-god
+toya	n	water
+dIrGa	adj	long (in space or time); tall; deep; (of a vowel) long
+aBAva	m	absence, non-existence; lack; negation
+jIvita	n	life, living; livelihood; (adj.) alive
+mala	n	dirt, filth; impurity, stain; excrement
+netra	n	eye; (at the end of a compound) guided by, led by
+gadA	f	mace, club
+tikta	adj	bitter; (n.) bitter taste
+AkAra	m	form, shape, appearance; expression, gesture
+tanu	adj	thin, slender, slight; delicate, small; (f.) the body, one's person
+drava	m	liquid, fluid; flow, running; (adj.) liquid, flowing
+mAnasa	n	mind, heart; (adj.) of the mind, mental
+sUkzma	adj	fine, minute, subtle; thin; slight; (n.) subtle essence
+pradA	cl.3	to give, bestow; to offer, grant; to hand over
+utpad	cl.4	to arise, be born, come forth; to be produced; to occur
+cakzus	n	eye; sight, look
+kvacid	ind	somewhere, anywhere; sometimes; (kvacit ... kvacit) in some places ... in others
+mUrDan	m	head; forehead; top, summit
+ISa	m	lord, master, ruler; Siva; (at the end of a compound) lord of
+mfdu	adj	soft, gentle, mild, tender; weak; slow; (n.) softness
+maRi	m	jewel, gem, pearl; crystal
+ahar	n	day (as a unit of time); daytime
+Atmaja	m	son, child (literally "born of oneself")
+hfz	cl.1,4	to rejoice, be glad; to be thrilled; (of hair) to bristle
+Slezman	m	phlegm, mucus; the phlegm humour of the body (kapha)
+lakzmaRa	m	Lakshmana, the faithful younger brother of Rama
+rakzas	n	demon, rakshasa; evil spirit
+udara	n	belly, abdomen, stomach; womb; interior
+yuta	adj	joined, united; furnished with, possessed of; (at the end of a compound) with
+ASri	cl.1	to resort to, take refuge in; to depend on; to adopt; to cling to
+apaha	adj	(at the end of a compound) removing, destroying, driving away
+pAna	n	drinking; drink, beverage; liquor
+DmA	cl.1	to blow; to breathe; to kindle by blowing; to melt (metal)
+Sveta	adj	white, bright; (m.) a name of several persons; (n.) white colour, silver
+upAya	m	means, expedient, method; stratagem; (politics) the four means: conciliation, gifts, dissension, force
+haya	m	horse
+rAGava	m	descendant of Raghu, Raghava (esp. Rama)
+sadfSa	adj	like, similar, resembling; suitable, fit
+samaya	m	time, occasion; agreement, convention; rule, custom
+Bikzu	m	beggar, religious mendicant; Buddhist monk
+kuSala	adj	skilful, expert; good, auspicious; healthy; (n.) welfare, well-being
+taTAgata	m	the Tathagata, the Buddha; (adj.) thus gone
+pArSva	mn	side, flank; neighbourhood, nearness; ribs
+vAsudeva	m	son of Vasudeva, Krishna; Vasudeva, Krishna's father
+muh	cl.4	to be bewildered, confused; to faint; to err, go astray
+vawa	m	banyan tree
+viSiKa	m	arrow
+vivarDana	n	growth, increase; (adj.) increasing, promoting
+SvaSura	m	father-in-law
+caturdaSI	f	the fourteenth day of a lunar fortnight
+kaliNga	m	Kalinga, a people and country on the east coast
+kardama	m	mud, mire, slime; (also) a sage; (adj.) muddy
+pIWa	n	seat, stool, chair; pedestal; (a sacred seat of a goddess)
+saMspfS	cl.6	to touch; to bring into contact; to touch water (to purify oneself)
+SramaRa	m	ascetic, mendicant monk; Buddhist monk
+aByarc	cl.1	to worship, honour; to praise
+apratima	adj	unequalled, incomparable
+avaSiz	cl.7	to be left over, remain
+bIBatsu	m	Bibhatsu ("the loathing one"), a name of Arjuna; (adj.) loathsome
+daSana	m	tooth; biting
+gokarRa	m	Gokarna, a place of pilgrimage sacred to Siva; a cow's ear
+klIba	adj	impotent, unmanly; weak, cowardly; (n.) the neuter gender
+kumuda	n	white water lily; (m.) a monkey chief
+mAtA	f	mother
+nagarI	f	city, town
+nirUpay	cl.10	to look at, observe; to determine; to define; to indicate
+praharaRa	n	striking, beating; weapon; throwing
+rasarAja	m	mercury; (as a title) king of essences
+suganDi	adj	fragrant, sweet-smelling; (m. n.) perfume
+ulkA	f	meteor; firebrand, torch; flame
+var	cl.10	to choose; to woo, court (a woman)
+AdAna	n	taking, seizing; receiving; acceptance
+dAyAda	m	heir
+parivft	cl.1	to turn round; to revolve; to move in a circle
+sPawika	m	crystal, quartz
+sukfta	n	good deed, virtue; merit; good action
+vallaBa	adj	dear, beloved; (m.) lover, husband; a cowherd
+BerI	f	kettledrum
+SarIrin	m	embodied being, living creature; the soul; (adj.) embodied
+aDikf	cl.8	to place at the head; to appoint; to aim at; to regard as
+arocaka	m	loss of appetite; disgust; indigestion
+devayAnI	f	Devayani, daughter of Sukracarya, wife of Yayati
+geha	n	house, home, dwelling
+nikft	cl.6	to cut down, cut off; to chop
+pAyasa	n	rice pudding, rice boiled in milk
+praRI	cl.1	to lead forward; to advance; to promote; to bring
+sahasrAkza	m	the thousand-eyed (Indra)
+BAzita	n	speech, language; what is said
+Bojya	n	food, something to be eaten or enjoyed
+SvayaTu	m	swelling, swollen state; oedema
+atIsAra	m	diarrhoea, dysentery
+kiwwa	n	dross, excretion; rust; sediment
+nirBid	cl.7	to split open, cleave; to pierce; to break through
+parimARa	n	measure, size; dimensions; extent; weight
+paripf	cl.3	to fill up; to become completely full
+samprekz	cl.1	to look well at; to observe carefully; to consider
+sudarSana	m	Sudarsana, the discus of Vishnu (Krishna); (adj.) beautiful, good-looking
+utkawa	adj	exceeding the ordinary measure; immense, huge; excessive; abundant
+vArttA	f	livelihood, occupation; news, tidings; report, rumour
+vartI	f	wick; pad; a medicinal suppository or roll
+viSvakarman	m	Visvakarman, the divine architect of the gods; (adj.) all-making
+yaTAkAma	adj	according to wish; acting as one pleases
+Sri	cl.1	to lean on; to lay on; to resort to; to take refuge in
+SuSrUzA	f	wish to hear; obedience; service; attendance
+evamAdi	adj	beginning thus; and so on, of this kind
+kAntA	f	beloved woman, wife; a lovely woman
+mlecCa	m	foreigner, barbarian; non-Aryan, outcaste
+snAyu	f	sinew, tendon; bowstring
+svedana	n	sweating; inducing sweat (a medical treatment); steaming
+Kadira	m	catechu tree (Acacia catechu)
+aBipUjay	cl.10	to honour greatly, revere; to approve of
+mArjAra	m	cat
+malina	adj	dirty, filthy, impure; soiled; (n.) dirt
+saMkara	m	mixing, mixture; confusion; a person of mixed caste
+sundarI	f	beautiful woman
+vArARasI	f	Varanasi, the sacred city of Benares
+ArAma	m	pleasure garden, grove; delight
+Ayuzya	adj	giving long life; (n.) life span; longevity; a life-giving medicine
+anuraYj	cl.4	to be attached to, devoted to; to be charmed; to be pleased
+dantI	f	a medicinal plant (Baliospermum), a strong purgative
+niScitam	ind	certainly, definitely
+sindUra	mn	red lead, vermilion
+ASis	f	blessing, benediction; wish, prayer
+Boja	m	Bhoja, a king or people; (adj.) generous, bountiful
+SatAvarI	f	Asparagus racemosus, a medicinal plant
+Sulva	n	cord, rope, string; copper
+avidyA	f	ignorance; spiritual ignorance (Vedanta: nescience)
+dUzaRa	n	corrupting, defiling; fault; (m.) Dushana, a rakshasa killed by Rama
+drutam	ind	quickly, swiftly, soon
+jarAsanDa	m	Jarasandha, king of Magadha and enemy of Krishna, killed by Bhima
+kekaya	m	Kekaya, a warrior people and their king
+pratizeDa	m	prohibition, prevention; warding off; denial
+setu	m	bridge, causeway; dyke, embankment; boundary; (Setu) Rama's bridge
+snuzA	f	daughter-in-law
+vyapoh	cl.1	to drive away, remove; to dispel; to destroy
+aDyAtma	n	the supreme Self; the soul; (adj.) relating to the self
+avaDi	m	limit, boundary; period of time; (ind.) up to, until; attention
+haWa	m	force, violence; obstinacy; (hatha yoga) forceful discipline
+kftrima	adj	artificial, made by art; fabricated; (m.) an adopted son
+prAkAra	m	wall, rampart; enclosure, fence
+prAsa	m	javelin, spear; throwing
+pradIp	cl.4	to burst into flames; to blaze up; to be kindled
+pramAda	m	carelessness, negligence; intoxication; madness; error
+trAsa	m	fear, terror, alarm
+utsuka	adj	eager, anxious, longing; restless; impatient
+vAruRa	adj	of Varuna; aquatic, of the sea; western; (n.) water
+viSvas	cl.2	to trust, confide in; to have faith in; to breathe freely
+vyAla	m	beast of prey; snake; wild elephant; (adj.) wicked, vicious
+AnAha	m	constipation, retention of urine or stool; distension of the belly
+avagAh	cl.1	to plunge into, bathe in; to enter deeply; to dive
+bfhatI	f	the Brihati metre; (in ayurveda) a medicinal plant (Solanum indicum)
+jaNGA	f	shank, leg (from ankle to knee)
+miTuna	mn	pair (male and female); copulation; Gemini
+nareSvara	m	king, lord of men
+praKyA	cl.2	to announce, proclaim; to see; to extol
+praKyA	f	appearance, look; (at the end of a compound) resembling, called
+raYjana	n	colouring, dyeing; dye; pleasing; (adj.) delightful
+vaSya	adj	subject to one's will, subdued, obedient; tame; (m.) a dependent
+viBUti	f	abundance, wealth; greatness, power; manifestation; (sacred ash)
+viSezAt	ind	especially, particularly; in particular
+vyavasA	cl.6	to resolve, determine; to settle; to dwell apart
+aBiGAta	m	striking; attack; blow; injury
+antarAtman	m	inner self, soul; the heart or conscience; the mind
+durmada	adj	mad, drunken; fierce; (m.) foolish pride, arrogance
+duzwa	adj	corrupt, spoiled; wicked, bad; defective; (m.) a villain
+grIzma	m	the hot season, summer
+kAmyA	f	wish, desire; (at the end of a compound) desiring, for the sake of
+kEkeyI	f	Kaikeyi, daughter of the Kekaya king, Dasaratha's wife and mother of Bharata
+pfTvI	f	earth
+pravraj	cl.1	to go forth; to depart; to leave home, become an ascetic
+satkAra	m	honour, hospitality, kind treatment; reverence
+sundara	adj	beautiful, handsome, lovely; good, pleasing
+AlApa	m	speech, conversation; address; talk
+avaSeza	mn	remainder, leftover
+gOra	adj	white, yellowish, fair; shining; (m.) a wild buffalo (gaur)
+niHSvas	cl.2	to breathe out; to sigh; to hiss, snort
+tiTi	mf	lunar day (one thirtieth of a lunar month)
+tritaya	n	group of three, triad
+upaBoga	m	enjoyment, use; consumption; pleasure; usufruct
+vAhin	adj	(at the end of a compound) carrying, conveying, drawing; (m.) a chariot
+viSada	adj	clear, bright, white; clean; evident; (n.) clarity
+visarga	m	sending forth; discharge; abandonment; the visarga sound (h)
+aByAgam	cl.1	to come near, approach; to visit; to arrive
+bAlaka	m	child, boy, youth; a young animal
+dahana	m	fire; (n.) burning, cauterising; (adj.) burning
+dvArakA	f	Dvaraka, Krishna's capital on the western coast
+jaGana	n	rear, hinder part; hip, buttock; rear-guard
+janADipa	m	king, lord of men
+kapota	m	dove, pigeon
+pratyekam	ind	singly, each one, one by one
+sevana	n	serving, attending; frequenting; practice; enjoying; sewing
+sumanas	adj	good-minded, kind, gracious; (f.) flowers
+uttf	cl.1	to come out of; to cross over; to descend; to disembark
+ad	cl.2	to eat, consume, devour
+anDamUzA	f	a small closed crucible with a hole in its side
+anizwa	adj	unwished, undesirable; unfavourable; (n.) evil, misfortune
+cedi	m	Cedi, a people of central India and their king
+citrasena	m	Citrasena, king of the Gandharvas
+daSagrIva	m	ten-necked, a name of Ravana
+dasyu	m	enemy of the gods; barbarian, robber
+kftArTa	adj	having accomplished one's purpose; successful; satisfied
+nibanD	cl.9	to bind, tie; to fasten to; to fetter; to compose (a text)
+parANmuKa	adj	with face turned away; averse, turned away from
+parivarjay	cl.10	to avoid, shun; to keep off; to abandon
+varzA	f	rain; the rainy season
+viSvAsa	m	trust, confidence; faith; reliance
+duHsaha	adj	hard to bear, unbearable, irresistible; (m.) a name of a demon or Kaurava
+harzaRa	adj	thrilling, gladdening; (n.) delight; bristling of the hair
+manvantara	n	period of a Manu (an age of about 306 million years)
+pAraga	adj	crossing over, reaching the far shore; versed in, master of
+tantu	m	thread, string; warp; line, lineage
+ukti	f	saying, utterance; speech, expression; sentence
+amftA	f	a goddess; amla fruit; a medicinal plant (guduchi)
+atisAra	m	diarrhoea, dysentery
+durAsada	adj	hard to approach or attack; formidable
+kANkz	cl.2	to wish, desire, long for; to hope for; to expect
+pawala	mn	covering, membrane; roof, thatch; veil; basket; (sectarian) mark
+priyA	f	beloved woman, wife, mistress; the female of an animal
+sahaja	adj	innate, natural; born together; (m.) a brother
+samagra	adj	entire, whole, complete; all
+ulUka	m	owl
+Karpara	mn	skull; potsherd; a kind of mineral used as a collyrium; thief
+aByanujYA	cl.9	to approve, assent to; to permit; to allow
+abDi	m	ocean, sea; lake
+anATa	adj	having no protector; helpless, destitute; widowed
+meDya	adj	fit for sacrifice, pure; vigorous; (m.) a goat; (n.) cumin seed
+pawwa	m	slab, tablet; plate (esp. of copper for inscribing a grant)
+picCila	adj	slimy, slippery, sticky; (m.) the humour kapha
+pramad	cl.4	to be careless, be negligent; to enjoy oneself; to be intoxicated
+saMramBa	m	vehemence, agitation; fury; haste; seizing
+vaYcay	cl.10	to deceive, cheat; to avoid, escape
+veRu	m	bamboo, reed; flute
+vivAda	mn	dispute, quarrel; lawsuit, legal contest
+viveka	m	discrimination, discernment; distinction; judgement; consideration
+Arjava	n	straightness; honesty, sincerity, rectitude; (adj.) straight
+Asava	m	distilled or fermented liquor; (medicine) a fermented tonic; decoction
+prasf	cl.1	to move forward, advance; to spread; to extend; to flow
+prasvap	cl.2	to fall asleep; to sleep; to dream
+pratigraha	m	receiving, acceptance (esp. of gifts); a gift received; reception
+rAjYI	f	queen; the wife of a king
+trivft	f	a medicinal creeper (Operculina turpethum), a purgative; (adj.) threefold
+tutTa	n	blue vitriol (copper sulphate), used as an eye ointment
+SAstf	m	ruler, chastiser; teacher; commander
+aBiyuj	cl.7	to harness for; to engage; to attack; to charge
+anDakAra	mn	darkness, gloom
+caRqAla	m	candala, an outcaste of the lowest class
+garj	cl.1	to roar, thunder; to bellow; to growl
+harItakI	f	yellow myrobalan (Terminalia chebula), a medicinal fruit
+kANkzin	adj	(at the end of a compound) desiring, longing for, expecting
+nIca	adj	low; short; base, mean; vile; (n.) the lowest point
+odana	mn	boiled rice, porridge
+pAla	m	guard, protector; herdsman; (at the end of a compound) protector of
+revA	f	Reva, the Narmada river
+samAsTA	cl.1	to mount; to ascend; to stop; to undertake; to resort to
+udvaha	m	leading home (a bride); marriage; (at the end of a compound) the best of; (adj.) carrying
+yajus	n	sacrificial formula, the Yajurveda; sacrifice; worship
+antarA	ind	in the middle, between; within, among; on the way
+cAmara	n	chowrie, a whisk made of a yak's tail used as a royal emblem
+kakza	m	armpit; thicket, forest; side; dry grass
+kftin	adj	skilful, accomplished; active; (m.) a person who has achieved his aim
+nidarSana	n	illustration, example; seeing; evidence, sign
+pradyumna	m	Pradyumna, son of Krishna and Rukmini (an incarnation of Kama)
+svasf	f	sister
+upacar	cl.1	to approach; to attend on, serve; to treat
+DUrta	m	rogue, cheat; gambler; (adj.) cunning, crafty
+SlAG	cl.1	to praise, extol; to boast, be proud of; to trust in
+aMSaka	m	share; co-heir; degree (of longitude or latitude)
+aNkay	cl.10	to mark, stamp, brand; to move in a curve
+mAra	m	death; killing; pestilence; Mara (Kama, the tempter, in Buddhism); obstacle
+miSray	cl.10	to mix, blend
+naravAhanadatta	m	Naravahanadatta, hero of the Brhatkatha (son of Udayana)
+paTyA	f	path; chebulic myrobalan (haritaki)
+pativratA	f	devoted, faithful wife
+piDA	cl.3	to hide, cover, conceal; to close
+pratiBAz	cl.1	to speak in reply; to answer; to address
+savitf	m	Savitr, the sun god; the sun; a stimulator, creator
+vfnda	n	heap, multitude, host, flock; group; quantity
+vidraDi	mf	abscess, an internal abscess
+acCa	adj	clear, transparent, pellucid; (m.) a bear
+aparAjita	adj	unconquered, unsurpassed; north-eastern; (m.) Vishnu or Siva
+ape	cl.2	to go away; to withdraw; to retreat; to depart
+apramatta	adj	careful, attentive, vigilant; not negligent
+brahmarzi	m	brahmin sage, a seer of the priestly class
+damayantI	f	Damayanti, princess of Vidarbha, wife of Nala
+gahana	adj	deep, dense, impenetrable; hard to fathom; (n.) thicket, depth; abyss
+garh	cl.1	to blame, censure; to complain; to condemn
+kurukzetra	n	Kurukshetra, the plain of the Kurus, scene of the great war
+mastaka	mn	head; skull; top, summit
+nAsikA	f	nose; nostril
+patrin	m	bird; arrow; (adj.) winged, feathered
+tridiva	n	heaven (the third, highest heaven)
+SilAjatu	mn	shilajit, mineral pitch (a medicine exuded from rocks)
+anuman	cl.4	to approve, assent to; to permit; to allow
+awavI	f	forest
+fcC	cl.5	to go; to rise; to move; to attain
+fju	adj	upright, straight; honest, sincere
+kola	n	jujube fruit; (m.) boar; lap; hip
+praBUta	adj	abundant, plentiful, much; risen, sprung from; (participle) become
+sAntvay	cl.10	to console, comfort; to soothe; to conciliate
+sparSana	n	touching, touch; contact; sensation; (m.) wind
+tanayA	f	daughter
+BOma	adj	of the earth, earthly; (m.) the planet Mars; Naraka, son of the Earth
+SatruGna	m	Satrughna, the youngest brother of Rama
+SyAva	adj	dark brown, brown, dark; (m.) brown colour
+aByaYj	cl.7	to smear, anoint; to decorate
+cihna	n	mark, sign; symptom; characteristic; stamp
+cikitsA	f	medical treatment; medicine (the science); cure
+gAQam	ind	exceedingly, excessively, very much; firmly
+kzattf	m	attendant, charioteer; doorkeeper; (the offspring of a shudra father and kshatriya mother)
+raktapitta	n	bleeding disorder, haemorrhage (a disease of the blood and bile)
+saMsad	f	assembly, council; court; congregation
+samAsa	m	compound (grammar); combination; aggregation; brevity
+stamB	cl.5	to fix firmly; to support, prop; to stop, check; to make rigid
+svatantra	adj	independent, free; self-willed; (n.) independence
+trARa	n	protection, defence; shelter; rescue
+vAsuki	m	Vasuki, king of the serpents (used as the churning rope)
+vESravaRa	m	Vaisravana, a name of Kubera, son of Visravas
+viDU	cl.9	to shake, agitate; to move to and fro; to scatter
+vicAra	m	deliberation, consideration; investigation, reflection; doubt; procedure
+vikraya	m	sale, selling
+yoDin	adj	fighting; (m.) warrior, fighter
+SAlva	m	Salva, a king of the Salvas and their country
+aBayA	f	the myrobalan Terminalia chebula; (a name of Durga)
+abja	n	lotus; (m.) moon; conch
+aguru	mn	aloe wood, agarwood, a fragrant incense wood
+ajara	adj	ageless, not subject to old age; undecaying
+gAnDarva	adj	of the Gandharvas; (n.) music, singing; the art of the Gandharvas
+kubera	m	Kubera, god of wealth, lord of the yakshas and guardian of the north
+loDra	mn	lodh tree (Symplocos racemosa), used in medicine
+pracoday	cl.10	to urge on, impel; to inspire; to command
+pratIkz	cl.1	to wait for, expect; to look forward to; to regard
+sTavira	adj	old, aged; thick, solid, firm; (m.) an elder (esp. Buddhist)
+viSf	cl.9	to break to pieces, shatter; to be dissolved; to crumble
+yazwi	f	staff, stick, rod, cudgel; (pillar)
+Boktf	m	enjoyer, eater; one who experiences (esp. the fruits of action); (adj.) enjoying
+anucara	m	follower, attendant, companion; servant
+guqUcI	f	giloy (Tinospora cordifolia), a medicinal climber
+leKana	n	scraping, scratching; writing; (medicine) scraping; (adj.) scraping
+mahArha	adj	very valuable, precious; highly worthy
+niraya	m	hell
+paryAp	cl.5	to reach, obtain; to attain; to be sufficient; to be able
+ranDra	mn	slit, hole, opening; fissure; weak point, flaw
+sTARu	m	post, trunk, stump; the gnomon of a sundial; (adj.) firm, stationary
+valaya	mn	bracelet, armlet; ring; circle, enclosure
+yUTa	mn	herd, flock; troop, band, multitude
+azwaguRa	adj	eightfold, eight times
+guggulu	mn	guggul, bdellium, a fragrant gum-resin
+inDana	n	fuel, firewood; kindling
+nASin	adj	(at the end of a compound) destroying, removing; perishing
+smaraRa	n	remembering, remembrance, recollection
+svacCa	adj	very clear, transparent; pure; clean
+taras	n	speed, swiftness; strength, energy
+tilaka	mn	mark on the forehead (a sectarian or ornamental mark); ornament, the best of its kind; the tilaka tree
+vanya	adj	of the forest, wild; (n.) wild produce (roots, fruit); (m.) a wild animal
+vyUh	cl.1	to arrange, draw up (troops); to separate; to push apart; to divide
+yUza	mn	soup, broth (esp. of pulses)
+aDomuKa	adj	with the face downwards, head downward
+aSvatTa	m	the sacred fig tree (pipal, Ficus religiosa)
+ayana	n	path, course; going; the sun's course (solstice); half a year
+cyavana	n	falling, falling away; (m.) Cyavana, a sage (son of Bhrigu)
+gavya	adj	of cows, consisting of cattle; (n.) cow's milk and its products; pasture
+hrI	f	shame, modesty, bashfulness
+karRikA	f	earring; ear ornament; seed vessel of the lotus
+laNGana	n	leaping, jumping over; crossing; fasting
+mOktika	mn	pearl
+pizwi	f	powder; paste; ground meal
+praBAsa	m	Prabhasa, a sacred place of pilgrimage on the western coast; (also) a Vasu
+ramBA	f	banana plant; Rambha, a celestial nymph
+sAmarTya	n	power, capacity, ability; efficacy; suitability
+sampravac	cl.3	to relate in full; to tell; to declare
+upakAra	m	help, assistance, service; favour; benefit
+utkarza	m	elevation, excellence; superiority; increase; (adj.) superior
+vedi	f	altar (a raised, levelled ground for sacrifice); platform
+vikzip	cl.6	to throw about, scatter; to distract; to disperse
+Ardraka	n	fresh ginger
+BujaNga	m	snake, serpent; (n.) tin, lead
+CAga	m	he-goat; Aries; (adj.) of a goat
+aBipat	cl.1	to fall upon, attack; to rush at; to approach
+bAlya	n	childhood, boyhood; youth
+cikIrz	cl.1	to wish to do; to intend to do
+kOsalyA	f	Kausalya, chief queen of Dasaratha and mother of Rama
+karuRa	adj	pitiable, mournful, piteous; compassionate; (m.) the pathetic sentiment (rasa)
+kvApi	ind	anywhere, somewhere
+meDAvin	adj	intelligent, wise, learned; (m.) a scholar
+nimeza	m	winking, twinkling of the eye; a moment
+pARqaveya	m	son of Pandu, a Pandava; (adj.) of the Pandavas
+puRqarIka	n	white lotus; a white umbrella; a kind of sacrifice
+upalakzay	cl.10	to observe, perceive; to mark; to indicate
+utkzip	cl.6	to throw up, raise; to lift; to set up; to cast out
+vArzReya	m	descendant of Vrishni (esp. Krishna); (adj.) of the Vrishnis
+vimuKa	adj	with face averted, turned away; averse; disheartened
+vivara	mn	hole, chasm, opening; gap; cavity
+BallAtaka	n	marking nut (Semecarpus anacardium), used in medicine
+Santanu	m	Santanu, king of the Kurus, father of Bhishma
+aNGri	m	foot; root of a tree; a quarter
+harita	adj	yellowish-green, green; pale yellow; (n.) green herb, vegetables
+jAmbUnada	n	gold; (adj.) golden
+prAjApatya	adj	of Prajapati; (n.) generative power; (m.) a form of marriage
+pradIpa	m	lamp, light, lantern; (at the end of a compound) the light of
+prahlAda	m	Prahlada, the devout asura prince, son of Hiranyakasipu; delight
+prapaS	cl.4	to see, behold; to look at; to perceive
+saktu	m	barley meal, groats
+samAnI	cl.1	to bring together; to lead; to unite; to fetch
+samprasTA	cl.1	to set out together; to start; to depart
+BEkza	n	alms, begging; food obtained by begging
+Sulka	mn	price, fee; toll, customs duty; bride-price
+anusmf	cl.1	to remember, recollect; to think of
+mfgayA	f	hunting, the chase
+pratilaB	cl.1	to receive back; to recover; to obtain; to gain
+saMsmf	cl.1	to remember fully, recollect; to call to mind
+sanDAna	n	joining, uniting; placing (an arrow on the bow); a spell recited over a weapon
+vikrI	cl.9	to sell; to trade; to barter
+yaTASakti	ind	according to one's power, to the best of one's ability
+Darmin	adj	(at the end of a compound) having the nature or property of; following the law; faithful to duty
+Syena	m	hawk, falcon, eagle
+Urmi	mf	wave, billow; (fig.) wave of pain or passion
+daRqay	cl.10	to punish, chastise; to fine
+havya	n	oblation, offering to the gods
+jAgf	cl.2	to be awake, keep watch; to be vigilant; to awake
+maRqay	cl.10	to adorn, decorate; to beautify
+niKila	adj	entire, all, whole, complete
+saMsTa	adj	standing together; abiding, situated in; (at the end of a compound) engaged in, dwelling in
+tandrA	f	lassitude, drowsiness, exhaustion
+vAYC	cl.1	to desire, wish; to long for
+Badanta	m	venerable sir (a respectful term for a Buddhist monk)
+SIrza	n	head, skull; top, summit
+Sf	cl.9	to crush, break; to tear apart; to kill
+adarSana	n	not seeing, absence; disappearance; neglect; (adj.) invisible
+caya	m	heap, pile; accumulation; a foundation mound; (at the end of a compound) collection
+gaRay	cl.10	to count, number; to reckon, calculate; to consider
+lOkika	adj	worldly, ordinary, common; of the world; (m.) a common man
+maRqapa	m	open hall, pavilion, a temporary shed for festivals
+rAjata	adj	of silver, silvery; (n.) silver
+rAji	f	line, row, streak; series
+satyavatI	f	Satyavati, a fisherman's daughter who became queen and mother of Vyasa and Vichitravirya
+ulbaRa	adj	abundant, excessive, intense, strong; (n.) the membrane enveloping the embryo
+SEneya	m	descendant of Sini (Satyaki)
+aBimAna	m	pride, conceit; self-conceit; high opinion of oneself; intention
+nakta	n	night; (m.) the night
+padArTa	mn	the meaning of a word; thing, object; category (Vaisheshika)
+samUha	m	collection, group, multitude; heap
+tUrya	n	musical instrument; music; (adj.) fourth
+takzaka	m	carpenter, wood-worker; Takshaka, king of the serpents
+udgam	cl.1	to come forth, rise up; to appear; to go out
+Amra	m	mango tree; (n.) mango fruit
+avakASa	m	space, room, opportunity; place; occasion; leisure
+nyagroDa	m	banyan tree (Ficus indica)
+pawola	m	snake gourd (Trichosanthes dioica), a vegetable and medicinal plant
+prahA	cl.3	to leave, abandon, give up; to renounce; to drive away
+sPIta	adj	swollen, enlarged; thriving, flourishing; abundant
+vAyasa	m	crow; (adj.) of crows
+vici	cl.5	to sort, separate; to examine, discern; to select; to search
+vilAsa	m	sport, play; charm, grace; gesture of love; display
+SalAkA	f	rod, stick, small stake; probe; (a splinter)
+asaMSaya	adj	certain, sure; (m.) certainty, absence of doubt
+cezw	cl.1	to move the limbs; to stir; to strive, make an effort; to act
+devadAru	mn	deodar, the Himalayan cedar
+kOtUhala	n	curiosity; eager interest; festivity; wonder
+kaYcuka	mf	bodice; jacket, a close-fitting upper garment; snake's slough; husk
+karuRA	f	compassion, pity; the sentiment of pathos
+nityaSas	ind	always, constantly, eternally
+pUti	adj	putrid, foul-smelling, rotten; (m.) pus
+samBf	cl.1	to gather together, collect; to prepare; to bring; to cherish
+vanaspati	m	forest tree, a large tree (esp. one bearing fruit without flowers); lord of the forest
+zaqguRa	adj	sixfold; (n.) the six qualities (esp. the six expedients of policy)
+SOnaka	m	Saunaka, a sage, head of the Naimisha forest assembly
+aGa	n	evil, sin, impurity; suffering; (adj.) bad, sinful
+aSmarI	f	urinary stone, gravel (a disease)
+dih	cl.2	to smear, anoint; to plaster; to increase
+droRaputra	m	son of Drona (Asvatthaman)
+oNkAra	m	the sacred syllable om
+pAYcAlya	m	prince of the Panchalas (esp. Dhrstadyumna, Sikhandin); (adj.) of the Panchalas
+tAlu	n	palate
+AyAsa	m	effort, exertion; fatigue, toil
+BEzajya	n	medicine, remedy; healing, curing
+Danvan	n	bow; arc; desert, dry land
+Davala	adj	white, dazzling white; beautiful; (m.) white colour
+aSakta	adj	unable, incompetent; powerless
+apAmArga	m	prickly chaff-flower (Achyranthes aspera), a medicinal plant
+hatyA	f	killing, slaughter, murder
+kampa	m	trembling, shaking; tremor; earthquake
+kapola	m	cheek
+mAmaka	adj	my, mine; belonging to me; selfish
+mahABUta	n	great element (one of the five: earth, water, fire, air, ether); (m.) a great being
+mfzA	ind	in vain, uselessly; falsely, wrongly
+pitrya	adj	of the father, paternal; of the ancestors; (n.) worship of ancestors
+vAmana	adj	dwarfish, short; (m.) a dwarf; Vamana, Vishnu's dwarf incarnation
+vikfz	cl.1	to draw apart; to tear to pieces; to drag; to draw (a bow)
+Bedin	adj	(at the end of a compound) breaking, splitting, piercing
+SikzA	f	learning, study; instruction; (Vedic) phonetics
+anAmaya	adj	healthy, free from disease; (n.) health, well-being
+anupaS	cl.4	to look at; to perceive, notice; to see
+brahmahatyA	f	the murder of a brahmin (a grave sin)
+garIyas	adj	heavier, weightier; greater, more important; more venerable
+kalaha	m	quarrel, strife, fight
+kalay	cl.10	to urge on; to bear; to perceive; to calculate
+manmaTa	m	the god of love, Kama; love, passion
+nidAna	n	primary cause, origin; diagnosis (of a disease); rope, bond
+nindA	f	blame, censure, reproach; slander
+prapat	cl.1	to fly forth, fall forward; to hasten towards; to fall down
+upadru	cl.1	to run towards, rush at; to attack
+vAditra	n	musical instrument; music
+vibanDa	m	binding, bandage; obstruction; encircling
+yuyuDAna	m	Yuyudhana, a name of Satyaki; a warrior
+SOrya	n	heroism, valour, prowess
+anurAga	m	affection, attachment, love; passion; red colour
+dArikA	f	girl, daughter
+dUrAt	ind	from afar; far, at a distance
+jizRu	adj	victorious, triumphant; (m.) Arjuna; Indra; the sun
+pfTA	f	Pritha (Kunti), mother of the Pandavas
+saMlakzay	cl.10	to observe, perceive; to distinguish by a mark; to notice
+tadanu	ind	afterwards, after that, thereupon
+upala	mn	stone, rock; precious stone
+utsaNga	m	lap; hip; top, summit
+Bukti	f	eating; enjoyment; consumption; possession
+aSezatas	ind	completely, without remainder, totally
+atiSaya	m	excess, pre-eminence; superiority; (adj.) surpassing, excessive
+jANgala	adj	dry, arid, sparsely wooded; (n.) game meat; (m.) a dry region
+jambu	f	rose-apple tree (Eugenia jambolana); (n.) its fruit
+kftakftya	adj	one who has done what was to be done; satisfied, fulfilled
+pIna	adj	fat, stout; swollen; full; plump
+paramARu	m	atom, an infinitesimal particle
+patana	n	falling, flying down; descent; fall (from caste or status)
+prakopa	m	excitement; anger; aggravation (of a humour or disease)
+saMsparSa	m	touch, contact; union
+sadBAva	m	real existence; truth, reality; goodness; true feeling
+samAruh	cl.1	to ascend, climb; to mount; to enter upon
+sanniDA	cl.3	to put down together or near; to place; to gather
+santoza	m	contentment, satisfaction
+vApI	f	pond, tank, well with steps
+vimfS	cl.6	to touch; to stroke; to examine; to consider
+vivasvat	m	Vivasvat, the sun; father of Manu and Yama; (adj.) shining
+Avft	cl.1	to turn back, turn round; to return; to repeat; to come back
+SaSa	m	hare, rabbit
+kASi	f	Kasi (Varanasi, Benares)
+kAmin	adj	desirous, longing for; passionate; (m.) a lover
+kiraRa	m	ray, beam of light; dust
+nyUna	adj	less, diminished; deficient, lacking; inferior
+palAy	cl.1	to flee, run away
+patti	m	foot soldier, infantryman; (f.) going, walking
+prayAga	mn	Prayaga, a famous place of pilgrimage (modern Allahabad)
+samBAra	m	collection, preparation; materials, equipment
+vAsanA	f	latent impression, tendency left by past experience; perfuming; mental disposition
+varizWa	adj	best, most excellent; foremost; eldest
+vismf	cl.1	to forget; to be unmindful
+Avali	f	row, line, series; succession
+GAta	m	stroke, blow; killing, destruction
+SaSvat	ind	always, constantly, continually; repeatedly
+aDyakza	m	superintendent, supervisor; eyewitness; overseer; (adj.) visible
+ajA	f	she-goat; (Sankhya) unborn prakrti (primal nature)
+apUrva	adj	unprecedented, new, unheard of; (n.) the unseen result of an act (esp. a ritual)
+atiric	cl.4	to be in excess; to remain over; to exceed; to surpass
+grAmya	adj	of a village, rustic; domestic; vulgar; (n.) rustic speech
+mahiman	m	greatness, majesty, might; magic power of making oneself great
+nftya	n	dancing; dance; acting, mime
+pracakz	cl.2	to tell, relate; to declare; to proclaim; to call
+saMkf	cl.8	to mix; to put together; to compose, arrange; to compose a song
+svEra	adj	self-willed, wayward; acting as one likes, free; (n.) wilfulness
+uSIra	mn	vetiver root (fragrant root of Andropogon muricatus), used for cooling
+upajan	cl.4	to be produced; to arise in addition; to be born
+varA	f	a medicinal plant; (also) triphala
+aNkuSa	m	elephant goad, hook
+acira	adj	not long, short; recent; quick; (aciram) soon
+ativft	cl.1	to pass beyond; to surpass, exceed; to cross; to get over
+bAlA	f	girl; young woman
+meKalA	f	girdle, belt, waist-band
+nipuRa	adj	clever, skilful, adroit; expert
+sandfS	cl.4	to see, observe; to behold; to perceive clearly
+valmIka	mn	anthill; (m.) Valmiki, the sage and author of the Ramayana
+viraTa	m	Virata, king of the Matsyas (an alternative spelling of {virAwa})
+yaTezwa	adj	agreeable to one's wish, desired; as one pleases; (adv.) at pleasure
+SyAmA	f	dark woman; a young woman; night
+acetana	adj	inanimate, unconscious, insensible; lifeless
+akArya	n	a deed not to be done; crime; (adj.) improper, not to be done
+hariRa	m	deer, antelope, stag; (adj.) tawny, yellowish
+hikkA	f	hiccup
+kokila	m	Indian cuckoo, koel
+kzoBa	m	shaking, agitation, disturbance; commotion
+maYjizWA	f	Indian madder (Rubia cordifolia), a red dye plant
+ozaDI	f	medicinal herb, plant
+paricCada	m	garment, dress; retinue; belongings, equipment
+prakup	cl.4	to become angry; to be enraged; to be agitated
+pratiBA	cl.2	to appear, shine forth; to seem; to occur to the mind
+pratiBA	f	intelligence, imagination, brilliance of mind; ready wit; splendour
+saced	ind	if
+svAtantrya	n	independence, freedom; self-will
+vyaYjana	n	consonant; manifestation; sign, mark; condiment, seasoning; ornament
+Bramara	m	large black bee, bumblebee
+Kura	mn	hoof; a razor
+aGora	adj	not terrible, gentle; (m.) Aghora, a form of Siva; a Shaiva ascetic sect
+apAya	m	departure; loss, destruction; danger, calamity; separation
+azwamI	f	the eighth day of a lunar fortnight
+cIra	n	strip of bark or cloth; bark garment; rag
+daSA	f	state, condition; period of life; wick
+goDUma	m	wheat
+guRay	cl.10	to multiply; to repeat; to consider the merits of
+jImUta	mn	cloud; mountain; (m.) Jimuta, a king
+paryaNka	m	bed, couch; sofa; palanquin; a sitting posture
+priyaNgu	mf	panic grain (Setaria italica), a medicinal plant; a fragrant creeper
+krIqA	f	play, sport, amusement; amorous play
+kaRqU	f	itching; scratching
+prabrU	cl.2	to say, speak out, declare; to teach; to proclaim
+trE	cl.1	to protect, save, rescue; to defend
+mAnuza	adj	human, of men; (m.) man, human being
+mokza	m	liberation, release; final liberation from rebirth
+sAgara	m	ocean, sea; Sagara, an ancient king of Ayodhya
+Sukra	n	semen; brightness, clear liquid; (adj.) bright, white
+Sukra	m	Sukra, teacher of the demons; the planet Venus
+kartf	m	doer, maker, agent; creator; (grammar) the agent, subject
+kzAra	m	alkali, caustic substance; ash; salt; (adj.) caustic, pungent
+manda	adj	slow, sluggish; dull, foolish; weak; gentle; (m.) Saturn
+anyonya	adj	each other, one another; mutual
+DImat	adj	wise, intelligent, learned; (m.) a wise man
+nArAyaRa	m	Narayana, Vishnu
+sarpis	n	ghee, clarified butter
+dfQa	adj	firm, strong, solid; steadfast, resolute; tight
+cetas	n	mind, heart, thought; consciousness; will
+suvarRa	n	gold; (adj.) golden, of a fine colour
+BfSam	ind	very much, greatly, exceedingly
+samBava	m	origin, birth, production; possibility; (at the end of a compound) born from
+dvAra	n	door, gate; entrance; means, way
+aBra	n	cloud, rain cloud; sky
+Boga	m	enjoyment, pleasure; eating; use, possession; (of snakes) coil, hood
+tAra	adj	loud, shrill, high (of a sound); shining, clear; (m.) crossing, passage; (n.) silver
+svaBAva	m	one's own nature, natural disposition, innate character; essence
+AkASa	n	sky, space; ether (the fifth element); atmosphere
+vikrama	m	valour, prowess, courage; stride, step
+samanvita	adj	accompanied by, endowed with, possessed of; full of
+karaRa	n	doing, making, action; instrument, means; organ of sense; cause
+aDyAya	m	chapter, section, lesson; study, reading
+suhfd	m	friend, well-wisher, ally
+vyAGra	m	tiger; (at the end of a compound) the best of
+samudra	m	ocean, sea
+nArada	m	Narada, a divine sage, wandering messenger of the gods
+vaMSa	m	bamboo; lineage, family, race; flute
+aBiDA	cl.3	to say, call, name; to put on, cover
+aBiDA	f	name, word; literal meaning of a word
+Dvaja	m	banner, flag, standard; sign, emblem
+nIla	adj	dark blue; black, dark; (m.) sapphire, a monkey chief; (n.) indigo
+Aditya	m	Aditya, a god, son of Aditi; the sun
+paSu	m	animal, beast; domestic animal, cattle; sacrificial victim
+Sizya	m	pupil, student, disciple
+kumAra	m	boy, youth; prince; son; Kumara (Skanda, the war-god)
+samBU	cl.1	to arise, come into being; to be born; to be possible; to happen
+DftarAzwra	m	Dhrtarashtra, the blind king, father of the Kauravas
+SEla	m	mountain, rock; (adj.) of stone, rocky
+Bojana	n	eating; food, meal; feast; enjoyment
+buD	cl.1,4	to wake, be awake; to know, understand; to notice
+SIla	n	conduct, character, habit; good conduct, virtue
+nagara	n	city, town
+snAna	n	bathing, ablution; ritual bath
+viDAna	n	arrangement, ordering; rule, ordinance; method; prescription
+kAnta	adj	dear, beloved, lovely; (m.) lover, husband; (n.) magnet
+mahI	f	earth; land, ground
+Gana	adj	dense, compact, solid; thick; (m.) cloud; mass, lump; (n.) the cube
+vatsa	m	calf; child, son; (vocative) my dear, my child
+Bakta	adj	devoted (to), attached; (m.) devotee, worshipper; (n.) cooked rice, meal
+gaNgA	f	the Ganges, the river and its goddess
+nivft	cl.1	to turn back, return; to stop, cease; to desist
+vfdDi	f	growth, increase; prosperity; interest on a loan
+jaya	m	victory, triumph, conquest; success; (as an exclamation) hail!
+nimitta	n	cause, reason; occasion; sign, omen
+ABa	adj	(at the end of a compound) like, resembling, shining like
+vAra	m	turn, time, occasion; day of the week
+saMjaya	m	Sanjaya, charioteer and narrator to Dhrtarashtra; victory, conquest
+Aruh	cl.1	to climb, ascend, mount; to rise; to get on
+nf	m	man, person; (pl.) men, people
+jAti	f	birth; caste, class; kind, species; family
+prada	adj	(at the end of a compound) giving, granting, bestowing
+pIta	adj	yellow; (participle of {pA}) drunk; (n.) yellow thing, gold
+Adika	adj	(at the end of a compound) beginning with, and so on, and the like
+Dara	adj	(at the end of a compound) bearing, holding, carrying, wearing; supporting; (m.) mountain
+viBu	adj	all-pervading, mighty; (m.) lord, ruler
+Ananda	m	joy, bliss, happiness, delight
+dfzwi	f	sight, vision; look, glance; view, opinion
+paraspara	adj	each other, one another, mutual
+budDa	m	the Buddha, the awakened one; (adj.) awakened, wise
+tadvat	ind	like that, in the same way, so; likewise
+praRam	cl.1	to bow down to, make obeisance, salute respectfully
+Badra	adj	good, auspicious, blessed; fortunate; gentle; (n.) welfare, good fortune
+DanaYjaya	m	Dhananjaya, a name of Arjuna ("winner of wealth"); fire
+SUdra	m	shudra, member of the fourth, servant class
+sItA	f	Sita, wife of Rama; furrow
+kawu	adj	pungent, sharp, bitter; harsh, unpleasant; (n.) a pungent taste
+vaktra	n	mouth, face; snout, beak; opening
+rasAyana	n	elixir, rejuvenating tonic; alchemy
+pAka	m	cooking, boiling; ripening; digestion; result (of deeds)
+aneka	adj	not one, many, several; various, manifold
+muKya	adj	chief, principal, main, foremost; (m.) leader
+SoRita	n	blood; (adj.) red
+mada	m	intoxication, drunkenness; pride, arrogance; passion; rut of an elephant
+tvac	f	skin, hide; bark; covering
+SaNkara	m	Sankara, Siva; (adj.) auspicious, beneficent
+Buja	m	arm; (at the end of a compound) arm of
+piz	cl.7	to crush, grind, pound
+prasad	cl.1	to become clear, calm or gracious; to be pleased, favourable; to settle
+Bakz	cl.1,10	to eat, consume, devour; to feed
+praBAva	m	power, might, majesty; influence, efficacy; origin
+svarRa	n	gold
+ugra	adj	mighty, fierce, terrible, violent; cruel; (m.) Siva
+SrImat	adj	glorious, splendid, prosperous; auspicious; (title) venerable, revered; (m.) Vishnu
+nija	adj	one's own, innate, native
+pf	cl.3,9	to fill; to nourish, protect; to carry across
+Asad	cl.1	to approach, reach, come upon; to attain, find; to sit near
+Avf	cl.5	to cover, enclose, hide; to obstruct, surround
+vraRa	mn	wound, sore, ulcer; scar
+dru	cl.1	to run, flee; to hasten; to melt, flow
+mUzA	f	crucible, melting pot
+yakza	m	yaksha, a kind of nature spirit, attendant of Kubera; (n.) ghost
+dAruRa	adj	terrible, dreadful, fierce; harsh, cruel; severe
+Baj	cl.1	to divide, share, distribute; to partake of; to resort to; to love
+praSaMs	cl.1	to praise, extol, commend; to announce, declare
+satatam	ind	always, constantly, continually
+praDAna	adj	chief, main, principal; (n.) the chief thing; primal matter (Sankhya); (m.) chief minister
+aha	n	day (at the end of a compound: tryaham "three days")
+sAra	mn	essence, core, best part; strength, sap; (adj.) best, solid
+kalA	f	small part, fraction; a sixteenth part (of the moon); art, skill
+aDipa	m	ruler, lord, king; (at the end of a compound) lord of
+aNgula	mn	finger; a finger's breadth (a measure)
+keSava	m	Kesava, a name of Krishna or Vishnu; (adj.) long-haired
+nASana	adj	destroying, removing, driving away; (n.) destruction
+AnI	cl.1	to bring, fetch; to lead to; to carry to
+aDarma	m	unrighteousness, injustice, wrong; sin
+kaRWa	m	throat, neck; voice; ({kaRWe}, in the locative) near, close by
+pArada	mn	mercury, quicksilver
+rUkza	adj	rough, dry; harsh; unoily
+gAtra	n	limb, part of the body; the body
+meGa	m	cloud, rain cloud
+yantra	mn	instrument, device, machine; contrivance; amulet, mystic diagram; restraint
+dEva	n	fate, destiny, providence; divine power; (adj.) divine, of the gods
+matsya	m	fish; the Matsyas (a people and their country)
+maheSvara	m	the great lord; Siva
+pUjA	f	worship, honour, veneration; reverence; offering
+ambu	n	water
+locana	n	eye (at the end of a compound: kamalalocana "lotus-eyed")
+vAdin	adj	(at the end of a compound) speaking, saying; (m.) speaker, debater, proponent
+tila	mn	sesame (plant and seed)
+nandana	m	son (one who gladdens); (adj.) gladdening, delighting; (n.) Indra's garden Nandana
+niyam	cl.1	to restrain, control; to hold back; to appoint, fix; to subdue
+prayuj	cl.7	to employ, use, apply; to engage; to perform; to harness
+UrDva	adj	upward, raised, high, erect; above; (n., {UrDvam}) upwards, afterwards
+buDa	m	wise man, sage; the planet Mercury; (adj.) wise
+vimuc	cl.6	to release, set free; to unharness; to let go; to give up
+nArI	f	woman; wife
+kzipram	ind	quickly, swiftly, soon
+sparSa	m	touch, contact; sense of touch; (grammar) a stop consonant
+sEnDava	mn	rock-salt; (m.) horse of Sindh; (adj.) of the Indus country
+vftta	n	conduct, behaviour; event, news, account; (adj., participle of {vft}) occurred, turned, round
+banDa	m	binding, tie; bond, fetter; imprisonment; arrangement
+adButa	adj	wonderful, marvellous, astonishing; (n.) a marvel, wonder
+mahAdeva	m	Mahadeva, Siva; the great god
+gulma	m	thicket, bush; troop of soldiers; swelling of the spleen
+saMyoga	m	union, conjunction; contact; combination; sexual union
+mahABAga	adj	highly fortunate, illustrious; eminent, noble (also used in address)
+saMyuta	adj	joined, united, connected with; accompanied by; endowed with
+vijYAna	n	knowledge, understanding; discernment; science
+ASraya	m	refuge, shelter, support; resort; dependence; (at the end of a compound) relying on
+AcAra	m	conduct, practice; custom, usage; good conduct
+Acar	cl.1	to practise, perform, do; to behave; to approach
+asTi	n	bone
+balavat	adj	strong, powerful, mighty
+ASu	ind	quickly, swiftly, soon; (adj.) swift
+jarA	f	old age, decrepitude; Jara, a demoness
+kAsa	m	cough
+pfzWa	n	back; upper surface, top; rear; page
+yatna	m	effort, endeavour, exertion; care; attempt
+prajYApAramitA	f	Prajnaparamita, the perfection of wisdom (Buddhist)
+SvAsa	m	breath, breathing; sigh; panting; asthma
+vAsas	n	garment, clothing, cloth
+Arya	adj	noble, honourable; excellent; (m.) a noble man, arya; (in address) sir
+prayatna	m	effort, exertion, endeavour; care
+piRqa	m	lump, ball, mass; ball of rice offered to the dead; morsel; body
+vikAra	m	change, alteration, transformation; disorder, disease; emotion
+Sukla	adj	white, bright; pure; (m.) the bright half of a lunar month; (n.) semen
+udaya	m	rising (of sun, moon); rise; prosperity; origin; result
+nipat	cl.1	to fall down, descend; to fly down; to rush upon
+sakala	adj	whole, entire, complete; all
+arTin	adj	desiring, seeking; (at the end of a compound) in need of; (m.) petitioner, suitor
+divasa	m	day
+AcArya	m	teacher, preceptor; spiritual guide; (title) master
+ananta	adj	endless, infinite, boundless; (m.) Ananta, the cosmic serpent Sesa; Vishnu
+kramAt	ind	in order, successively, step by step; gradually
+udDf	cl.1	to pull out, draw up; to lift, raise; to rescue; to uproot
+SApa	m	curse, imprecation; oath
+SaraRa	n	shelter, refuge, protection; house, dwelling
+kzetra	n	field, farmland; place, region; sacred site; the body (as the "field" of the self)
+pUrvavat	ind	as before, as formerly; like the earlier one
+mAnava	m	man, human being; descendant of Manu; (adj.) human
+senA	f	army, host, troops
+prayam	cl.1	to give, offer, present; to hold out, extend; to grant
+vapus	n	body, form, figure; beauty
+harza	m	joy, delight, gladness; thrill; bristling of the hair
+mantrin	m	counsellor, minister (of a king); (adj.) possessing a mantra
+OzaDa	n	medicine, drug; herb, medicinal plant
+oGa	m	flood, stream; multitude, mass; (at the end of a compound) a crowd of
+manu	m	Manu, progenitor of mankind and first lawgiver; man
+pIq	cl.10	to press, afflict, torment; to injure, oppress
+mfd	f	earth, clay, soil
+mfd	cl.9	to crush, trample on; to destroy
+duhitf	f	daughter
+kopa	m	anger, wrath, rage; (of the humours) disturbance
+bali	m	offering, oblation (to gods or spirits); tribute, tax; Bali, an asura king
+salila	n	water; flood, waves
+Salya	m	Salya, king of Madra, uncle of Nakula and Sahadeva
+Salya	mn	spear, dart, arrow; thorn, splinter
+ambara	n	sky; garment, clothing; atmosphere
+utsfj	cl.6	to let go, release; to give up, abandon; to emit, pour out
+Sakya	adj	possible, practicable, able to be done; (in questions) can it be ...?
+kfcCra	mn	hardship, difficulty, distress; penance; (adj.) difficult, painful
+saMGa	m	group, crowd, multitude; community; (Buddhist) the monastic order
+udBava	m	origin, birth, production; (at the end of a compound) born from, arisen from
+AyuDa	n	weapon, arm
+vyAKyA	cl.2	to explain, expound; to interpret; to relate in detail
+vyAKyA	f	explanation, exposition; commentary
+AviS	cl.6	to enter, go into; to take possession of; to possess (of a spirit)
+amara	adj	immortal, undying; (m.) a god, an immortal
+balin	adj	strong, powerful, mighty; (m.) a strong man
+patnI	f	wife, mistress of a house
+pratyaya	m	belief, trust, conviction; certainty; (grammar) suffix; cause
+upapad	cl.4	to approach, arrive at; to happen; to be fitting, be obtained
+grAma	m	village; community; (music) scale
+sutA	f	daughter
+vipula	adj	large, vast, extensive; abundant; considerable
+kadAcid	ind	sometimes, once, ever; (with na) never
+svapna	m	sleep; dream
+upasTA	cl.1	to stand near, approach; to attend on; to be present; to come to hand
+samprAp	cl.5	to reach, attain; to arrive at; to obtain; to incur
+vasu	n	wealth, riches, goods; (m.) a Vasu, one of a class of eight gods; (adj.) good
+vyAsa	m	Vyasa, the sage who compiled the Vedas and composed the Mahabharata; division, detail
+jAla	n	net, snare; web; mass, multitude; lattice
+arc	cl.1,10	to honour, worship, praise; to adore
+purARa	n	ancient tale, legend; the Puranas (a class of texts); (adj.) old, ancient
+dAra	m	wife (usually plural: {dArAH})
+Sreyas	adj	better, more excellent, preferable; (n.) the highest good, welfare
+nfpati	m	king, lord of men
+mAkzika	mn	honey; iron pyrites (a mineral used in medicine)
+pakva	adj	cooked, ripe; baked, boiled; mature; (n.) cooked food
+sanDi	m	union, junction; alliance, peace treaty; (grammar) sandhi, the joining of sounds
+avyakta	adj	unmanifest, not evident; indistinct; (n.) the unmanifest (Sankhya prakrti)
+paTin	m	path, road, way
+muhUrta	mn	moment, instant; a period of 48 minutes (a thirtieth of a day)
+rAtra	mn	night (mostly at the end of a compound: {ahorAtra} "day and night")
+saMskAra	m	refinement, preparation; rite of passage (sacrament); impression left by the past
+aKila	adj	whole, entire, complete
+candana	mn	sandalwood tree; sandal paste
+maraRa	n	death, dying
+DyAna	n	meditation, contemplation; thought, reflection
+caraRa	mn	foot; (at the end of a compound) going, moving; conduct; Vedic school
+ojas	n	strength, vigour, vital power; energy; splendour
+sTiti	f	standing, staying; stability; state, condition; existence
+sAhasra	adj	thousandfold, consisting of a thousand; (n.) a thousand
+duz	cl.4	to become bad, be spoiled or corrupted; to be defiled; to sin
+vAri	n	water
+vidvas	adj	knowing, learned, wise; (m.) a learned man, scholar
+SudDi	f	purity, cleansing, purification; correctness; atonement
+prajApati	m	Prajapati, lord of creatures, the creator god
+samantatas	ind	from all sides, all around; everywhere; completely
+grahaRa	n	seizing, taking, grasping; perception; eclipse; organ of sense
+sarpa	m	snake, serpent
+yAma	m	a watch (three hours) of the day or night; going, course; (adj.) of Yama
+keSa	m	hair of the head; mane
+saMgrAma	m	battle, war, fight; assembly
+yojana	n	yojana, a measure of distance (about eight or nine miles); yoking, joining; application
+Ayuzmat	adj	long-lived; (as a form of address) long-lived one, venerable sir
+prAjYa	adj	wise, intelligent, learned; (m.) a wise man
+naraka	mn	hell; Naraka, a demon killed by Krishna
+nyas	cl.4	to put down, place; to lay aside; to entrust; to renounce
+janArdana	m	Janardana, a name of Krishna (Vishnu)
+vistara	m	extent, expanse; detail, elaboration; abundance
+apsaras	f	apsaras, heavenly nymph
+Bizaj	m	physician, healer; medicine, remedy
+mAruta	m	wind, air; the wind-god; (adj.) of the wind or the Maruts
+amBas	n	water
+pAvaka	m	fire, Agni; (adj.) purifying, pure
+kfp	cl.1,10	to be fit, be in order, succeed; (caus. sense) to arrange, make, fashion, prescribe
+antika	n	nearness, presence; (adj.) near, close
+vAsa	m	dwelling, abode; staying, residence; garment; fragrance
+AraB	cl.1	to begin, undertake; to take up; to set about; to attempt
+sveda	m	sweat, perspiration; heat
+Anana	n	mouth, face
+Ahf	cl.1	to bring, fetch; to offer; to gather; to perform (a rite)
+SrAdDa	n	shraddha, ritual offering to the dead ancestors; (adj.) faithful
+vasti	m	bladder; lower belly; enema
+druma	m	tree
+vaNga	mn	tin (the metal); (m.) Vanga, Bengal and its people
+jyezWa	adj	eldest, oldest; first, chief, best; (m.) eldest brother
+kArin	adj	(at the end of a compound) doing, making, performing, causing
+samasta	adj	all, whole, entire; combined, united; (grammar) compounded
+mUrti	f	form, shape; embodiment; image, statue; body
+akzara	n	syllable, letter, sound; the Imperishable, Brahman; (adj.) imperishable
+sAkzAt	ind	before the eyes, in person, directly; visibly; (at the end of a compound) in person
+avasTA	cl.1	to remain, stay; to be situated; to stand; to be in a state
+avasTA	f	state, condition, situation; stage of life; position
+danta	m	tooth; tusk
+kalka	mn	paste, pulp (ground medicine); sediment; sin, impurity
+lip	cl.6	to smear, anoint; to stain; to cover with; (passive) to be tainted
+ramya	adj	pleasing, delightful, charming, lovely
+prayoga	m	use, application; employment; performance; procedure of a rite; instigation
+BaYj	cl.7	to break, shatter, split; to defeat, rout; to destroy
+DUma	m	smoke; vapour
+SAnti	f	peace, tranquillity, calm; cessation; averting of evil
+Apad	cl.4	to come to, fall into; to arrive at; to befall
+Apad	f	misfortune, calamity, distress, danger
+anala	m	fire; the fire-god
+dIna	adj	poor, wretched, miserable; sad, dejected; humble
+pratipad	cl.4	to enter, go to; to attain; to undertake; to understand; to resolve
+pratipad	f	first day of a lunar fortnight; path, way; access
+KaRqa	mn	piece, part, fragment; section (of a book); candied sugar
+antarDA	cl.3	to hide, conceal; to place within; (middle) to disappear
+parvan	n	joint, knot; section, book (of an epic); festival day (change of the moon)
+tIvra	adj	intense, sharp, severe; violent, fierce; pungent
+kIrt	cl.10	to proclaim, praise, mention; to relate, recite; to name
+prakASa	m	light, brightness, splendour; manifestation; (adj.) bright, clear, manifest, open
+sanniBa	adj	(at the end of a compound) like, resembling, similar to
+mahAmati	adj	great-minded, wise, intelligent
+Sruti	f	hearing; the sacred revealed texts, the Veda; the ear; report
+Asya	n	mouth, face
+saKI	f	female friend, a woman's confidante
+samAgam	cl.1	to come together, meet; to assemble; to arrive
+tUrRam	ind	quickly, swiftly
+asat	adj	non-existent, unreal; untrue; bad, wicked; (n.) non-being, falsehood
+dviguRa	adj	double, twofold, twice as much
+vadana	n	mouth; face, countenance; (at the end of a compound) -faced
+anIka	n	army, troops; front, battle array; face
+rati	f	pleasure, delight; sexual enjoyment, love; Rati, wife of Kama
+Akfti	f	form, shape, figure; appearance; species
+vasizWa	m	Vasistha, the great sage, priest of the Ikshvakus
+smfti	f	memory, remembrance; tradition (the law codes, smriti texts)
+Druvam	ind	certainly, surely, definitely
+nava	adj	new, fresh, young; recent; (in compounds) nine
+parAkrama	m	valour, heroism, prowess; bold advance, attack
+udyam	cl.1	to lift up, raise; to exert oneself, strive; to undertake
+visfj	cl.6	to send forth, let go; to release, discharge; to shoot; to dismiss
+SUnya	adj	empty, void; deserted; (n.) emptiness, void, zero
+SfNga	n	horn; peak, summit; a horn (musical instrument)
+pAYcAla	m	a Panchala, prince of the Panchalas; (pl.) the Panchalas and their country
+Sayana	n	lying down, sleep; bed, couch
+kOrava	m	descendant of Kuru, Kaurava (esp. a son of Dhrtarashtra); (adj.) of the Kurus
+vimAna	mn	aerial chariot of the gods; palace; vehicle; (adj.) dishonoured
+purI	f	city, town, fortress
+upadiS	cl.6	to point out, show; to teach, instruct; to advise; to state
+bAnDava	m	kinsman, relative; friend
+vimala	adj	stainless, pure, clear; bright
+BARqa	n	vessel, pot; utensil; wares, goods
+jit	adj	(at the end of a compound) conquering, winning, victorious over
+vicitra	adj	variegated, many-coloured; various, manifold; wonderful, strange; charming
+ari	m	enemy, foe
+suBUti	m	Subhuti, a disciple of the Buddha and speaker in the perfection-of-wisdom texts
+dIpana	adj	kindling, stimulating; (esp.) aiding digestion; (n.) kindling, a digestive
+puNgava	m	bull; (at the end of a compound) the best of, a bull among
+triPalA	f	triphala, the three myrobalans (a medicine of three fruits)
+Ka	n	sky, space; hollow, cavity, aperture
+pratyakza	adj	before the eyes, visible, perceptible; direct; (n.) direct perception
+haMsa	m	goose, swan; the soul; the sun
+waNkaRa	mn	borax
+BAra	m	burden, load, weight; task, charge
+mArkaRqeya	m	Markandeya, an ancient sage and narrator in the Mahabharata
+niyama	m	restraint, rule, regulation; vow; observance; restriction
+kanaka	n	gold
+ruDira	n	blood; (adj.) red
+CAyA	f	shade, shadow; reflection; shelter; lustre
+daDi	n	curds, sour milk
+ekEka	adj	one by one, single, each
+jIva	m	living being; the individual soul; life; (adj.) living, alive
+vyakta	adj	manifest, visible, clear, evident; distinct; (n.) the manifest (Sankhya)
+pakzin	m	bird, winged creature; (adj.) winged
+sugrIva	m	Sugriva, the monkey king, ally of Rama; (adj.) beautiful-necked
+tfzRA	f	thirst; craving, desire; greed
+Agama	m	coming, arrival; acquisition; traditional teaching, scripture; (grammar) an augment
+kOnteya	m	son of Kunti (esp. Arjuna, also Yudhishthira and Bhima)
+kevala	adj	alone, only, mere, sole; entire; pure, absolute
+kftsna	adj	all, whole, entire, complete
+sanAtana	adj	eternal, everlasting, perpetual; primeval; (m.) the Eternal One (Vishnu, Brahma)
+vikf	cl.8	to change, transform, alter; to make different; (cl.6) to scatter, strew about
+ABaraRa	n	ornament, jewellery, decoration
+saMKyA	f	number, count; calculation; (at the end of a compound) number of
+saMKyA	cl.2	to count, reckon; to enumerate; to consider
+Srama	m	fatigue, weariness; toil, exertion, labour
+avyaya	adj	imperishable, unchanging; (n.) an indeclinable word, particle; (m.) Vishnu
+icCA	f	wish, desire; will, inclination
+mAlA	f	garland, wreath; necklace, string of beads; row, series
+vAma	adj	left; beautiful, lovely; contrary, adverse; (m.) Siva
+Ahava	m	battle, war, fight; challenge
+sita	adj	white, pale, bright; (participle of {si}) bound; (n.) silver
+ravi	m	the sun; the sun-god
+sADana	n	accomplishing, achievement; means, instrument; proof; (adj.) effecting
+kzOdra	n	honey; smallness
+vinASa	m	destruction, ruin, loss; perishing; death
+anugam	cl.1	to follow, go after; to accompany; to obey; to imitate
+aYjana	n	ointment, eye salve (collyrium); black pigment for the eyes; anointing
+atI	cl.2	to pass by, go beyond; to cross, overcome; (of time) to elapse; to transgress
+anuttama	adj	unsurpassed, supreme, best; excellent
+sTira	adj	firm, steady, stable; fixed, constant; lasting
+DAnya	n	grain, corn; crop
+dyuti	f	brilliance, splendour, light; majesty
+SoPa	m	swelling, tumour; oedema, inflammation
+kvATa	m	decoction (medicine boiled in water); boiling
+nayana	n	eye; leading, guiding
+niScaya	m	certainty, conviction; resolve, decision
+vIryavat	adj	strong, powerful, vigorous; heroic; potent
+lakzmI	f	Lakshmi, goddess of fortune, wife of Vishnu; prosperity, wealth; beauty
+parityaj	cl.1	to abandon, leave, give up; to renounce; to disregard
+yAna	n	vehicle, conveyance; journey, going, marching; (Buddhism) a vehicle, a path
+Kara	adj	hard, harsh, rough; sharp; (m.) donkey
+samAna	adj	same, identical; equal, alike; common; (m.) one of the five vital breaths
+banDu	m	relative, kinsman; friend
+durlaBa	adj	hard to obtain, rare, difficult to find; precious
+sanDyA	f	twilight, dawn or dusk; the ritual prayer at twilight; junction
+varga	m	group, class, set, division; chapter, section; (arithmetic) square
+nASa	m	destruction, loss; disappearance; ruin; death
+pASa	m	noose, snare; bond, fetter; Varuna's weapon
+gamana	n	going, moving, journey; departure; approach
+SoBana	adj	beautiful, splendid, bright; excellent, auspicious; (n.) ornament
+anaGa	adj	sinless, faultless, blameless, pure
+nAda	m	sound, cry, roar; (in yoga) the inner sound
+sahasraSas	ind	by thousands, in thousands; thousandfold
+skanDa	m	shoulder; trunk (of a tree); (Buddhist) aggregate; section of a text
+nATa	m	lord, protector, master; husband; (at the end of a compound) lord of
+saMkASa	m	appearance, look; (at the end of a compound) like, resembling; neighbourhood
+SIGram	ind	quickly, swiftly, soon, at once
+pratigrah	cl.9	to accept, receive; to take (a gift); to greet; to seize
+dUra	adj	far, distant, remote; (n.) distance, a long way
+dakza	m	Daksha, a patriarch and Prajapati, father-in-law of Siva; ability, skill
+dakza	adj	skilful, able, clever, dexterous
+mahAsatva	adj	of great strength, courage or character; noble, mighty; (m.) a great being
+vaRij	m	merchant, trader
+acala	adj	immovable, unmoving, steady; (m.) mountain, rock
+mad	cl.4	to rejoice, be glad; to be drunk, intoxicated; to be proud
+svara	m	sound, tone, voice; accent; vowel; musical note
+Akula	adj	confused, bewildered, agitated; filled with, full of
+jantu	m	living being, creature; person, man
+Kaqga	m	sword; rhinoceros
+Suzka	adj	dry, dried up, withered; shrivelled
+parAyaRa	n	final goal, last resort, refuge; chief object; (at the end of a compound) devoted to
+viDivat	ind	according to rule, duly, properly
+nidrA	f	sleep; sleepiness
+saMsAra	m	cycle of rebirth, transmigration; worldly life
+SAsana	n	order, command, edict; teaching; rule, government; punishment
+sAtyaki	m	Satyaki, a Yadava warrior and ally of the Pandavas
+sOmya	adj	gentle, mild, pleasant; auspicious; (as address) good sir; (m.) the planet Mercury
+kOSika	m	descendant of Kusika, esp. Visvamitra; owl
+loBa	m	greed, covetousness, avarice; eager desire
+sarga	m	creation (of the world); canto, chapter; letting go, discharge; disposition
+DI	f	thought, intellect, understanding; reflection; meditation
+banDana	n	binding, fastening; fetter, bond; imprisonment
+nikzip	cl.6	to throw down, cast; to put, place; to deposit; to entrust
+saBA	f	assembly, council; court, audience hall; gambling hall
+IkzaRa	n	look, sight, glance; eye
+kzatra	n	ruling power, dominion; the warrior or ruling class
+ruj	f	pain, disease, affliction
+ruj	cl.6	to break, shatter; to hurt, cause pain
+kapi	m	monkey, ape
+saMyuga	n	battle, war, conflict; union
+vizama	adj	uneven, rough; difficult, hard to cross; unequal; odd (of numbers); adverse; (n.) difficulty, danger
+svAdu	adj	sweet; tasty, delicious; pleasant; (n.) sweetness
+pUrRa	adj	full, filled with; complete, whole; fulfilled; abundant
+upalaB	cl.1	to obtain, get; to perceive, notice; to find; to understand
+BUzaRa	n	ornament, decoration, jewel; (at the end of a compound) the adornment of
+bAhya	adj	outer, external; outside; foreign; (n.) the exterior
+naKa	mn	nail, claw
+viSuD	cl.4	to become pure; to be cleansed; to become clear
+BA	cl.2	to shine, be bright; to appear, seem; to be splendid
+BA	f	light, splendour, beauty
+kuntI	f	Kunti (Pritha), mother of Yudhishthira, Bhima and Arjuna
+Bavana	n	dwelling, house, mansion, palace
+samAhita	adj	composed, concentrated; collected, united; calm; (n.) concentration
+Ajya	n	ghee, clarified butter (esp. for offerings)
+aSeza	adj	without remainder, entire, complete, all
+dakziRA	f	gift or fee to a priest; a cow given as a fee; (feminine of {dakziRa}) southern
+nABi	f	navel; centre, hub; origin
+niBa	adj	(at the end of a compound) like, resembling, similar to
+sUtra	n	thread, string, cord; sacred thread; aphorism, short rule; a text of aphorisms
+kleSa	m	pain, suffering, distress; affliction; (Buddhism) defilement
+latA	f	creeper, vine; tendril
+Acakz	cl.2	to tell, relate; to announce; to call; to look at
+DArtarAzwra	m	son of Dhrtarashtra, a Kaurava; (adj.) of Dhrtarashtra
+yava	m	barley; barleycorn (a small measure)
+ESvarya	n	lordship, sovereignty, supreme power; majesty; supernatural power
+SArdUla	m	tiger; leopard; (at the end of a compound) the best of, a tiger among
+martya	m	mortal; man, human being; the earth; (adj.) mortal, subject to death
+prAYc	adj	facing forward, in front; eastern; former
+tanaya	m	son; offspring
+niDA	cl.3	to put down, lay, place; to deposit; to store up; to entrust
+sAmAnya	adj	common, general; ordinary; equal, similar; (n.) the general, universal; commonness
+devadeva	m	god of gods; a title of Siva, Vishnu or Brahma
+rUpin	adj	having form, embodied; (at the end of a compound) in the form of, shaped like; beautiful
+nind	cl.1	to blame, criticise; to scorn, revile
+trElokya	n	the three worlds (heaven, earth and the netherworld or atmosphere)
+aBraka	mn	mica, talc (a mineral used in medicine)
+viSru	cl.5	to hear clearly; to become known far and wide, become famous
+tAla	m	palmyra palm; clapping, beating time; musical rhythm; slap
+udAhf	cl.1	to utter, declare, say; to quote, cite as an example; to relate
+vESya	m	vaisya, member of the third class, merchants and farmers
+viSiz	cl.7	to distinguish, specify; to single out; to make different
+gagana	n	sky, atmosphere, heaven
+hastin	m	elephant; (adj.) having hands
+prARin	m	living being, creature; animal, man
+SItala	adj	cold, cool; calming; gentle; (n.) coolness
+Amaya	m	disease, sickness, illness
+jyotis	n	light, brightness; star, heavenly body; fire; the sun
+jihvA	f	tongue; flame
+kusuma	n	flower, blossom
+vyoman	n	sky, atmosphere; heaven; space
+BAskara	m	the sun; fire; (adj.) shining
+mahIpati	m	king, lord of the earth
+narADipa	m	king, ruler of men
+saras	n	lake, pond, pool
+yoDa	m	warrior, fighter, soldier
+kumBa	m	pot, jar, pitcher; (of an elephant) the frontal globe on the head
+sTUla	adj	big, thick, massive; coarse; gross, material; stout; dull
+saMsTA	cl.1	to stand together; to remain; to be established; to come to an end, die
+saMsTA	f	completion, end, final state; death; establishment
+akzi	n	eye
+amita	adj	boundless, immeasurable, infinite
+ftu	m	season (of the year); proper time; the menstrual period
+gOtama	m	Gautama, descendant of Gotama (the sage, Kripa, or the Buddha)
+ripu	m	enemy, foe
+tIra	n	shore, bank, edge
+vayas	n	age, period of life; youth; vigour; bird
+dvijottama	m	best of the twice-born, excellent brahmin
+kali	m	Kali, the dark age, last of the four ages; the losing die; strife
+vedanA	f	pain, suffering, torment; feeling, sensation
+aDvan	m	road, way, path; journey; course; method
+e	cl.2	to come, come near; to approach; to return
+samIpa	n	nearness, vicinity, presence; (adj.) near; (loc. {samIpe}) near, in the presence of
+cud	cl.10	to urge, impel, incite; to prompt
+maDyama	adj	middle, central; intermediate; moderate; (n.) the middle
+indu	m	moon; drop
+mAlya	n	garland, wreath
+sahas	n	strength, power, might; force
+DarmarAja	m	king of righteousness; Yudhishthira; Yama; a righteous king
+SASvata	adj	eternal, perpetual, everlasting; constant
+kIrti	f	fame, glory, renown; good reputation; mention
+nirgam	cl.1	to go out, come out; to depart; to set out
+parameSvara	m	the Supreme Lord; Siva; Vishnu; God
+upAs	cl.2	to sit near; to worship, honour; to serve, attend; to practise
+Gawa	m	pot, jar, pitcher
+pAl	cl.10	to protect, guard; to rule, govern; to keep (a promise)
+guqa	mn	ball, lump; raw sugar (jaggery); pill
+varDana	adj	increasing, causing to grow; nourishing; (n.) growth, increase
+vyavasTA	cl.1	to stand apart; to stand firm; to be fixed, settled; to resolve
+vyavasTA	f	arrangement, settlement; rule, regulation; firmness; condition
+vAsava	m	Vasava, Indra (chief of the Vasus)
+arRava	mn	ocean, sea; wave, flood
+pippalI	f	long pepper (plant and berry); berry
+gad	cl.1	to speak, say, utter; to tell
+hima	n	snow, frost; cold; (adj.) cold, frosty
+prajYA	f	wisdom, understanding; insight; knowledge
+prajYA	cl.9	to know; to understand; to recognise, discern
+sambanDa	m	connection, relation; union; relationship (esp. by marriage); association
+Ayam	cl.1	to stretch (a bow), draw; to extend, lengthen; to restrain
+Druva	adj	fixed, firm, constant, permanent; certain; (m.) Dhruva, the pole-star
+kfzRA	f	Draupadi (called Krsna, the dark one); a dark woman; the river Krishna
+aDigam	cl.1	to obtain, acquire; to master, learn; to reach, find
+cintA	f	thought, worry, anxiety; care; reflection
+cyu	cl.1	to fall, drop; to move away, depart; to slip, fall away from
+yasmAt	ind	because, since; from which, for which reason
+amAtya	m	minister, royal counsellor; companion
+naBas	n	sky, atmosphere; cloud; mist
+sAyaka	m	arrow; missile; sword
+yukti	f	reason, argument; proper arrangement; union; means, skill, expedient
+mahApurARa	n	a major Purana (esp. the Bhagavata or the Vishnu Purana)
+pavana	m	wind; breeze; the wind-god; breath
+rAzwra	n	kingdom, realm; country; nation, people
+vinaS	cl.4	to perish, be lost, be destroyed; to disappear; to be ruined
+cira	adj	long (of time), lasting; ({ciram}) for a long time
+mADava	m	descendant of Madhu, Madhava (esp. Krishna); spring (the month)
+vand	cl.1	to praise, extol; to salute respectfully; to worship, bow to
+araRya	n	forest, wilderness; wild land
+tfRa	n	grass, straw; blade of grass (a symbol of worthlessness)
+asra	n	tear; blood
+SarkarA	f	sugar; gravel, grit; pebble
+lABa	m	gain, profit; obtaining, acquisition
+mAtrA	f	measure, quantity; dose; (prosody) a unit of metrical time; element
+DIra	adj	steady, firm, resolute; calm; brave, wise; (m.) a wise man
+vfzRi	m	Vrishni, a Yadava clan (Krishna's); Krishna; ram, bull
+AQya	adj	rich, wealthy; abounding in, full of
+AjYA	f	command, order; authority; permission
+AjYA	cl.9	to command, order; to permit; to understand, acknowledge
+varuRa	m	Varuna, god of the waters and cosmic order, later of the ocean; the ocean
+stamBa	m	post, pillar; stem, trunk; clump; stiffness, numbness
+prakIrtay	cl.10	to proclaim, announce, declare; to praise; to name
+pravftti	f	activity, engagement; advance, progression; occurrence; tendency; news
+saMkruD	cl.4	to become angry; to be enraged at
+same	cl.2	to come together, assemble; to meet; to approach
+samyaksambudDa	m	the perfectly awakened one (a title of a Buddha); (adj.) fully enlightened
+upagam	cl.1	to approach, go to; to reach; to attain; to undergo
+Bftya	m	servant, dependant, attendant
+saKi	m	friend, companion
+prapad	cl.4	to go towards; to take refuge in, resort to; to fall down; to enter
+dala	mn	petal; leaf; fragment, piece; half
+dvIpa	m	island; continent (one of the great divisions of the world); sandbank
+viBAga	m	division, partition; share, portion; distribution
+AdiS	cl.6	to command, order; to assign; to point out; to aim at
+anugraha	m	favour, kindness; grace; help
+sarit	f	river, stream
+anuttara	adj	unsurpassed, supreme, best; without reply
+sAraTi	m	charioteer, driver
+atikram	cl.1	to go beyond, pass, cross; to overstep, transgress; to overcome; (of time) to pass
+saMjan	cl.4	to be born, arise; to come into being; to be produced
+vastu	n	thing, object; substance, matter; reality; subject matter
+kalyARa	adj	good, beautiful, noble; auspicious, virtuous; (n.) good fortune, welfare, virtue
+kziti	f	earth, ground; dwelling; destruction
+lakz	cl.10	to mark; to characterise, define; to observe, notice
+viji	cl.1	to conquer, defeat; to win; to subdue; to surpass
+prakf	cl.8	to produce, make; to perform; to make into
+utpatti	f	origin, birth, production; arising
+kawuka	adj	pungent, sharp, bitter; harsh; fierce; (n.) pungency
+kup	cl.4	to be angry, be enraged; to be agitated
+narmadA	f	Narmada, a sacred river of central India
+paScima	adj	western; last, final; hindmost
+dUta	m	messenger, envoy, ambassador
+uddiS	cl.6	to point out, indicate; to aim at; to specify; to dedicate
+kAzWa	n	wood, piece of wood, stick, log; timber
+vidura	m	Vidura, the wise half-brother of Dhrtarashtra and Pandu; (adj.) knowing, wise
+vyasana	n	misfortune, calamity; vice, addiction; passion (e.g. for hunting, drink); distress
+Uru	mf	thigh
+izvAsa	m	archer; bow
+stana	mn	female breast; udder
+vijaya	m	victory, triumph, conquest; (Vijaya) a name of Arjuna
+prativac	cl.2	to answer, reply; to speak in return
+saMvf	cl.5	to cover, enclose; to conceal, hide; to close; to surround
+vAjin	m	horse; warrior; (adj.) swift, strong
+duHKita	adj	pained, distressed, unhappy, afflicted
+Bfgu	m	Bhrigu, an ancient sage, ancestor of the Bhargavas; (pl.) the Bhrigus
+aBigam	cl.1	to approach, go to; to attain; to have intercourse with; to resort to
+aSuBa	adj	inauspicious, bad, evil; not good; (n.) evil, misfortune, sin
+kaTaYcana	ind	somehow, in any way; (with na) by no means, never
+kamala	n	lotus, lotus flower
+alaNkf	cl.8	to adorn, decorate; to prepare, equip
+uras	n	chest, breast, bosom
+Atapa	m	heat of the sun, sunshine; heat
+cApa	m	bow; arc
+kanda	m	bulb, tuber, root-bulb; edible root
+nakzatra	n	star; lunar mansion (one of the 27 constellations)
+nud	cl.6	to push, thrust; to drive away; to remove, dispel
+Dfzwadyumna	m	Dhrstadyumna, son of Drupada, general of the Pandava army
+hanumat	m	Hanuman, the monkey hero and devotee of Rama
+Atura	adj	sick, ill; afflicted, distressed; eager, impatient
+marman	n	vital spot, vulnerable point; weak point; secret; joint
+tvar	cl.1	to hurry, hasten; to be quick
+vfzya	adj	aphrodisiac, promoting virility; (n.) an aphrodisiac
+Suka	m	parrot; Suka, son of Vyasa
+kfta	adj	done, made, performed; (n.) deed, act; the Krta age (the first yuga)
+mukti	f	release, liberation, freedom; final emancipation
+sarasvatI	f	Sarasvati, the river; the goddess of speech and learning
+akzaya	adj	undecaying, imperishable, inexhaustible; (n.) the imperishable
+carman	n	skin, hide; leather; shield
+vAsin	adj	(at the end of a compound) dwelling in, living in; wearing
+vfzwi	f	rain
+SOca	n	purity, cleanliness; purification
+drORi	m	son of Drona (Asvatthaman)
+gir	f	speech, voice; word; praise; song
+svAmin	m	lord, master, owner; husband; (title) master, sir
+utpala	n	blue lotus, lotus
+SamBu	m	Sambhu, a name of Siva; (adj.) benevolent
+SravaRa	n	hearing; the ear; learning (by hearing)
+nirmA	cl.3,2	to make, create, build; to form; to measure out
+vIkz	cl.1	to look at, see, behold; to regard
+BUz	cl.1,10	to adorn, decorate; to embellish
+pU	cl.1,9	to purify, cleanse; to clarify
+smita	n	smile
+upaviS	cl.6	to sit down; to take a seat; to settle
+yOvana	n	youth, youthfulness; young age; puberty
+vihA	cl.3	to leave, abandon, give up; to quit
+arSas	n	haemorrhoids, piles
+bindu	m	drop; dot, point; spot; (the anusvara dot)
+kfmi	m	worm, insect
+saMga	m	attachment, clinging; contact; association; company
+dEvata	n	deity, god; image of a god; divine being
+acyuta	m	Acyuta, a name of Vishnu or Krishna; (adj.) imperishable, unfallen
+nibuD	cl.4	to understand, know; to learn; to hear
+AhvA	cl.1	to call, summon; to invoke; to challenge; to address
+AhvA	f	name, appellation
+BErava	m	Bhairava, the terrible form of Siva; (adj.) terrible, frightful
+antaka	m	ender, death; Yama, god of death; (adj.) ending, causing death
+veSman	n	house, dwelling, abode
+vfza	m	bull; (at the end of a compound) the best of, chief; man, male
+yozit	f	woman, girl, young woman
+# --- added after an end-to-end review: common words whose first dictionary sense misleads
+ahan	n	day (as a unit of time); daytime (the stem of the weak cases: {ahnA}, {ahni})
+ave	cl.2	to understand, know, recognise; to go down
+dI	cl.4	to perish, waste away, decline
+lava	m	a bit, a small piece, a trace; a moment; cutting, reaping
+stoka	adj	little, small, a few; (m.) a drop, a little
+pulaka	m	bristling of the hair on the body (from joy, fear or love), a thrill
+jAta	adj	born, arisen; grown, become, come about; (n.) a creature; kind, class
+SirIza	m	the sirisha tree, with delicate fragrant flowers; (n.) its flower
+SAlmalI	f	the silk-cotton tree
+SAlmali	m	the silk-cotton tree
+kzAma	adj	thin, slender, emaciated; weak; scorched, dried up
+kiMkara	m	servant, attendant (literally "what shall I do?")

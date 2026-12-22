@@ -167,7 +167,8 @@ def _check(word: str, morphemes: list[Morpheme]) -> None:
     for m in morphemes:
         assert m.kind in KINDS, (word, m)
         assert m.label, (word, m)
-        assert m.form or m.kind == "ending", (word, m)
+        # an ending may be empty, and so may a ṇic the grammar elides (kAryate)
+        assert m.form or m.kind == "ending" or m.label.endswith(", elided"), (word, m)
     seams = max(sum(1 for m in morphemes if m.form) - 1, 0)
     assert _distance(joined(morphemes), word) <= 2 * seams, (word, joined(morphemes))
 
@@ -321,7 +322,7 @@ def test_running_text_first_readings(morph):
         "hanyate": "han", "manyate": "man", "paSyati": "dfS", "vadati": "vad", "SfRoti": "Sru",
         "arhasi": "arh", "BUtvA": "BU", "kftvA": "kf", "kartum": "kf",
         "Socitum": "Suc", "dehe": "deha", "SarIre": "SarIra", "dehI": "dehin", "naraH": "nara",
-        "puruzaH": "puruza", "BUtAni": "BU", "jAyate": "jan", "mriyate": "mf", "ucyate": "vac",
+        "puruzaH": "puruza", "BUtAni": "BUta", "jAyate": "jan", "mriyate": "mf", "ucyate": "vac",
         "karizyasi": "kf", "avApsyasi": "avAp", "uttizWa": "utTA", "vihAya": "vihA",
         "gfhRAti": "grah", "dahati": "dah", "vetti": "vid", "vidDi": "vid", "jitvA": "ji",
         "tasmAt": "tad", "yena": "yad", "sarvam": "sarva", "idam": "idam", "tatra": "tatra",

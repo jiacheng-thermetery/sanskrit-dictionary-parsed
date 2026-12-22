@@ -418,7 +418,7 @@ TADDHITA_INFO = {
     "tA": TaddhitaInfo("tA", "tal", "abstract noun in -tā", "-ness", "f", "nominal"),
     "tara": TaddhitaInfo("tara", "tarap", "comparative in -tara", "more", "mfn", "nominal"),
     "tama": TaddhitaInfo("tama", "tamap", "superlative in -tama", "most", "mfn", "nominal"),
-    "vat": TaddhitaInfo("vat", "matup", "possessive adjective in -vat", "like / possessing",
+    "vat": TaddhitaInfo("vat", "matup", "possessive adjective in -vat", "possessing",
                         "mfn", "nominal"),
     "mat": TaddhitaInfo("mat", "matup", "possessive adjective in -mat", "possessing",
                         "mfn", "nominal"),
@@ -428,6 +428,9 @@ TADDHITA_INFO = {
     "tas": TaddhitaInfo("tas", "tasil", "adverb in -tas", "from", "", "indeclinable"),
     "Sas": TaddhitaInfo("Sas", "Sas", "adverb in -śas", "by ...s, ... at a time", "",
                         "indeclinable"),
+    # A. 5.1.115 tena tulyaM kriyA ced vatiH: an indeclinable (A. 1.1.38) "like ..."
+    "vati": TaddhitaInfo("vat", "vati", "adverb of likeness in -vat", "like, as", "",
+                         "indeclinable"),
 }
 
 # --- derived (sanādi) stems ----------------------------------------------------------

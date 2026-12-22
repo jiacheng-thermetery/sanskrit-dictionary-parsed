@@ -49,9 +49,12 @@ Lattice
     all is it tried joined to a neighbour (whole chunks only), and the slow
     ``Morph.is_pada(derive=True)`` is allowed for the stretch. Before that,
     the derivation is already tried for words the kosha lacks that end a
-    chunk or stand before a vowel (sTApitas, viBAvayAmi) and for a preverb +
-    known word (praklidyate); interrogative + cit / cana is read as one word
-    (kaScit). Anusvara before a stop inside a chunk counts as the class nasal;
+    chunk or stand before a vowel (sTApitas, viBAvayAmi), for a word that
+    ends in a secondary suffix + ending anywhere (anityatvAt, SUnyatAyAm,
+    `_derivative_tail`), and for a word that begins like a preverb anywhere
+    (saYjanayaMs tatra); interrogative + cit / cana is read as one word
+    (kaScit). A word with a visarga inside or beginning with api- is not
+    derived (antaHpravizwam, apy avapAtayadBiH). Anusvara before a stop inside a chunk counts as the class nasal;
     candrabindu (~) is dropped, jihvamuliya and upadhmaniya (Z, V) are read
     as visarga, an avagraha printed apart from its word is joined to it (the
     token's surface is then the word without the avagraha), and an avagraha
@@ -61,7 +64,14 @@ Scores (natural-log space; all weights are the constants below)
     word:   W_FORM * (log P(form) - W_TAGNORM * log P(tag)), i.e. log P(form | tag),
             + W_LEMMA * log P(lemma) + W_PRIOR * prior of the best reading
             with that tag + W_TAG * log P(tag | previous tag) + WORD_PENALTY
-            (+ UNSEEN_FORM_PENALTY for a form DCS never has, SHORT_PENALTY)
+            (+ UNSEEN_FORM_PENALTY for a form DCS never has, SHORT_PENALTY).
+            Where the form is in the corpus reading table (`Freq.reading_counts`,
+            forms seen 3 times or more) the lemma and prior terms are weighted
+            W_READ_KEEP and W_READ_TAG * log P(tag | form) is added, so a
+            homograph is read with the tags the corpus gives it.
+            A secondary derivative whose base is a compound pays
+            DERIVED_COMPOUND_PENALTY, one in -tva / -tA / -maya whose suffix
+            part is itself a word DERIVED_CUT_PENALTY (DCS writes anaBijYa- tayA).
     member: W_STEM * log P(member) + W_LEMMA * log P(lemma) + W_PRIOR * prior
             + W_TAG * log P(CPD | previous tag) + MEMBER_PENALTY
             (+ SHORT_MEMBER_PENALTY for rare two-letter members, and for a
@@ -69,8 +79,13 @@ Scores (natural-log space; all weights are the constants below)
             is negative: yat- is mostly the word yat printed solid)
     plus the penalty of the junction rule, a penalty for a printed layout
     that the convention of the text makes unlikely (two separate words
-    printed solid after a vowel or anusvara, a compound broken by a space),
-    the compound-final costs above, and log P(</s> | last tag) at the end.
+    printed solid after a vowel or anusvara, a compound broken by a space,
+    a preverb printed solid with the next word read as a word of its own:
+    PREVERB_SOLID_PENALTY, a vowel fusion splitting a printed chunk that is
+    itself a common word, oM = A + Um: CHUNK_FUSION_PENALTY, a final m read
+    from a class nasal printed before a space, tAn niboDa = tAm:
+    P_M_NASAL_SPACE), the compound-final costs above, and
+    log P(</s> | last tag) at the end.
 
     Every score depends on the text alone: the caches only remember what a
     pure function of a word returned, so the same text gets the same result
@@ -78,18 +93,24 @@ Scores (natural-log space; all weights are the constants below)
 
 Search
     A cheap first pass scores the lattice with frequencies only and finds,
-    for every edge, the best estimated path through it; in long lines edges
-    far below the best are dropped (PRUNE_MARGIN), and unknown stretches are
-    dropped everywhere unless needed (UNK_MARGIN). Only the surviving words
-    are analysed. The k-best Viterbi then keeps k + STATE_K partial paths per
+    for every edge, the best estimated path through it; edges far below the
+    best are dropped (PRUNE_MARGIN), words left to the slow derivation
+    sooner (DERIVE_MARGIN), and unknown stretches are dropped unless needed
+    (UNK_MARGIN). Only the surviving words are analysed. The k-best Viterbi then keeps k + STATE_K partial paths per
     state, one per token path (the same tokens reached with other tags keep
     only the best), and at most BEAM per position.
 
-The readings of every token of a result are then ranked in context (prior,
-lemma frequency, fit of the tag with the tags of the neighbouring tokens,
-and three rules of syntax: prohibitive mA, a vocative after he / bhos, no
-pronoun or verb as a compound final) and that score is written into
-``Analysis.score``.
+The readings of every token of a result are then ranked in context and
+that score is written into ``Analysis.score``: where the corpus has the form
+(`Freq.analysis_logp`), RANK_READING * log P(reading | form, tags of the
+neighbouring tokens) leads, the other terms weighted RANK_READING_KEEP and
+RANK_READING_PRIOR; otherwise prior, lemma frequency and fit of the tag with
+the tags of the neighbours. Three rules of syntax are added: prohibitive
+mA, a vocative after he / bhos, no pronoun or verb as a compound final.
+
+`Segmenter.split_compound` divides one word into its compound members with
+the same lattice, compound-internal edges only, and returns a division only
+when every member is plausible (see its docstring).
 
 Junction rules beyond the textbook ones: sas / ezas printed sa / eza before a
 consonant (the pada is sas / ezas), bhos / bhagos / aghos before a voiced
@@ -111,7 +132,7 @@ from typing import NamedTuple
 from . import paths
 from .freq import BOS, EOS, Freq, coarse_tag, get_freq
 from .labels import GATI_WORDS
-from .morph import peel_prefix, split_indefinite
+from .morph import compound_form, peel_prefix, split_indefinite
 from .types import Analysis, Segmentation, Token
 
 __all__ = [
@@ -140,7 +161,8 @@ UNSEEN_FORM_PENALTY = -6.0  # a full word DCS never has as a form (mostly compou
 UNK_PENALTY = -25.0      # per unknown stretch
 UNK_CHAR = -6.0          # per letter of an unknown stretch
 UNK_TAG_LOGP = -3.0      # stands in for the tag transitions into and out of an unknown stretch
-NOANALYSIS_PENALTY = -4.0  # a word the kosha lists but Morph.analyze gives no reading for
+NOANALYSIS_PENALTY = -8.0  # a word the kosha lists but Morph.analyze gives no reading for
+                           # (among them the kosha's neuter rows of stems in a long vowel)
 BAD_FINAL_PENALTY = -10.0 # a compound ended by an indeclinable, absolutive or infinitive
                           # (a finite verb, a pronoun or a particle never ends one)
 FINAL_W = 1.0             # a word ending a compound is charged FINAL_W * (log P(lemma) + prior)
@@ -158,32 +180,74 @@ RARE_MEMBER = 20          # a member seen fewer times than this in DCS is rare: 
                           # nominal readings by VERB_MEMBER_MARGIN (dadAti-, asti-, nAsti-), it
                           # is not taken as a member
 VERB_MEMBER_MARGIN = 2.0
+RARE_VERBAL_MEMBER = 10   # ... the tests for indeclinables and verbs (not particles) apply to
+                          # members seen fewer times than this (samyak- is a member 15 times)
 SPELLING_PENALTY = -0.5   # a word found only under the kosha's other spelling (taraMga, pattra)
+CHUNK_FUSION_PENALTY = -3.0  # a vowel fusion that splits a printed chunk which is itself a
+                             # word the corpus has (oM is om, not A + Um) ...
+CHUNK_WORD_MIN = 10          # ... at least this many times
 TIGHT_PENALTY = -3.0     # two separate words printed solid where the left one ends in a vowel,
                          # anusvara or visarga (texts put a space there)
-STEM_SPACE_PENALTY = -12.0 # a compound broken by a space (hyphenated compounds)
+STEM_SPACE_PENALTY = -16.0 # a compound broken by a space (hyphenated compounds)
 DERIVE_AT_VOWEL = True   # also try the derivation for a word that ends before a vowel
 DERIVE_MIN = 4           # shortest word the slow derivation is tried for
 DERIVE_PENALTY = -3.0    # a word only Morph.is_pada(derive=True) accepts
+DERIVED_COMPOUND_PENALTY = -6.0  # a secondary derivative of a compound (cittanirmala-tA): the
+                                 # compound and the derivative of its last member are read
+DERIVED_CUT_PENALTY = -4.0  # a derivative in -tva / -tA / -maya whose suffix part is a word
+                            # (anaBijYa- tayA): DCS writes the base as a member
+VATI_CUT_PENALTY = -8.0  # the same for an adverb in -vat "like" (Sibivat): DCS writes Sibi vat
 JOIN_PENALTY = -6.0      # a word read across a printed space (chunk joined to a neighbour)
 W_TAGNORM = 1.0          # log P(form) - W_TAGNORM * log P(tag) is the emission log P(form | tag)
+PREVERB_SOLID_PENALTY = -3.0  # a preverb read as a word of its own, printed solid with the next
+PREFIX_DERIVE_ANYWHERE = True   # derive a preverb + word the kosha lacks inside a chunk too
 PREFIX_DERIVE_PENALTY = -5.0  # a preverb + word the kosha does not list, derived by vidyut
 TAGS_PER_WORD = 2        # distinct tags of a word kept as separate lattice edges
 MAX_WORD = 32            # longest word or member tried, in letters
+W_READ_TAG = 1.0         # weight of log P(tag | form) from the reading table in a word's emission
+W_READ_KEEP = 0.5        # ... and the weight of the lemma and prior terms kept beside it
 RANK_LEMMA = 0.6         # ranking the readings of a token: weight of log P(lemma)
 RANK_PRIOR = 0.5         # ranking: weight of Morph's prior
 RANK_TAG = 1.0           # ranking: weight of the tag bigrams with the neighbouring tokens
 RANK_SYNTAX = 6.0        # ranking: a reading a rule of syntax calls for (see _rank_readings)
+RANK_READING = 2.0       # ranking: weight of log P(reading | form, neighbouring tags)
+                         # (Freq.analysis_logp), where the form is in the reading table
+RANK_READING_KEEP = 0.1  # ... and the share of the lemma and tag terms kept beside it
+RANK_READING_PRIOR = 0.1  # ... and the weight of Morph's prior beside it
 STATE_K = 3              # extra partial paths kept per state beyond k
 PRUNE_MARGIN = 60.0      # edges whose best estimated path is this far below the best are dropped
+DERIVE_MARGIN = 50.0     # words left to the slow derivation whose best estimated path is this far
+                         # below are dropped
+UNSEEN_MARGIN = 1e9      # the same for words DCS never has as a form
 UNK_MARGIN = 30.0        # unknown stretches whose best estimated path is this far below are dropped
-PRUNE_MIN_LEN = 100      # ... in lines of at least this many letters (shorter ones are not pruned)
+PRUNE_MIN_LEN = 0        # ... in lines of at least this many letters (shorter ones are not pruned)
 C_WORD = -3.0            # estimate of reading, tag and transition terms of a word not yet analysed
 C_STEM = -4.0            # the same for a compound member
 C_TRANS = -2.0           # estimate of the tag transition of an analysed word or member
+SPLIT_MEMBER_MIN = 3      # split_compound: a non-final member seen fewer times as a member ...
+SPLIT_LEMMA_MIN = 10      # ... or a last member seen fewer times as a nominal lemma is junk
+SPLIT_MIN_SCORE = -36.0   # ... and so is a division that scores lower than this
 BEAM = 120               # most partial paths kept per position (guard for long input)
 
 _INDEFINITE_ENDS = ("cit", "cid", "cana", "api")
+
+
+def _aux_forms() -> frozenset:
+    """Perfect forms of as, BU and kf as printed after the -Am of a periphrastic perfect."""
+    forms = """Asa AsatuH AsuH AsiTa AsaTuH Asiva Asima
+        baBUva baBUvatuH baBUvuH baBUviTa baBUvaTuH baBUviva baBUvima
+        cakAra cakratuH cakruH cakarTa cakraTuH cakara cakfva cakfma
+        cakre cakrAte cakrire cakfze cakrATe cakfQve cakrivahe cakrimahe""".split()
+    out = set(forms)
+    for f in forms:
+        if f.endswith("H"):
+            out.update(f[:-1] + x for x in ("r", "s", "S", "z", ""))   # AsuH before a word
+        if f.endswith("a"):
+            out.add(f + "s")
+    return frozenset(out)
+
+
+_PERIPHRASTIC_AUX = _aux_forms()
 _R_DOUBLING = re.compile(r"r([kKgGcCjJwWqQtTdDpPbBmnNRyvlSzs])\1")
 # Pronoun stems whose case forms do not end a compound.
 _PRONOUN_LEMMAS = frozenset((
@@ -226,6 +290,9 @@ P_PAUSA_MIDLINE = -2.5       # pausa form inside a line (half-verse end, editori
 P_COMPOUND_SK = -2.5         # s/z kept before k/p inside a compound (namaskAra, nizkAma)
 P_M_KEPT = -1.5              # m printed before a consonant instead of anusvara
 P_M_PAUSA_ANUSVARA = -0.5    # line-final m printed as anusvara
+P_M_ANUSVARA_VOWEL = -1.5    # final m printed as anusvara before a vowel and a space (kaTaM etat)
+P_O_BEFORE_F = -2.0          # -as printed -o before the vowel f (nEko fziH; the grammar has a f)
+P_M_NASAL_SPACE = -3.0       # m printed as the class nasal before a space (tAn niboDa read tAm)
 P_NASAL_ALT = -1.0           # stop + nasal written with the voiced stop instead of the nasal
 P_H_PLAIN = -0.5             # stop + h without the h turning aspirate
 P_S_PLAIN = -0.5             # t/n/k + S without S turning C
@@ -247,6 +314,7 @@ LETTERS = frozenset(VOWELS + CONSONANTS + "MH'")
 _VISARGA_SIGNS = frozenset("ZV")     # jihvamuliya, upadhmaniya
 _VOICED_CONS = frozenset("gGNjJYqQRdDnbBmyrlvh")
 _NASALS = frozenset("NYRnm")
+_CLASS_NASALS = frozenset("NYRn")
 _SHORT = frozenset("aiufx")
 _LONG = {"a": "A", "i": "I", "u": "U", "f": "F", "x": "X"}
 _CLASS = {"a": "a", "A": "a", "i": "i", "I": "i", "u": "u", "U": "u",
@@ -484,6 +552,12 @@ def forward_rules() -> list[Rule]:
             if first in _VOWEL_SET and second in _VOWEL_SET:
                 # editorial hiatus: a vowel left unjoined before a printed space
                 rules.append(_rule(first, second, first + " " + second, P_HIATUS, True))
+            if first == "m" and second in _VOWEL_SET:
+                # final m printed as anusvara before a vowel (kaTaM etat), a printer's habit
+                rules.append(_rule(first, second, "M " + second, P_M_ANUSVARA_VOWEL, True))
+            if first == "as" and second in "fFxX":
+                # -as before the vowel r printed as before a voiced consonant (nEko fziH)
+                rules.append(_rule(first, second, "o " + second, P_O_BEFORE_F, True))
     # bhos, bhagos, aghos before a vowel or a voiced consonant (8.3.17, 8.3.22): the s
     # becomes y, which is dropped (Bo rAjan, Bo atra; rarely Boy atra)
     for word in _BHOS:
@@ -660,6 +734,7 @@ class Segmenter:
         self._tag_cache: dict[tuple[str, str], float] = {}
         self._pada: dict[str, bool] = {}
         self._member: dict[str, bool] = {}
+        self._cheap: dict[tuple[str, bool], tuple] = {}
 
     # -- scoring helpers ------------------------------------------------- #
 
@@ -714,6 +789,10 @@ class Segmenter:
             for a in self.morph.analyze(pada):
                 tag = coarse_tag(a.pos, a.case, a.number)
                 sc = self._reading_score(a)
+                if self._compound_base(a):
+                    sc += DERIVED_COMPOUND_PENALTY
+                elif self._suffix_word(a):
+                    sc += VATI_CUT_PENALTY if a.raw.piece == "vati" else DERIVED_CUT_PENALTY
                 if tag not in best or sc > best[tag]:
                     best[tag] = sc
                 fw = FINAL_W * (self.freq.lemma_logp(a.lemma, a.pos) + a.score)
@@ -725,6 +804,12 @@ class Segmenter:
                         and (tag not in noun or fw + f > noun[tag])):
                     noun[tag] = fw + f
             if best:
+                dist = self._tag_dist(pada) if W_READ_TAG else None
+                if dist is not None:
+                    # the corpus knows the readings of this form: log P(tag | form) leads
+                    unseen = dist.get(None)
+                    best = {t: W_READ_TAG * dist.get(t, unseen) + W_READ_KEEP * sc
+                            for t, sc in best.items()}
                 ranked = sorted(best.items(), key=lambda kv: -kv[1])[:TAGS_PER_WORD]
                 info = tuple((t, base + sc - W_TAGNORM * self._tag_uni(t),
                               final[t] - plain if t in final else None,
@@ -736,6 +821,43 @@ class Segmenter:
                          BAD_FINAL_PENALTY, 0.0),)
         cache[pada] = info
         return info
+
+    def _compound_base(self, a: Analysis) -> bool:
+        """True if ``a`` is a secondary derivative whose base is no single stem
+        (cittanirmala-tA): the lattice should read the compound and the derivative
+        of its last member (citta- nirmalatAyAm)."""
+        raw = a.raw
+        if getattr(raw, "kind", None) != "taddhita" or not isinstance(raw.base, str):
+            return False
+        base = raw.base
+        for b in (base, base[1:] if base[:1] == "a" else None,
+                  base[2:] if base[:2] == "an" else None):
+            if b and len(b) >= 2 and (self.morph.is_stem(b)
+                                      or self.morph.is_stem(compound_form(b) or b)):
+                return False
+        return True
+
+    def _suffix_word(self, a: Analysis) -> bool:
+        """True if ``a`` is an abstract or a derivative in -maya whose suffix part is
+        itself a word (anaBijYa-tayA, dvija-tvam): the corpus writes base- suffix."""
+        raw = a.raw
+        if (getattr(raw, "kind", None) != "taddhita" or raw.piece not in _CUT_SUFFIXES
+                or not isinstance(raw.cut, int) or raw.cut <= 0):
+            return False
+        return self._is_pada(a.pada[raw.cut:])
+
+    def _tag_dist(self, form: str) -> dict | None:
+        """log P(tag | form) from the reading table (key None: a tag not seen with it)."""
+        counts = self.freq.reading_counts(form)
+        if not counts:
+            return None
+        by_tag: dict = {}
+        for (_, tag), c in counts.items():
+            by_tag[tag] = by_tag.get(tag, 0) + c
+        denom = math.log(sum(counts.values()) + 0.5 * (len(counts) + 1))
+        out = {t: math.log(c + 0.5) - denom for t, c in by_tag.items()}
+        out[None] = math.log(0.5) - denom
+        return out
 
     def _tag_uni(self, tag: str) -> float:
         v = self._tag_cache.get((None, tag))
@@ -799,9 +921,55 @@ class Segmenter:
             chunk_end[i] = j
         return "".join(letters), offs, space_before + [True], chunk_end
 
+    def _periphrastic(self, line: str, space: list, chunk_end: list) -> tuple[list, list]:
+        """``space`` and ``chunk_end`` with each periphrastic perfect printed in two
+        chunks made one (tarkayAm Asa, IkzAM cakre: A. 3.1.35-40, kf, BU and as after
+        -Am in the perfect). The two chunks are joined when the second is a perfect
+        form of as, BU or kf and the joined word is one the morphology accepts.
+        """
+        n = len(line)
+        starts = [i for i in range(n) if space[i]] + [n]
+        joins = []
+        for a, b, c in zip(starts, starts[1:], starts[2:]):
+            left, right = line[a:b], line[b:c]
+            if len(left) < 5 or left[-2:] not in ("Am", "AM") or right not in _PERIPHRASTIC_AUX:
+                continue
+            joined = left[:-1] + ("m" if right[0] in _VOWEL_SET else left[-1]) + right
+            if self.morph.is_pada(_pausa_to_pada(joined)):
+                joins.append(b)
+        if not joins:
+            return space, chunk_end
+        space = list(space)
+        for b in joins:
+            space[b] = False
+        chunk_end = [n] * (n + 1)
+        for i in range(n):
+            j = i + 1
+            while j < n and not space[j]:
+                j += 1
+            chunk_end[i] = j
+        return space, chunk_end
+
+    def _word_chunks(self, line: str, space) -> dict:
+        """{end: start} of the printed chunks that are one word the corpus has at least
+        CHUNK_WORD_MIN times (in pausa: oM = om)."""
+        out = {}
+        n = len(line)
+        i = 0
+        while i < n:
+            j = i + 1
+            while j < n and not space[j]:
+                j += 1
+            pada = _pausa_to_pada(line[i:j])
+            if (j - i >= 2 and self.freq.form_count(pada) >= CHUNK_WORD_MIN
+                    and self._is_pada(pada)):
+                out[j] = i
+            i = j
+        return out
+
     def _edges(self, pos: int, pre: str, ctx, derive_ranges) -> list[_Edge]:
         """Word and member edges from position ``pos`` with ``pre`` fixed by the last rule."""
-        line, space, chunk_end, spaced, _ = ctx
+        line, space, chunk_end, spaced, _, word_chunks = ctx
         n = len(line)
         edges: dict[tuple, _Edge] = {}
         cend = chunk_end[pos] if pos < n else n
@@ -827,6 +995,10 @@ class Segmenter:
                             continue
                         new_s, new_pre, next_start = end, r.second, m
                         boundary_space = False
+                        if word_chunks and word_chunks.get(cend, n) <= pos:
+                            # a printed chunk that is one common word (oM) is not two
+                            # words fused (A + Um)
+                            r = r._replace(penalty=r.penalty + CHUNK_FUSION_PENALTY)
                     else:
                         lend = m + len(r.left)
                         if lend > cend:
@@ -880,7 +1052,15 @@ class Segmenter:
         tight_vowel = (not r.fused and not boundary_space and r.second != ""
                        and (not r.left or r.left[-1] in "aAiIuUfFxXeEoOMH" or r.first == "m"))
         base_pen = r.penalty
+        if r.first == "m" and boundary_space and r.left in _CLASS_NASALS:
+            # before a space a final m is printed as anusvara; a printed class nasal is
+            # that nasal (tAn niboDa: tAn, not tAm), or a stop nasalised (tan na: tat)
+            base_pen += P_M_NASAL_SPACE
         word_pen = base_pen + (TIGHT_PENALTY if tight_vowel and spaced else 0.0)
+        if word in _UPASARGAS and word != "api" and not boundary_space and r.second:
+            # a preverb printed solid with what follows is part of that word (upagacCan,
+            # saYjanayan), not a word of its own (karmapravacanIya)
+            word_pen += PREVERB_SOLID_PENALTY
         may_derive = (boundary_space or (DERIVE_AT_VOWEL and r.second in _VOWEL_SET)
                       or bool(derive_ranges and any(a <= pos and end <= b
                                                     for a, b in derive_ranges)))
@@ -888,9 +1068,12 @@ class Segmenter:
         sas = (r.first == "a" and r.second and r.second in _CONS_SET and word in ("sa", "eza")
                and self._is_pada(word + "s"))
         # full words; the kosha's other spelling only when the printed one is not a word
+        derived = False
         for form, extra in self._spellings(forms):
             if sas and form == word:
                 continue
+            if derived and not extra:
+                continue            # the derivation reads the pausa variants of the word alike
             status, cheap = self._word_cheap(form, may_derive)
             if status is None:
                 continue
@@ -902,6 +1085,7 @@ class Segmenter:
                                    cheap, status == "derive")
             if status == "known":
                 break
+            derived = derived or status == "derive"
         if sas:
             form = word + "s"
             # the corpus spells the pronoun either way; score it by the better spelling
@@ -964,10 +1148,12 @@ class Segmenter:
             readings = self.morph.stem_analyses(form)
             if readings and all(a.lemma in _PRONOUN_LEMMAS for a in readings):
                 v = False
-            elif (rare and readings and _gati(form) not in GATI_WORDS
+            elif (self.freq.stem_count(form) < RARE_VERBAL_MEMBER and readings
+                  and _gati(form) not in GATI_WORDS
                   and all(a.stem is None and a.score < -1.0 for a in readings)):
                 v = False           # only an indeclinable the kosha lists as a stem (syAt, nAsti)
-        if (v and rare and self._is_pada(form) and _gati(form) not in GATI_WORDS
+        if (v and self.freq.stem_count(form) < RARE_VERBAL_MEMBER and self._is_pada(form)
+                and _gati(form) not in GATI_WORDS
                 and form not in _UPASARGAS):
             readings = self.morph.analyze(form)
             if readings and readings[0].pos in ("verb", "indeclinable"):
@@ -983,15 +1169,38 @@ class Segmenter:
         Depends on ``form`` alone, never on what earlier lines left in the
         caches, so that the same text is always read the same way.
         """
+        key = (form, may_derive)
+        found = self._cheap.get(key)
+        if found is None:
+            found = self._cheap[key] = self._word_cheap_uncached(form, may_derive)
+        return found
+
+    def _word_cheap_uncached(self, form: str, may_derive: bool):
         if self._is_pada(form):
             return "known", self._form_cheap(form)
         if pada_may_be_indefinite(form):
             return "maybe", self._form_cheap(form)
-        if len(form) >= 5 and form[:2] in _PREFIX_STARTS:
+        prefixed = len(form) >= 5 and form[:2] in _PREFIX_STARTS
+        if (len(form) >= DERIVE_MIN and (may_derive or self._derivative_tail(form))
+                and "H" not in form and not form.startswith(_API)):
+            # the derivation is tried wherever the word may end in a secondary suffix
+            # (anityatvAt, SUnyatAyAm), else only before a space or a vowel
+            pen = PREFIX_DERIVE_PENALTY if prefixed else DERIVE_PENALTY
+            return "derive", self._form_cheap(form) + pen
+        if prefixed:
+            if PREFIX_DERIVE_ANYWHERE and "H" not in form and not form.startswith(_API):
+                return "derive", self._form_cheap(form) + PREFIX_DERIVE_PENALTY
             return "maybe", self._form_cheap(form) + PREFIX_DERIVE_PENALTY
-        if may_derive and len(form) >= DERIVE_MIN:
-            return "derive", self._form_cheap(form) + DERIVE_PENALTY
         return None, 0.0
+
+    def _derivative_tail(self, form: str) -> bool:
+        """True if ``form`` ends in a secondary suffix + ending (-tvAt, -tAyAm, -mayena ...)
+        after at least three letters of a base."""
+        tails = _derivative_tails(self.morph)
+        for i in range(max(3, len(form) - _MAX_TAIL), len(form) - 1):
+            if form[i:] in tails:
+                return True
+        return False
 
     def _form_cheap(self, form: str) -> float:
         est = W_FORM * self.freq.form_logp(form) + WORD_PENALTY + C_WORD
@@ -1037,7 +1246,7 @@ class Segmenter:
         return edge._replace(readings=info) if info is not None else None
 
     def _unknown_edges(self, pos: int, pre: str, ctx, orig_space) -> list[_Edge]:
-        line, space, chunk_end, _, _ = ctx
+        line, space, chunk_end, _, _, _ = ctx
         n = len(line)
         cend = chunk_end[pos] if pos < n else n
         if orig_space is not None:
@@ -1058,7 +1267,7 @@ class Segmenter:
                 orig_space=None) -> list[_Entry]:
         n = len(line)
         spaced = sum(1 for i in range(n) if space[i]) >= _PROSE_SPACING_MIN
-        ctx = (line, space, chunk_end, spaced, orig_space)
+        ctx = (line, space, chunk_end, spaced, orig_space, self._word_chunks(line, space))
         finals = self._viterbi(ctx, k, self._pruned_edges(ctx, derive_ranges, orig_space))
         if not finals:
             # a word on the estimated best path had no reading after all
@@ -1068,7 +1277,7 @@ class Segmenter:
 
     def _viterbi(self, ctx, k: int, edge_cache: dict) -> list[_Entry]:
         """k-best paths through the kept edges (tags of the last word in the state)."""
-        line, _, _, _, orig_space = ctx
+        line, _, _, _, orig_space, _ = ctx
         n = len(line)
         keep = k + STATE_K
         # states[pos][(pre, tag)] -> list of entries (best first), at most one per token path
@@ -1195,6 +1404,8 @@ class Segmenter:
         total = bwd.get((0, ""), 0.0)
         floor = total - PRUNE_MARGIN if n >= PRUNE_MIN_LEN else -1e18
         unk_floor = -1e18 if keep_unknown else total - UNK_MARGIN
+        derive_floor = total - DERIVE_MARGIN if not derive_ranges else -1e18
+        unseen_floor = total - UNSEEN_MARGIN if not derive_ranges else -1e18
         kept: dict[tuple, list[_Edge]] = {}
         for (pos, pre), edges in raw.items():
             f = fwd[pos][pre]
@@ -1206,6 +1417,11 @@ class Segmenter:
                 est = f + e.cheap + e.penalty + b
                 if est < (unk_floor if e.kind == "u" else floor):
                     continue
+                if e.derive and est < derive_floor:
+                    continue            # the slow derivation only near the best path
+                if (est < unseen_floor and e.kind == "w"
+                        and self.freq.form_count(e.pada) == 0):
+                    continue            # a word DCS never has, far from the best path
                 e = self._resolve(e)
                 if e is not None:
                     out.append(e)
@@ -1221,6 +1437,7 @@ class Segmenter:
         line, offs, space, chunk_end = self._prepare(text)
         if not line:
             return []
+        space, chunk_end = self._periphrastic(line, space, chunk_end)
         finals = self._search(line, space, chunk_end, k)
         unknown = _unknown_ranges(finals[0]) if finals else []
         if unknown:
@@ -1254,6 +1471,175 @@ class Segmenter:
             if len(results) >= k:
                 break
         return results
+
+    def split_compound(self, word: str, k: int = 1, *, strict: bool = True) -> list[list[Token]]:
+        """At most ``k`` divisions of one word into compound members, best first.
+
+        ``word`` is one un-sandhied pada (``rAjaputras``, ``mahArAjam``; a final
+        visarga may be written H) or a bare stem the dictionary lists whole
+        (``avalokiteSvara``, ``prajYApAramitA``). Each division is a list of two
+        or more Tokens, as `segment` makes them: the non-final members with
+        ``compound_with_next=True`` and the readings of `Morph.stem_analyses`,
+        the last member with its readings as a word (`Morph.analyze`), or, for
+        a bare stem, as a stem. Offsets are into ``word``.
+
+        The lattice of `segment` is used with compound-internal edges only.
+        A division is returned only if it is plausible: every member is a stem
+        the corpus has as a member at least SPLIT_MEMBER_MIN times (or as a
+        nominal lemma SPLIT_LEMMA_MIN times), has three letters or more unless
+        it is a-, an-, sa-, su-, dus-, nis- (or their sandhi forms), is not a
+        preverb other than those, and the last member is no pronoun, particle
+        or secondary suffix (-tva, -tA ...). [] when no division passes: a
+        simple word or a derivative (rAmasya, gacCati, kartavya) has none.
+
+        With ``strict=False`` the corpus counts and SPLIT_MIN_SCORE are not
+        asked for (the shape tests stay): for a word no dictionary explains,
+        whose members are better than nothing (pracCanna-gupta).
+        """
+        if not word or k <= 0:
+            return []
+        word = word.strip()
+        if not word or any(ch not in LETTERS for ch in word) or "'" in word:
+            return []
+        pada_mode = self._is_pada(word) or bool(self.morph.analyze(word))
+        line = word
+        if pada_mode and word[-1] in "sr" and len(word) > 2:
+            line = word[:-1] + "H"          # the print of the pada in pausa
+        elif pada_mode and word[-1] == "H":
+            word = word[:-1] + "s"
+        n = len(line)
+        if n < 4:
+            return []
+        space = [True] + [False] * (n - 1) + [True]
+        chunk_end = [n] * (n + 1)
+        ctx = (line, space, chunk_end, False, None, {})
+        stem_mode = not pada_mode or self.morph.is_stem(line)
+        memo: dict = {}
+        keep = k + STATE_K
+
+        def finals(pos: int, pre: str):
+            """(score, [(kind, pada, start, end, readings)]) of a last member from here."""
+            out = []
+            if pada_mode:
+                for e in self._edges(pos, pre, ctx, ()):
+                    if e.kind != "w" or e.new_s < n or e.new_pre:
+                        continue
+                    e = self._resolve(e)
+                    if e is None:
+                        continue
+                    best = None
+                    for tag, emit, final, _ in e.readings:
+                        if final is None:
+                            continue
+                        sc = (emit + e.penalty + final + W_TAG * self._tag(tag, "CPD")
+                              + W_TAG * self._tag(EOS, tag))
+                        best = sc if best is None else max(best, sc)
+                    if best is not None:
+                        out.append((best, [("w", e.pada, pos, n)]))
+            if stem_mode:
+                piece = pre + line[pos:]
+                info = self._stem_info(piece) if len(piece) >= 2 else None
+                if info is not None:
+                    out.append((info[0][1] + W_TAG * self._tag("CPD", "CPD"),
+                                [("s", piece, pos, n)]))
+            return out
+
+        def best_from(pos: int, pre: str, depth: int):
+            key = (pos, pre)
+            if key in memo:
+                return memo[key]
+            memo[key] = []                  # no cycles: every edge moves on
+            out = []
+            if depth > 0:
+                out.extend(finals(pos, pre))
+            for e in self._edges(pos, pre, ctx, ()):
+                if e.kind != "s" or e.new_s >= n:
+                    continue
+                e = self._resolve(e)
+                if e is None:
+                    continue
+                prev = "CPD" if depth else BOS
+                head = e.readings[0][1] + e.penalty + W_TAG * self._tag("CPD", prev)
+                for sc, rest in best_from(e.new_s, e.new_pre, depth + 1):
+                    # the next member's print starts where the rule says (a fused vowel
+                    # belongs to both members, as in `segment`)
+                    nxt = (rest[0][0], rest[0][1], e.next_start, rest[0][3])
+                    out.append((head + sc, [("s", e.pada, pos, e.end), nxt] + rest[1:]))
+            out.sort(key=lambda x: -x[0])
+            memo[key] = out[:keep * 4]
+            return memo[key]
+
+        results: list[list[Token]] = []
+        seen = set()
+        for score, path in best_from(0, "", 0):
+            if len(path) < 2:
+                continue
+            if not self._plausible(path, score, strict):
+                if not results:
+                    return []           # the best division is junk: no division at all
+                continue
+            sig = tuple(p[1] for p in path)
+            if sig in seen:
+                continue
+            seen.add(sig)
+            toks = []
+            for i, (kind, pada, a, b) in enumerate(path):
+                last = i == len(path) - 1
+                if kind == "s":
+                    analyses = list(self.morph.stem_analyses(pada))
+                else:
+                    analyses = list(self.morph.analyze(pada))
+                    tags = [coarse_tag(x.pos, x.case, x.number) for x in analyses]
+                    ok = [x for x, t in zip(analyses, tags) if _final_cost(x) is not None]
+                    analyses = ok or analyses
+                toks.append(Token(surface=word[a:max(b, a + 1)], pada=pada, start=a,
+                                  end=max(b, a + 1), analyses=analyses,
+                                  compound_with_next=not last))
+            results.append(toks)
+            if len(results) >= k:
+                break
+        return results
+
+    def _plausible(self, path, score: float, strict: bool = True) -> bool:
+        """A division is plausible (see split_compound)."""
+        if strict and score < SPLIT_MIN_SCORE:
+            return False
+        for i, (kind, pada, _, _) in enumerate(path):
+            last = i == len(path) - 1
+            if not last:
+                nxt = path[i + 1][1]
+                if pada in _NEGATION:
+                    # the negation is a- before a consonant, an- before a vowel (A. 6.3.73-74)
+                    if (pada == "a") != (nxt[:1] not in _VOWEL_SET):
+                        return False
+                    continue
+                if pada in _SPLIT_SHORT_OK:
+                    continue
+                if len(pada) < 3 or pada in _UPASARGAS:
+                    return False
+                readings = self.morph.stem_analyses(pada)
+                if not readings or (pada not in _PRONOUN_MEMBER_FORMS
+                                    and all(a.lemma in _PRONOUN_LEMMAS for a in readings)):
+                    return False
+                if strict and self.freq.stem_count(pada) < SPLIT_MEMBER_MIN:
+                    return False
+                continue
+            if len(pada) < 3:
+                return False
+            if kind == "s":
+                # a bare stem ends in a stem as the dictionary cites it (not Sva of Svan)
+                readings = [a for a in self.morph.stem_analyses(pada)
+                            if pada in (a.lemma, a.stem)]
+            else:
+                readings = [a for a in self.morph.analyze(pada) if _final_cost(a) is not None]
+            if not readings:
+                return False
+            lemmas = {a.lemma for a in readings} | {a.stem for a in readings if a.stem}
+            if lemmas & _DERIVATIVE_LEMMAS:
+                return False
+            if strict and max(self.freq.lemma_count(x, "nominal") for x in lemmas) < SPLIT_LEMMA_MIN:
+                return False
+        return True
 
     def _join_retry(self, line, space, ranges, k) -> list[_Entry]:
         """Search again with the spaces around unreadable chunks removed."""
@@ -1309,6 +1695,9 @@ class Segmenter:
     def _rank_readings(self, toks: list[Token], tags: list[str]) -> None:
         """Order each token's readings by prior, lemma frequency and fit with its neighbours.
 
+        Where the corpus reading table has the form, log P(reading | form,
+        neighbouring tags) from `Freq.analysis_logp` leads (RANK_READING).
+
         Three rules of syntax are added: mA before an imperative, an
         augmentless aorist, an optative or sma is the prohibitive particle,
         and that verb form is read as such (mA kuru, mA gamaH); a word after a
@@ -1336,8 +1725,15 @@ class Segmenter:
             scored = []
             for j, a in enumerate(tok.analyses):
                 tag = coarse_tag(a.pos, a.case, a.number)
-                s = (RANK_LEMMA * self.freq.lemma_logp(a.lemma, a.pos) + RANK_PRIOR * a.score
-                     + RANK_TAG * (self._tag(tag, prev) + self._tag(nxt, tag)))
+                lemma = RANK_LEMMA * self.freq.lemma_logp(a.lemma, a.pos)
+                ctx = RANK_TAG * (self._tag(tag, prev) + self._tag(nxt, tag))
+                rp = (self.freq.analysis_logp(tok.pada, a, prev, nxt)
+                      if RANK_READING and not tok.compound_with_next else None)
+                if rp is not None:
+                    s = (RANK_READING * rp + RANK_READING_KEEP * (lemma + ctx)
+                         + RANK_READING_PRIOR * a.score)
+                else:
+                    s = lemma + RANK_PRIOR * a.score + ctx
                 if i in prohibit and (a.pos == "indeclinable" if tok.pada == "mA" else
                                       a.pos == "verb" and a.tense in _PROHIBITIVE_TENSES):
                     s += RANK_SYNTAX
@@ -1387,6 +1783,38 @@ _NASAL_STOP = re.compile(r"N(?=[kKgG])|Y(?=[cCjJ])|R(?=[wWqQ])")
 _TT = re.compile(r"(?<=[aAiIuUfFeEoO])t(?=[rv])")
 
 
+_DERIVATIVE_SUFFIXES = ("tva", "tA", "maya", "tama", "tara", "vat", "mat")
+_MAX_TAIL = 9
+# split_compound: short members that are real (negation, sa-, su-, dus-, nis-), and the
+# secondary suffixes that make a derivative, not a compound, when they end the word
+_SPLIT_SHORT_OK = frozenset(("a", "an", "sa", "su", "dus", "dur", "duz", "nis", "nir", "niz",
+                             "mahA"))
+_DERIVATIVE_LEMMAS = frozenset(("tva", "tA", "maya", "vat", "mat", "tara", "tama", "in", "ka",
+                                "ika", "tas", "Sas", "vant", "mant"))
+# api is a preverb of a few roots only (api-DA, api-nah); a word the kosha lacks that
+# begins with it is the particle and a word, not derived (apy avapAtayadBis)
+_API = ("api", "apy", "apI")
+_CUT_SUFFIXES = frozenset(("tva", "tA", "maya", "vati"))
+_DERIVATIVE_TAILS: frozenset | None = None
+
+
+def _derivative_tails(morph) -> frozenset:
+    """Every suffix + ending of the secondary derivatives in `_DERIVATIVE_SUFFIXES`
+    (tvAt, tAyAm, mayena, vantam ...), from Morph's declension of model words."""
+    global _DERIVATIVE_TAILS
+    if _DERIVATIVE_TAILS is None:
+        found: set = set()
+        try:
+            from .morph import _taddhita_tails
+            table = _taddhita_tails(morph._fast)
+            for key in _DERIVATIVE_SUFFIXES:
+                found |= {t for t in table.get(key, ()) if len(t) <= _MAX_TAIL}
+        except Exception:           # an older Morph: no derivation inside a chunk
+            pass
+        _DERIVATIVE_TAILS = frozenset(found)
+    return _DERIVATIVE_TAILS
+
+
 def _gati(form: str) -> str:
     """``form`` with a final r read as s (prAdur- = prAdus), to look up gati words."""
     return form[:-1] + "s" if form.endswith("r") else form
@@ -1419,6 +1847,10 @@ def _final_cost(a: Analysis) -> float | None:
         return None
     if a.pos == "indeclinable" and (a.lemma in _PARTICLES or a.pada in _PARTICLES):
         return None
+    if a.pos == "indeclinable" and getattr(a.raw, "kind", None) == "taddhita":
+        # an adverb made from the compound as a whole (paNgvanDa-vat, "like the lame and
+        # the blind"): the compound's last word is the derivative
+        return 0.0
     return BAD_FINAL_PENALTY
 
 

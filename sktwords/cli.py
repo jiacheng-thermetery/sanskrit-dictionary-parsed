@@ -38,7 +38,8 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("-k", type=int, default=3, metavar="N",
                    help="number of sandhi divisions to consider (default 3)")
     p.add_argument("--brief", action="store_true", help="one line per word")
-    p.add_argument("--all", action="store_true", help="show all readings of every word")
+    p.add_argument("--all", action="store_true",
+                   help="show every reading of every word, also the unlikely ones")
     p.add_argument("--sanskrit-labels", action="store_true",
                    help="name the grammatical forms in Sanskrit terms (laṭ prathama-puruṣa ...)")
     p.add_argument("--json", action="store_true", help="print the analysis as JSON")
@@ -57,6 +58,16 @@ def _err(msg: str) -> None:
     sys.stderr.write(f"skt: {msg}\n")
 
 
+def _broken_pipe() -> int:
+    """The reader of our output went away (``skt ... | head``): stop quietly."""
+    try:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+    except OSError:
+        pass
+    return 0
+
+
 def _make_engine(data_dir):
     from .engine import Engine
     return Engine(data_dir)
@@ -66,14 +77,19 @@ def _lines_from_stdin() -> list[str]:
     return [ln.strip() for ln in sys.stdin.read().splitlines() if ln.strip()]
 
 
+QUIT_WORDS = ("exit", "quit", ":q", "q")
+
+
 def _interactive():
-    """Yield lines typed at the prompt until end of input."""
-    sys.stderr.write("skt: type Sanskrit, one line at a time (Ctrl-D to quit)\n")
+    """Yield lines typed at the prompt until end of input or a quit word."""
+    sys.stderr.write("skt: type Sanskrit, one line at a time (Ctrl-D, exit or quit to quit)\n")
     while True:
         try:
             line = input("skt> ")
         except (EOFError, KeyboardInterrupt):
             sys.stderr.write("\n")
+            return
+        if line.strip().lower() in QUIT_WORDS:
             return
         if line.strip():
             yield line.strip()
@@ -137,6 +153,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         for line in inputs:
             results = engine.analyze(line, scheme=scheme, k=args.k)
+            for w in getattr(engine, "warnings", ()):
+                _err("warning: " + w)
             if not warned and results and engine.segmenter_name == "SimpleSegmenter":
                 _err("warning: the sandhi splitter is not available; words are not split "
                      "inside a printed chunk.")
@@ -148,7 +166,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     if printed:
                         print()
                     print(render_text(res, script=args.script, brief=args.brief,
-                                      max_readings=max_readings, color=color,
+                                      max_readings=max_readings, show_all=args.all, color=color,
                                       width=args.width, sanskrit_labels=args.sanskrit_labels),
                           end="")
                 printed += 1
@@ -157,14 +175,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except ValueError as exc:
         _err(str(exc))
         return 2
+    except BrokenPipeError:
+        return _broken_pipe()
     except Exception as exc:
         if os.environ.get("SKT_DEBUG"):
             raise
         _err(f"error: {type(exc).__name__}: {exc}")
         return 1
     if args.json:
-        json.dump(payload, sys.stdout, ensure_ascii=False, indent=2)
-        print()
+        try:
+            json.dump(payload, sys.stdout, ensure_ascii=False, indent=2)
+            print()
+        except BrokenPipeError:
+            return _broken_pipe()
     if not printed:
         _err("no Sanskrit text to analyse")
         return 1

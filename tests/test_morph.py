@@ -847,3 +847,180 @@ def test_peel_gati_and_cvi():
     assert ("Avis", "Bavati") in peel_gati("AvirBavati")
     assert peel_gati("gacCati") == []
     assert ("svI", "karoti") in peel_cvi("svIkaroti")
+
+
+# --------------------------------------------------------------------------- #
+# Gaps found by the splitter and the acceptance run
+# --------------------------------------------------------------------------- #
+
+@needs_data
+@pytest.mark.parametrize("pada", ["om", "oM", "AUM"])
+def test_om_is_an_indeclinable(morph, pada):
+    assert morph.is_pada(pada)
+    assert (morph.analyze(pada)[0].pos, morph.analyze(pada)[0].lemma) == ("indeclinable", "om")
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma", [
+    ("nijam", "nija"),          # "own": the kosha has only a vocative of nij
+    ("vipras", "vipra"),        # the kosha has viprA only
+    ("krimis", "krimi"),
+    ("kvApi", "kvApi"),         # an indeclinable the corpus uses as one word
+])
+def test_corpus_stems_the_kosha_lacks(morph, pada, lemma):
+    assert _first(morph, pada, lemma=lemma)
+
+
+@needs_data
+@pytest.mark.parametrize("stem, lemma", [
+    ("nija", "nija"), ("vipra", "vipra"), ("paYca", "paYcan"), ("sapta", "saptan"),
+])
+def test_corpus_stems_are_compound_members(morph, stem, lemma):
+    assert morph.is_stem(stem)
+    assert any(a.lemma == lemma for a in morph.stem_analyses(stem))
+
+
+@needs_data
+@pytest.mark.parametrize("typed, kosha", [
+    ("saNgrAma", "saMgrAma"),   # class nasal for the kosha's anusvara
+    ("sanniBa", "saMniBa"),
+    ("oNkAra", "oMkAra"),
+    ("patra", "pattra"),        # single t for the kosha's tt
+])
+def test_spelling_variants_of_stems(morph, typed, kosha):
+    # is_stem takes the kosha's spelling only; the splitter tries the variants itself
+    assert morph.is_stem(kosha)
+    assert any(a.lemma == kosha for a in morph.stem_analyses(typed))
+
+
+@needs_data
+def test_spelling_variants_of_words(morph):
+    assert any(a.lemma == "pattra" for a in morph.analyze("patram"))
+    assert any(a.lemma == "sattva" for a in morph.analyze("satvAs"))
+
+
+def test_spelling_variants():
+    from sktwords.morph import spelling_variants
+    assert "saMgrAma" in spelling_variants("saNgrAma")
+    assert "saNgrAma" in spelling_variants("saMgrAma")
+    assert "pattra" in spelling_variants("patra")
+    assert "satva" in spelling_variants("sattva")
+    assert spelling_variants("deva") == ()
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, prefixes", [
+    ("samparivArya", "saMparivf", ("sam", "pari")),     # two preverbs, causative
+    ("samAtizWet", "samAsTA", ("sam", "A")),
+    ("sampfcCeTAs", "saMpracC", ("sam",)),              # middle after sam (A. 1.3.29)
+    ("prAdurAsIt", "prAduras", ("prAdus",)),            # gati before the augment
+])
+def test_prefixed_verbs_the_kosha_lacks(morph, pada, lemma, prefixes):
+    assert morph.is_pada(pada, derive=True)
+    a = _first(morph, pada, lemma=lemma)
+    assert a.prefixes == prefixes
+
+
+@needs_data
+@pytest.mark.parametrize("pada, root, pada_type", [
+    ("yuDyet", "yuD", "P"),          # yudh is ātmanepada
+    ("paSyasva", "dfS", "A"),        # dṛś is parasmaipada
+    ("akampat", "kamp", "P"),
+])
+def test_epic_voice(morph, pada, root, pada_type):
+    from sktwords.morph import EPIC_VOICE
+    assert morph.is_pada(pada, derive=True)
+    a = _first(morph, pada, root=root)
+    assert a.pada_type == pada_type and a.label_en.endswith(EPIC_VOICE)
+    regular = morph.analyze("yuDyeta")[0]
+    assert a.score < regular.score and EPIC_VOICE not in regular.label_en
+
+
+@needs_data
+def test_epic_voice_is_not_offered_beside_another_reading(morph):
+    from sktwords.morph import EPIC_VOICE
+    for pada in ("vane", "devas", "gacCati"):
+        assert not any(EPIC_VOICE in a.label_en for a in morph.analyze(pada)), pada
+
+
+@needs_data
+@pytest.mark.parametrize("pada", ["dadAti", "asti", "iti", "eva"])
+def test_no_noun_readings_for_verbs_and_particles(morph, pada):
+    assert not any(a.pos == "nominal" for a in morph.analyze(pada))
+    assert any(a.pos == "nominal" for a in morph.analyze(pada, full=True)) or pada == "asti"
+
+
+@needs_data
+def test_pronoun_form_is_not_a_noun(morph):
+    assert [a.lemma for a in morph.analyze("aham")] == ["asmad"]
+    assert not morph.is_stem("dadAti")
+    assert not any(a.stem for a in morph.stem_analyses("iti"))
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma", [("kara", "kara"), ("Bava", "Bava"), ("jaya", "jaya"),
+                                         ("agre", "agra")])
+def test_real_homographs_stay(morph, pada, lemma):
+    assert any(a.pos == "nominal" and a.lemma == lemma for a in morph.analyze(pada))
+
+
+@needs_data
+@pytest.mark.parametrize("pada, lemma, case, number", [
+    ("aprAptitvAt", "aprAptitva", "abl", "sg"),      # a- + noun + tva
+    ("aSaktitvena", "aSaktitva", "ins", "sg"),
+    ("nityatvAni", "nityatva", "nom", "pl"),
+    ("devaputratvAt", "devaputratva", "abl", "sg"),  # a compound of two stems + tva
+    ("avivekitayA", "avivekitA", "ins", "sg"),
+    ("anityatAyAm", "anityatA", "loc", "sg"),
+    ("guhyatamezu", "guhyatama", "loc", "pl"),
+    ("budDimatAm", "budDimat", "gen", "pl"),
+])
+def test_secondary_derivatives_in_every_case(morph, pada, lemma, case, number):
+    assert morph.is_pada(pada, derive=True)
+    assert _first(morph, pada, lemma=lemma, case=case, number=number)
+
+
+@needs_data
+def test_secondary_derivative_of_an_indeclinable(morph):
+    from sktwords.morph import Derived
+    a = _first(morph, "muDAtvAt", lemma="muDAtva", case="abl")    # the final -A stays
+    assert isinstance(a.raw, Derived) and a.raw.base == "muDA"
+
+
+@needs_data
+def test_failed_fallbacks_are_cheap(morph):
+    import time
+    junk = ["qzqzqtvAt", "kKgGtayA", "zzzzvatA", "xyzwtamena", "aqqqqtvam"]
+    for w in junk:
+        assert morph.analyze(w) == []
+    fresh = Morph()
+    fresh.analyze("devas")
+    start = time.perf_counter()
+    for w in junk * 20:
+        fresh._taddhita(w)
+    assert (time.perf_counter() - start) / 100 < 0.005
+
+
+@needs_data
+@pytest.mark.parametrize("pada, noun, root", [
+    ("yudDam", "yudDa", "yuD"), ("hitam", "hita", "DA"), ("jIvitam", "jIvita", "jIv"),
+    ("BUtAni", "BUta", "BU"), ("vfttam", "vftta", "vft"),
+])
+def test_lexicalised_participles(morph, pada, noun, root):
+    found = morph.analyze(pada)
+    assert (found[0].pos, found[0].lemma) == ("nominal", noun)
+    assert any(a.pos == "participle" and a.root == root for a in found)
+
+
+@needs_data
+def test_the_commoner_use_of_a_participle_comes_first(morph):
+    found = morph.analyze("matam", full=True)
+    assert found[0].pos == "participle" and found[0].root == "man"
+    assert any(a.pos == "nominal" and a.lemma == "mata" for a in found)
+    assert morph.analyze("gatam")[0].root == "gam"
+
+
+@needs_data
+def test_lexicalised_stems_are_members(morph):
+    assert morph.stem_analyses("yudDa")[0].lemma == "yudDa"
+    assert any(a.root == "yuD" for a in morph.stem_analyses("yudDa"))

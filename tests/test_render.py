@@ -233,6 +233,10 @@ def test_wrapping_with_hanging_indent():
     res = Result("x", "x", [Segmentation([tok("x", "x", 0, [a])], 0)])
     lines = render_text(res, width=60).splitlines()
     assert all(display_width(ln) <= 60 for ln in lines)
+    # the gloss column would be too narrow: the meaning hangs under the form
+    assert any(ln.strip().startswith("sense number 0") for ln in lines)
+    lines = render_text(res, width=70).splitlines()
+    assert all(display_width(ln) <= 70 for ln in lines)
     stem = next(i for i, ln in enumerate(lines) if "stem" in ln and "sense number 0" in ln)
     col = lines[stem].index("sense number 0")
     assert lines[stem + 1].startswith(" " * col) and lines[stem + 1].strip() != ""
@@ -291,3 +295,155 @@ def test_json_compound_words_and_script():
     assert seg["tokens"][2]["analyses"] == []
     assert seg["padaccheda"]["slp1"] == "rAja-putras | kkk"
     assert render_json(compound_result())["script"] == "iast"
+
+
+# --------------------------------------------------------------------------- #
+# round two: hidden readings, capped glosses, members, compact indeclinables
+# --------------------------------------------------------------------------- #
+
+from sktwords.render import GLOSS_MAX, HIDE_MARGIN, cap_gloss  # noqa: E402
+
+
+def _tat_readings():
+    return [nominal("tat", "tad", "n", "nom", "sg", "that", score=-1.0),
+            nominal("tat", "kim", "n", "nom", "sg", "what", score=-1.0 - HIDE_MARGIN + 1),
+            nominal("tat", "idam", "n", "nom", "sg", "this", score=-1.0 - HIDE_MARGIN - 1)]
+
+
+def test_far_below_best_readings_are_hidden_unless_all():
+    res = Result("tat", "tat", [Segmentation([tok("tat", "tat", 0, _tat_readings())], -1.0)])
+    text = render_text(res, max_readings=9)
+    ors = [ln for ln in text.splitlines() if ln.startswith("or")]
+    assert len(ors) == 1 and "kim" in ors[0]
+    assert "1 less likely reading not shown (--all shows them)" in text
+    full = render_text(res, max_readings=9, show_all=True)
+    assert len([ln for ln in full.splitlines() if ln.startswith("or")]) == 2
+    assert "less likely" not in full
+
+
+def test_hidden_count_includes_readings_cut_by_max_readings():
+    res = Result("tat", "tat", [Segmentation([tok("tat", "tat", 0, _tat_readings())], -1.0)])
+    assert "2 less likely readings not shown" in render_text(res, max_readings=1)
+
+
+def test_derivation_alternative_of_the_same_noun_is_hidden():
+    best = nominal("bhUtis", "bhUti", "f", "nom", "sg", "well-being", score=-1.0)
+    alt = Analysis(pada="bhUtis", pos="nominal", lemma="bhU", stem="bhUti", krt="ktin",
+                   root="bhU", gana=1, gender="f", case="nom", number="sg", score=-2.0,
+                   label_en="nom. sg. f.")
+    res = Result("x", "x", [Segmentation([tok("bhUtiH", "bhUtis", 0, [best, alt])], -1.0)])
+    assert "\nor" not in render_text(res, max_readings=9)
+    assert "\nor" in render_text(res, max_readings=9, show_all=True)
+
+
+def test_cap_gloss():
+    short = "law, duty, right conduct"
+    assert cap_gloss(short) == short
+    senses = "; ".join(f"sense {i} of the word" for i in range(12))
+    out = cap_gloss(senses)
+    assert display_width(out) <= GLOSS_MAX and out.endswith("\u2026")
+    assert out.rstrip("\u2026").split("; ")[-1].startswith("sense")     # cut at a sense boundary
+    one = "word " * 40
+    out = cap_gloss(one)
+    assert display_width(out) <= GLOSS_MAX and out.endswith("\u2026") and "  " not in out
+    assert display_width(cap_gloss("क्ष " * 60)) <= GLOSS_MAX            # display columns, not characters
+
+
+def test_long_gloss_is_capped_in_the_table_and_complete_on_the_means_line():
+    long = "; ".join(f"meaning number {i} of a long entry" for i in range(10))
+    a = nominal("x", "x", "m", "nom", "sg", long)
+    res = Result("x", "x", [Segmentation([tok("x", "x", 0, [a])], 0)])
+    lines = render_text(res).splitlines()
+    stem = next(ln for ln in lines if " stem " in ln)
+    assert stem.endswith("\u2026") and long not in stem
+    means = next(ln for ln in lines if ln.strip().startswith("means"))
+    assert long in means and means.endswith("[dcs]")
+
+
+def test_short_gloss_has_no_means_line():
+    a = nominal("x", "x", "m", "nom", "sg", "king")
+    res = Result("x", "x", [Segmentation([tok("x", "x", 0, [a])], 0)])
+    assert "means" not in render_text(res)
+
+
+def _compound_word():
+    a = nominal("avalokiteSvaras", "avalokiteSvara", "m", "nom", "sg", "name of a Bodhisattva")
+    a.morphemes = [
+        Morpheme("avalokita", "member", "avalokita", "look at"),
+        Morpheme("avalokita", "derivation",
+                 '<- ava-√lok "look at" + -ita (past passive participle)', ""),
+        Morpheme("ISvara", "member", "īśvara", "lord, master"),
+        Morpheme("mahA", "member", "mahat", "great"),
+        Morpheme("s", "ending", "su (nom. sg.)", "(subject)")]
+    return Result("x", "x", [Segmentation([tok("avalokiteSvaraH", "avalokiteSvaras", 0, [a])], 0)])
+
+
+def test_members_and_derivation_line():
+    lines = render_text(_compound_word()).splitlines()
+    i = next(n for n, ln in enumerate(lines) if ln.strip().startswith("avalokita  member"))
+    # the label equals the form: not repeated; the derivation hangs under its member
+    assert re.match(r"\s+avalokita\s+member\s+look at$", lines[i])
+    assert lines[i + 1].strip() == '<- ava-√lok "look at" + -ita (past passive participle)'
+    assert len(lines[i + 1]) - len(lines[i + 1].lstrip()) > len(lines[i]) - len(lines[i].lstrip())
+    assert re.match(r"\s+īśvara\s+member\s+lord, master$", lines[i + 2])      # form ISvara -> īśvara
+    assert re.search(r"mahā\s+member\s+mahat\s+great$", lines[i + 3])          # label differs: shown
+    assert "means  name of a Bodhisattva [dcs]" in render_text(_compound_word())
+
+
+def test_member_label_in_devanagari():
+    text = render_text(_compound_word(), script="deva")
+    assert "महत्" in text and "mahat" not in text
+
+
+def test_derivation_line_in_compound_member_block():
+    mem = Analysis(pada="avalokita", pos="stem", lemma="avalok", stem="avalokita", krt="kta",
+                   root="lok", lexical=True, label_en="compound member",
+                   glosses=[Gloss("avalok", "v", "to look at", "dcs")],
+                   morphemes=[Morpheme("lok", "root", "√lok (class 1)", "to look at"),
+                              Morpheme("avalokita", "derivation",
+                                       '<- ava-√lok "look at" + -ita (past passive participle)',
+                                       "")])
+    putra = nominal("putras", "putra", "m", "nom", "sg", "son")
+    res = Result("x", "x", [Segmentation([tok("avalokita", "avalokita", 0, [mem], True),
+                                           tok("putraH", "putras", 9, [putra])], -1.0)])
+    lines = render_text(res).splitlines()
+    i = next(n for n, ln in enumerate(lines) if ln.strip().startswith("avalokita-  "))
+    assert lines[i].rstrip().endswith("to look at")
+    assert lines[i + 1].strip().startswith('<- ava-√lok "look at"')
+
+
+def test_derivation_is_in_json():
+    d = render_json(_compound_word())
+    kinds = [m["kind"] for m in d["segmentations"][0]["tokens"][0]["analyses"][0]["morphemes"]]
+    assert kinds == ["member", "derivation", "member", "member", "ending"]
+
+
+def test_indeclinable_is_one_line():
+    a = Analysis(pada="eva", pos="indeclinable", lemma="eva", stem="eva", lexical=True,
+                 label_en="indeclinable", glosses=[Gloss("eva", "ind", "only, just", "builtin")],
+                 morphemes=[Morpheme("eva", "stem", "avyaya (indeclinable)", "only, just")])
+    res = Result("eva", "eva", [Segmentation([tok("eva", "eva", 0, [a])], 0)])
+    lines = render_text(res).splitlines()
+    assert lines[3:] == ["eva  indeclinable  only, just"]
+    assert "means" not in "\n".join(lines) and not any(ln.startswith(" ") for ln in lines)
+    # the lemma is shown when it differs from the pada
+    a2 = Analysis(pada="kutas", pos="indeclinable", lemma="kuta", stem="kuta", lexical=True,
+                  label_en="indeclinable", morphemes=[Morpheme("kuta", "stem", "x", "whence?")])
+    res = Result("kutaH", "kutaH", [Segmentation([tok("kutaH", "kutas", 0, [a2])], 0)])
+    assert "kutaḥ  kuta  indeclinable  whence?" in render_text(res)
+
+
+def test_secondary_label_is_not_repeated():
+    a = verb("x", "lok", 1, "to see", label="3rd sg. present active, causative")
+    a.secondary = ("causative",)
+    res = Result("x", "x", [Segmentation([tok("x", "x", 0, [a])], 0)])
+    head = render_text(res).splitlines()[3]
+    assert head.count("causative") == 1
+
+
+def test_narrow_width_hangs_the_gloss_under_the_form():
+    a = verb("x", "lok", 1, "to see, look at, behold, observe")
+    res = Result("x", "x", [Segmentation([tok("x", "x", 0, [a])], 0)])
+    lines = render_text(res, width=50).splitlines()
+    assert all(display_width(ln) <= 50 for ln in lines)
+    assert any(ln.strip() == "to see, look at, behold, observe" for ln in lines)

@@ -2,8 +2,15 @@
 
 Three layers, best first:
 
-``builtin``  ``resources/builtin_glosses.tsv``: one hand-written line each for
-             particles, pronouns and the commonest words and roots.
+``builtin``  ``resources/builtin_glosses.tsv``: hand-written lines for
+             particles, pronouns and the 3500 or so commonest words and roots.
+             Columns: lemma, grammar, gloss. The grammar column is ``ind``,
+             ``pron``, ``num``, ``adj``, a gender (``m`` ``f`` ``n``, several
+             for a noun used in more than one: ``mn``) or ``cl.N[,N]`` for a
+             root; a word with distinct uses by gender or part of speech has
+             one line per use. A prefixed verb is filed under the prefixed
+             lemma (``pravac``), a prefixed class 10 verb under its stem in
+             -ay (``prakIrtay``). `Lexicon.genders` reads the gender there.
 ``dcs``      ``resources/dcs_dictionary.tsv.gz``: the dictionary of the Digital
              Corpus of Sanskrit (Oliver Hellwig, CC BY 4.0), about 180,000
              entries, built by ``tools/build_dcs_dictionary.py``.
@@ -31,7 +38,7 @@ from . import paths
 from .types import Gloss
 
 __all__ = ["Lexicon", "concise", "fold_key", "tag_pos", "tag_genders", "is_meta_sense",
-           "is_name_sense", "canonical_prefixes"]
+           "is_name_sense", "is_reference_sense", "canonical_prefixes"]
 
 DCS_FILE = "dcs_dictionary.tsv.gz"
 BUILTIN_FILE = "builtin_glosses.tsv"
@@ -130,8 +137,20 @@ _META = re.compile(
     r"|a kind of bīja$)"
 )
 _NAME = re.compile(r"^(?:name|title|N\.) of\b|^a proper name\b|^a short form of names\b")
+# The same with a field label in front ("[rel.] name of Viṣṇu").
+_NAME_ANY = re.compile(r"^(?:\[[^\]]*\]\s*)?(?:(?:name|title|N\.) of\b|a proper name\b)")
+# A sense that only sends the reader elsewhere (Monier-Williams: "See under vi-√ rañj.",
+# "id.", "&c.", "= asta-kṣitibhṛt, q.v.", "See s.v. p. 564.").
+_REFERENCE = re.compile(
+    r"^(?:&c\.?\s*)?(?:(?:see|cf\.|vide)\b.*|id\.?|&c\.?|=\s*[^;]*\bq\.\s?v\.?,?|"
+    r"(?:v\.l\.|w\.r\.)(?: for)?\b.*|q\.\s?v\.?)$", re.IGNORECASE)
 _LONG_PAREN = re.compile(r"\s*\([^()]{24,}\)")
 _SPACES = re.compile(r"\s{2,}")
+
+
+def is_reference_sense(sense: str) -> bool:
+    """True for a sense that is only a cross-reference ("See under vi-√ rañj.", "id.", "&c.")."""
+    return bool(_REFERENCE.match(sense.strip(" ,;")))
 
 
 def is_meta_sense(sense: str) -> bool:
@@ -208,9 +227,10 @@ def concise(text: str, max_senses: int = 4) -> str:
 
     Grammarians' remarks and senses written in German or French are dropped
     when real senses exist, long parenthetical remarks are removed, and of the
-    many "name of ..." senses only the first is kept. Latin plant and animal
-    names and senses of technical literatures (``[alchemy]``, ``(in astron.)``)
-    are moved behind the others.
+    many "name of ..." senses only the first is kept. Senses that only name
+    someone or something (``name of a village``, ``[rel.] name of Viṣṇu``) come
+    after the common senses, and Latin plant and animal names and senses of
+    technical literatures (``[alchemy]``, ``(in astron.)``) after those.
     """
     senses = split_senses(text)
     real = [s for s in senses if not is_meta_sense(s)]
@@ -222,10 +242,15 @@ def concise(text: str, max_senses: int = 4) -> str:
     general = [s for s in senses if not is_technical_sense(_LONG_PAREN.sub("", s).strip())]
     if general and len(general) < len(senses):
         senses = general + [s for s in senses if s not in general]
+    common = [s for s in senses if not _NAME_ANY.match(s)]
+    if common and len(common) < len(senses):
+        names = [s for s in senses if _NAME_ANY.match(s)]
+        tech = [s for s in common if s not in general]
+        senses = [s for s in common if s in general] + names + tech
     out: list[str] = []
     named = False
     for sense in senses:
-        if _NAME.match(sense):
+        if _NAME_ANY.match(sense):
             if named:
                 continue
             named = True
@@ -366,6 +391,22 @@ def _is_word(e: _Entry) -> bool:
 
 _VOICING = (("d", "t"), ("t", "d"))
 
+LEXICALISED_MIN = 10   # corpus uses of a participle's stem as a word of its own (see stem_gloss)
+
+
+def _content_words(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z]{4,}", text.lower())
+            if w not in _STOPWORDS and w not in _VAGUE}
+
+
+_VAGUE = frozenset("having something someone person thing very much also kind sort particular "
+                   "certain".split())
+
+
+def _same_word(a: str, b: str) -> bool:
+    """English words of one family (sleep / asleep / sleeping, burn / burnt)."""
+    return a[:5] == b[:5] or (len(a) >= 4 and a in b) or (len(b) >= 4 and b in a)
+
 
 class Lexicon:
     """Dictionary lookups. Nothing is read before the first query.
@@ -483,7 +524,9 @@ class Lexicon:
         rows = db.execute(
             "SELECT headword, gram, short, body FROM mw WHERE key = ? ORDER BY seq", (key,)
         ).fetchall()
-        return [_Entry(h, g, tag_pos(g), (), 0, "", f"{s}\x00{b}", "mw") for h, g, s, b in rows]
+        # entries that only refer elsewhere ("See under vi-√ rañj.", "id.") say nothing here
+        return [_Entry(h, g, tag_pos(g), (), 0, "", f"{s}\x00{b}", "mw") for h, g, s, b in rows
+                if not all(is_reference_sense(x) for x in split_senses(s or b) or [""])]
 
     def _candidates(self, lemma: str) -> Iterator[tuple[str, Optional[Callable[[_Entry], bool]]]]:
         """Keys to try for ``lemma``, most literal first, each with a test its entries must pass."""
@@ -552,8 +595,18 @@ class Lexicon:
         fitting = [e.count for e in entries
                    if e.pos == "nominal" and gender and gender in tag_genders(e.grammar)]
         best_fit = max(fitting, default=0)
+        # Only a name of this gender (Sakti m. "name of a sage") beside a meaning of another
+        # gender (Sakti f. "power"): the reading is an adjective compound's last member
+        # (pAdaponmUlanaSakti n. "having the power to uproot trees"), whose gender is its
+        # head's, and the meaning is what the reader wants.
+        named = lambda e: e.source != "builtin" and is_name_sense(e.text)  # noqa: E731
+        meant = [e for e in entries if e.pos == "nominal" and not e.weak and not named(e)]
+        any_gender = bool(gender) and bool(meant) and not any(
+            gender in tag_genders(e.grammar) for e in meant)
 
         def gender_rank(e: _Entry) -> int:
+            if any_gender and e.pos == "nominal":
+                return 1 if named(e) else 0
             if gender and e.pos == "nominal" and gender not in tag_genders(e.grammar):
                 if (gender in "mn" and tag_genders(e.grammar) & {"m", "n"}
                         and (e.source == "builtin" or e.count >= 3 * best_fit + 20)):
@@ -607,18 +660,53 @@ class Lexicon:
 
         When the lemma itself is not listed, a small set of regular variants is
         tried (see `_candidates`); `Gloss.headword` is the entry that matched.
+
+        A feminine in -A / -I (``gender`` "f") is the feminine of an adjective
+        (TAp, NIp: durlaBA of durlaBa, tanvI of tanu) as well as, often, a noun
+        of its own (durlaBA "Alhagi Maurorum"). The adjective's senses come
+        first unless the feminine has a line of the builtin glossary or the
+        corpus uses the noun at least a third as often as the adjective
+        (`_adjective_base`); the other kind follows.
         """
         if not lemma:
             return []
-        _, entries = self._find(lemma, meaningful=True)
-        out = [self._gloss(e, full) for e in self._narrow(entries, pos, gender, strict=not full)]
+        key, entries = self._find(lemma, meaningful=True)
+        ranked = self._narrow(entries, pos, gender, strict=not full)
+        if gender == "f" and pos in (None, "nominal") and key == fold_key(lemma):
+            ranked = self._adjective_base(key, ranked, full)
+        out = [self._gloss(e, full) for e in ranked]
         if full or not out:
             mw = self._narrow(self._find_mw(lemma), pos, gender, strict=not full)
             out.extend(self._gloss(e, full) for e in mw)
         return out
 
+    def _adjective_base(self, key: str, ranked: list[_Entry], full: bool) -> list[_Entry]:
+        """``ranked`` (entries of a feminine in -A / -I) with its adjective's entries added.
+
+        See `lookup`. The base is the stem without the feminine suffix: -A -> -a,
+        -I -> -a, -vI -> -u (tanvI, laGvI), and the stems of `_FEMININES`.
+        """
+        adj: list[_Entry] = []
+        for ending, base in _FEMININES + (("vI", "u"),):
+            if key.endswith(ending) and len(key) > len(ending) + 1:
+                adj = [e for e in self._entries(key[:-len(ending)] + base)
+                       if e.pos == "nominal" and not e.weak and e.grammar.startswith("adj")]
+                if adj:
+                    break
+        if not adj:
+            return ranked
+        adj = self._narrow(adj, "nominal", None, strict=not full)
+        if any(e.source == "builtin" for e in ranked):
+            return ranked + adj
+        noun = max((e.count for e in ranked), default=0)
+        used = float("inf") if any(e.source == "builtin" for e in adj) else max(
+            e.count for e in adj)
+        if used < 3 * noun:
+            return ranked + adj
+        return adj + ranked
+
     def stem_gloss(self, stem: str, pos: Optional[str] = "participle", gender: Optional[str] = None,
-                   full: bool = False) -> list[Gloss]:
+                   full: bool = False, hint: Optional[str] = None) -> list[Gloss]:
         """Definitions of a stem that is a word of its own, without mere names.
 
         For a participle whose stem is also a dictionary word (``gata`` "gone",
@@ -629,13 +717,47 @@ class Lexicon:
         Only nouns, adjectives and indeclinables count: a verb that happens to
         be spelled like the stem (``yat`` "to strive" for the participle stem
         of ``i``) and grammarians' remarks ("the root yat") are left out.
+
+        With ``hint``, the meaning of the participle's root ("to sleep"), the
+        stem is a participle, and a dictionary entry is its meaning only when it
+        is a word in use (in the builtin glossary, or used LEXICALISED_MIN times
+        in the corpus: jIvita "life", mata "opinion") or when its senses share a
+        word with the root's and it is an adjective (supta "fallen asleep", not
+        "having beautiful braids"); those that share one come first. A noun
+        that is merely spelled like the participle (hfta "a portion", rUQa "a
+        scar") is left out.
         """
         if pos in ("participle", "verb", "absolutive", "infinitive"):
             pos = _PSTEM          # a word of its own: nouns and adjectives, adjectives first
-        ranked = self.lookup(stem, pos, gender, full)
+        if hint is not None and pos == _PSTEM:
+            ranked = self._participle_entries(stem, gender, full, hint)
+        else:
+            ranked = self.lookup(stem, pos, gender, full)
         return [g for g in ranked
                 if tag_pos(g.grammar) != "verb" and not is_meta_sense(g.text)
                 and not (g.source == "dcs" and is_name_sense(g.text))]
+
+    def _participle_entries(self, stem: str, gender: Optional[str], full: bool,
+                            hint: str) -> list[Gloss]:
+        """`stem_gloss` with a root meaning: the entries that are the participle's meaning."""
+        words = _content_words(hint)
+
+        def shares(e: _Entry) -> bool:
+            text = e.text.partition("\x00")[0] if e.source == "mw" else e.text
+            return any(_same_word(a, b) for a in words for b in _content_words(text))
+
+        def in_use(e: _Entry) -> bool:
+            if e.source == "builtin" or e.count >= LEXICALISED_MIN:
+                return True
+            return e.grammar.startswith(("adj", "mfn")) and shares(e)
+
+        _, entries = self._find(stem, meaningful=True)
+        source = [e for e in entries if in_use(e)]
+        if not entries:
+            source = [e for e in self._find_mw(stem) if in_use(e)]
+        ranked = self._narrow(source, _PSTEM, gender, strict=not full)
+        ranked.sort(key=lambda e: e.source != "builtin" and not shares(e))
+        return [self._gloss(e, full) for e in ranked]
 
     def genders(self, lemma: str) -> frozenset[str]:
         """Genders the dictionaries record for a nominal stem, as a subset of {"m", "f", "n"}.
@@ -801,8 +923,10 @@ class Lexicon:
             builtin = e.source == "builtin"
             # Only the hand-written glossary is trusted for the class of a bare root.
             class_miss = bool(gana and builtin and gana not in tag_ganas(e.grammar))
+            # A hand-written line that names the class asked for beats the DCS homonyms.
+            class_hit = bool(gana and builtin and not class_miss)
             overlap = len(hint_words & set(_WORD.findall(e.text.lower())))
-            return (class_miss, e.weak, -min(overlap, 3), not builtin, -e.count, i)
+            return (class_miss, e.weak, not class_hit, -min(overlap, 3), not builtin, -e.count, i)
 
         return [e for _, e in sorted(enumerate(entries), key=rank)]
 

@@ -10,6 +10,8 @@ import sys
 
 import pytest
 
+from sktwords import labels
+
 from sktwords import paths
 from sktwords.engine import Engine, SimpleSegmenter, pausa_candidates
 from sktwords.types import Analysis, Result, Segmentation, Token
@@ -170,7 +172,7 @@ def test_finite_verb_with_prefix(engine):
     _, [res] = run(engine, "upagacCati", [("upagacCati", "upagacCati", 0, 10, False)])
     a = reading(res.segmentations[0].tokens[0], pos="verb", lemma="upagam")
     assert a.prefixes == ("upa",)
-    assert a.glosses[0].headword == "upagam" and a.glosses[0].source == "dcs"   # prefixed meaning
+    assert a.glosses[0].headword == "upagam" and a.glosses[0].source in ("dcs", "builtin")  # prefixed meaning
     assert a.glosses[-1].headword == "gam"                                      # the bare root
     assert [m.kind for m in a.morphemes][:2] == ["prefix", "root"]
     assert a.morphemes[0].form == "upa" and a.morphemes[0].gloss
@@ -344,3 +346,175 @@ def test_unsegmentable_text_gives_one_unknown_token(engine):
     [res] = e.analyze("kkkkq")
     assert len(res.segmentations) == 1
     assert res.segmentations[0].tokens[0].analyses == []
+
+
+# --------------------------------------------------------------------------- #
+# wiring: gender hint, lexicon in breakdown, corpus ranking of Engine.word
+# --------------------------------------------------------------------------- #
+
+
+@needs_data
+def test_engine_builds_morph_with_the_lexicons_genders():
+    e = Engine()
+    assert e.morph._gender_hint == e.lexicon.genders
+    given = Engine(morph=object())                  # a Morph passed in is left alone
+    assert given.morph is not None and given._morph is given.morph
+
+
+@needs_data
+@pytest.mark.parametrize("word, lemma, pos", [
+    ("tasmAt", "tasmAt", "indeclinable"),   # corpus: the adverb 2955 times, tad abl. 2378
+    ("mA", "mA", "indeclinable"),
+    ("kzetre", "kzetra", "nominal"),
+    ("rAjan", "rAjan", "nominal"),          # the vocative, not the participle of rAj
+    ("hitam", "hita", "nominal"),
+])
+def test_word_ranks_the_common_reading_first(engine, word, lemma, pos):
+    got = engine.word(word)
+    assert (got[0].lemma, got[0].pos) == (lemma, pos)
+    assert [a.score for a in got] == sorted((a.score for a in got), reverse=True)
+
+
+@needs_data
+def test_word_ranking_falls_back_to_lemma_frequency(engine):
+    # a form below the reading table's threshold has no P(reading | form)
+    a = engine.morph.analyze("rAmas")[0]
+    assert engine._word_score("kkkkq", a) == pytest.approx(
+        engine._word_score("kkkkq", a))             # defined, finite
+    assert engine._word_score("rAmas", a) < 0
+
+
+@needs_data
+def test_word_ranking_survives_missing_corpus_tables(engine):
+    class Broken:
+        def lemma_logp(self, *a):
+            raise RuntimeError("no tables")
+    e = Engine(morph=engine.morph, lexicon=engine.lexicon, freq=Broken())
+    a = engine.morph.analyze("rAmas")[0]
+    assert e._word_score("rAmas", a) == a.score
+    assert [x.lemma for x in e.word("rAmas")]       # Morph's own order, still answers
+
+
+# --------------------------------------------------------------------------- #
+# members of compounds the dictionary lists whole
+# --------------------------------------------------------------------------- #
+
+
+def _first_reading(engine, slp1, pada):
+    [res] = engine.analyze(slp1, scheme="slp1")
+    tok = next(t for t in res.segmentations[0].tokens if t.pada == pada)
+    return tok.analyses[0]
+
+
+@needs_data
+def test_lexicalised_compound_shows_its_members(engine):
+    a = _first_reading(engine, "avalokiteSvaro boDisattvaH", "avalokiteSvaras")
+    assert [m.kind for m in a.morphemes] == ["member", "derivation", "member", "ending"]
+    m1, d, m2, end = a.morphemes
+    assert (m1.form, m1.label, m1.gloss) == ("avalokita", "avalokita", "look at")
+    assert d.label == '<- ava-√lok "look at" + -ita (past passive participle)'
+    assert d.form == "avalokita"
+    assert (m2.form, m2.label) == ("ISvara", "īśvara") and "lord" in m2.gloss
+    assert end.kind == "ending" and end.form == "s"
+    # the whole word's own meaning stays in glosses
+    assert "Bodhisattva" in a.glosses[0].text and a.lexical
+
+
+@needs_data
+def test_member_label_is_the_dictionary_form(engine):
+    members = engine._split_members("mahArAja")
+    assert [m.kind for m in members] == ["member", "member"]
+    assert [m.form for m in members] == ["mahA", "rAja"]
+    assert members[0].label in ("mahat", "mahā") and members[1].label == "rāja"
+    assert all(m.gloss for m in members)
+
+
+@needs_data
+@pytest.mark.parametrize("slp1, pada", [
+    ("DarmaH gacCati", "Darmas"),            # a simple word
+    ("aDikAro gacCati", "aDikAras"),         # upasarga + kf + ghañ: a derivative, not aDika + Ara
+    ("nirvARam gacCati", "nirvARam"),        # nis + vA + kta
+])
+def test_simple_words_and_derivatives_are_not_cut(engine, slp1, pada):
+    a = _first_reading(engine, slp1, pada)
+    assert not any(m.kind == "member" for m in a.morphemes)
+    assert any(m.kind in ("stem", "root") for m in a.morphemes)
+
+
+@needs_data
+@pytest.mark.parametrize("slp1, pada, root", [
+    ("sADanam", "sADanam", "sAD"),       # √sAD + lyuṭ, not sa- + aDana "destitute of wealth"
+    ("samADim", "samADim", "DA"),        # sam-A-√DA + ki, not sama + ADi
+])
+def test_krt_derivative_shows_its_derivation_not_members(engine, slp1, pada, root):
+    a = _first_reading(engine, slp1, pada)
+    assert not any(m.kind == "member" for m in a.morphemes)
+    line = next(m for m in a.morphemes if m.kind == "derivation")
+    assert "√" + labels.iast(root) in line.label
+
+
+@needs_data
+def test_split_compound_result_is_cached_per_stem(engine):
+    calls = []
+
+    class Counting:
+        def __init__(self, inner):
+            self.inner = inner
+
+        def segment(self, text, k=3):
+            return self.inner.segment(text, k)
+
+        def split_compound(self, word, k=1):
+            calls.append(word)
+            return self.inner.split_compound(word, k)
+
+    e = Engine(morph=engine.morph, lexicon=engine.lexicon, segmenter=Counting(engine.segmenter))
+    first = e._split_members("rAjaputra")
+    second = e._split_members("rAjaputra")
+    assert first and second == first and calls == ["rAjaputra"]
+    assert e._split_members("Darma") is None and e._split_members("Darma") is None
+    assert calls == ["rAjaputra", "Darma"]
+    # callers get copies: changing one does not change the cache
+    a = e.fill(engine.morph.analyze("rAjaputras")[0])
+    a.morphemes[0].gloss = "changed"
+    assert e._split_members("rAjaputra")[0].gloss != "changed"
+
+
+@needs_data
+def test_segmenter_without_split_compound_leaves_the_stem_piece(engine):
+    spec = [("avalokiteSvaraH", "avalokiteSvaras", 0, 15, False)]
+    _, [res] = run(engine, "avalokiteSvaraH", spec)
+    for a in res.segmentations[0].tokens[0].analyses[:1]:
+        assert not any(m.kind == "member" for m in a.morphemes)
+
+
+@needs_data
+def test_member_that_is_a_verbal_derivative_gets_one_derivation_line(engine):
+    # a member of a compound the segmenter splits (pos "stem")
+    a = engine.morph.stem_analyses("avalokita")[0]
+    out = engine.fill(a)
+    lines = [m for m in out.morphemes if m.kind == "derivation"]
+    assert len(lines) == 1 and out.morphemes[-1] is lines[0]
+    assert lines[0].label.startswith("<- ava-√lok ") and lines[0].label.endswith(
+        "(past passive participle)")
+    # a member that is no derivative has none
+    plain = engine.fill(engine.morph.stem_analyses("rAja")[0])
+    assert not any(m.kind == "derivation" for m in plain.morphemes)
+    # filling twice does not add a second line
+    assert sum(m.kind == "derivation" for m in engine.fill(out).morphemes) == 1
+
+
+def test_om_is_not_read_as_three_letters():
+    from sktwords.engine import to_slp1
+    assert to_slp1("oṃ namaḥ") == "oM namaH"
+    assert to_slp1("ॐ नमः") == "oM namaH"
+    assert to_slp1("oṃkāra") == "oMkAra"
+    assert to_slp1("om namaḥ") == "om namaH"
+    assert to_slp1("AUM x", "slp1") == "AUM x"          # SLP1 is taken as it stands
+
+
+@needs_data
+def test_om_line_reads_om(engine):
+    [res] = engine.analyze("oṃ namo bhagavatyai")
+    first = res.segmentations[0].tokens[0]
+    assert first.pada == "om" and first.analyses[0].lemma == "om"

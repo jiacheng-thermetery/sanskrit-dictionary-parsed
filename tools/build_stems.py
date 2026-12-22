@@ -2,8 +2,12 @@
 """Build the inventory of compound-member stems from vidyut's kosha.
 
 The inventory is a cache under ``<data>/cache/stems``; `sktwords.morph.Morph`
-builds it on first use when it is missing, so running this script is only
-needed to rebuild it or to see its statistics.
+builds it on first use when it is missing or out of date (a new
+``STEM_CACHE_VERSION``, or new tables in ``sktwords/resources``), so running
+this script is only needed to rebuild it or to see its statistics. Beside the
+stems it holds the corpus supplement: the words of stems the DCS uses but the
+kosha lacks (``supplement/``) and the figures that rank a lexicalised
+participle against its noun (``lexicalised.json``).
 
     python tools/build_stems.py [--data DIR] [--quiet]
 """
@@ -39,6 +43,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{stats['entries']} entries under {stats['keys']} stems "
           f"({stats['underived']} underived, {stats['derived']} derived), "
           f"{stats['bytes'] / 1e6:.1f} MB, built in {stats['seconds']} s")
+    print(f"supplement: {stats.get('supplement', 0)} corpus stems the kosha lacks; "
+          f"{stats.get('lexicalised', 0)} stems ranked against their participles")
     print(morph.stem_cache_dir)
     return 0
 

@@ -106,6 +106,33 @@ def test_builtin_size_and_required_words():
         assert w in lemmas, w
 
 
+def test_builtin_gloss_length_limit():
+    # A learner's one-liner: two to four senses. Two older lines run a little longer.
+    long = [(n, len(text)) for n, (_, _, text) in builtin_rows() if len(text) > 110]
+    assert len(long) <= 2, long
+    assert all(length <= 140 for _, length in long)
+    assert max(len(text.split(";")) for _, (_, _, text) in builtin_rows()) <= 8
+
+
+def test_builtin_covers_the_commonest_words():
+    # The glossary was extended to the 3000 commonest DCS lemmas lacking a line; what is left
+    # out is a short list of causative stems and unclear entries (see the file header).
+    import gzip as _gz
+    rows = []
+    with _gz.open(paths.RESOURCES / "freq_lemma.tsv.gz", "rt", encoding="utf-8") as f:
+        for line in f:
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) == 3 and cols[2].isdigit():
+                rows.append((cols[0], cols[1], int(cols[2])))
+    lx = Lexicon(resources=paths.RESOURCES)
+    have = lx._load_builtin()
+    total = sum(c for _, _, c in rows)
+    covered = sum(c for lemma, _, c in rows if fold_key(lemma) in have)
+    assert covered / total >= 0.80
+    top = rows[:3000]
+    assert sum(fold_key(lemma) in have for lemma, _, _ in top) >= 2800
+
+
 def test_builtin_is_not_a_copy_of_the_dcs_text():
     # Our own wording: no longer builtin definition equals the DCS meaning string of the same
     # word (one-word glosses such as "four" are of course alike).
@@ -212,7 +239,9 @@ def test_concise_and_senses():
     assert concise("one; two; three; four; five") == "one; two; three; four"
     assert concise("one; two; three", max_senses=2) == "one; two"
     assert concise("sense (a very long parenthetical remark that goes on and on); other") == "sense; other"
-    assert concise("name of a king; name of a city; a bird") == "name of a king; a bird"
+    # names come after the common senses, and only the first name is kept
+    assert concise("name of a king; name of a city; a bird") == "a bird; name of a king"
+    assert concise("[rel.] name of Viṣṇu; a wheel") == "a wheel; [rel.] name of Viṣṇu"
     assert concise("the root gam") == "the root gam"          # nothing else to show
     assert is_meta_sense("[gramm.] the pronoun asmad") and not is_meta_sense("to go")
     assert is_name_sense("name of a son of Ugrasena; a bird") and not is_name_sense("a king; name of a man")
@@ -233,7 +262,8 @@ def test_lookup_returns_glosses_best_first(lex):
 def test_lookup_sources(lex):
     lx = lex
     assert {g.source for g in lx.lookup("rAjan", full=True)} <= {"builtin", "dcs"}
-    assert lx.lookup("rAjan")[0].source == "dcs"
+    assert lx.lookup("vAstu")[0].source == "dcs"          # no builtin line
+    assert lx.lookup("rAjan")[0].source == "builtin"
     assert lx.lookup("tad")[0].source == "builtin"
 
 
@@ -285,7 +315,7 @@ def test_part_of_speech_narrows_homonyms(lex):
 def test_gender_narrows_homonyms(lex):
     mother = lex.lookup("mAtf", "nominal", "f")
     measurer = lex.lookup("mAtf", "nominal", "m")
-    assert mother[0].text.startswith("a mother")
+    assert mother[0].text.startswith("mother")
     assert measurer[0].text.startswith("a measurer")
     assert all(g.grammar == "f" for g in mother)
     assert lex.lookup("mAtf", "nominal", "n")      # nothing fits: the best entries still come back
@@ -294,7 +324,7 @@ def test_gender_narrows_homonyms(lex):
 def test_adjective_serves_every_gender(lex):
     for gender in "mfn":
         got = lex.lookup("priya", "nominal", gender)
-        assert got and got[0].text.startswith("beloved")
+        assert got and got[0].text.startswith("dear")
 
 
 def test_full_gives_every_sense_and_other_kinds(lex):
@@ -322,7 +352,7 @@ def test_has_ignores_grammarians_metalanguage(lex):
 def test_participle_stem_is_a_word_of_its_own(lex):
     # yudDa "battle", gata "gone": the dictionary has the stem itself.
     got = lex.stem_gloss("yudDa", "participle", "n")
-    assert got and got[0].text.startswith("fight")
+    assert got and got[0].text.startswith("battle")
     gone = lex.stem_gloss("gata", "participle")
     assert gone[0].grammar == "adj" and gone[0].text.startswith("gone")
     assert lex.stem_gloss("kfta")[0].text.startswith("done")
@@ -468,9 +498,9 @@ def test_morph_lemma_of_a_verb_finds_a_gloss(lex, morph, word):
 
 @needs_vidyut
 def test_participle_with_a_lexical_stem(lex, morph):
-    yud = morph.analyze("yudDam")[0]
+    yud = next(a for a in morph.analyze("yudDam") if a.pos == "participle")
     assert yud.pos == "participle" and yud.stem == "yudDa" and yud.root == "yuD"
-    assert lex.stem_gloss(yud.stem, "participle", "n")[0].text.startswith("fight")
+    assert lex.stem_gloss(yud.stem, "participle", "n")[0].text.startswith("battle")
     assert lex.root_gloss(yud.root, yud.gana)[0].text.startswith("to fight")
     gata = morph.analyze("gataH")[0]
     assert lex.stem_gloss(gata.stem, "participle", gata.gender)[0].text.startswith("gone")
@@ -595,7 +625,7 @@ REAL_MW = paths.data_dir() / "mw" / "mw.sqlite"
 def test_real_mw_database():
     lx = Lexicon()
     assert lx.has_mw
-    got = lx.lookup("purogama", "nominal")
+    got = lx.lookup("KaqgaDara", "nominal")
     assert got and got[0].source in ("mw", "dcs")
     assert any(g.source == "mw" for g in lx.lookup("rAjan", "nominal", full=True))
     assert any(g.source == "mw" for g in lx.lookup("aTa", "indeclinable", full=True))
@@ -617,8 +647,8 @@ def test_no_mw_text_in_tracked_resources():
 # --------------------------------------------------------------------------- #
 
 @pytest.mark.parametrize("root, prefixes, headword, word", [
-    ("gaR", (), "gaRay", "count"), ("pAl", (), "pAlay", "protect"),
-    ("rac", (), "racay", "make"), ("taq", (), "tAqay", "strike"), ("sUc", (), "sUcay", "indicate"),
+    ("gaR", (), "gaRay", "count"), ("pAl", (), "pAl", "protect"),
+    ("rac", (), "racay", "make"), ("taq", (), "taq", "strike"), ("sUc", (), "sUcay", "indicate"),
     ("karR", ("A",), "AkarRay", "listen"), ("mantr", ("A",), "Amantray", "address"),
 ])
 def test_class_10_verbs_are_found_under_their_stem_in_ay(lex, root, prefixes, headword, word):
@@ -712,7 +742,11 @@ def test_builtin_headwords_are_spelled_as_the_kosha_does():
 # phrases (an, vat, tadyaTA, yAvajjIvam), adverbial case forms Morph reads as such (samIpam,
 # arTam), and stems that are only ever seen inflected (ena, patra, div, paYcan, zaz, kaScana).
 _UNREACHED = frozenset(
-    "samIpam tadyaTA yAvajjIvam arTam ena kaScana paYcan zaz an vat patra div".split())
+    "samIpam tadyaTA yAvajjIvam arTam ena kaScana paYcan zaz an vat patra div "
+    # consonant stems that are no pada by themselves; Morph gives them for their inflected
+    # forms (vAk, vAcam -> vAc; fk, fcam -> fc) or in a compound
+    "diS vAc niS tiryaYc BAj kzuD virAj asfj viz sraj hft tfz ftvij fc udaYc tvac Bizaj vaRij "
+    "ruj prAYc".split())
 
 
 @needs_vidyut
@@ -744,3 +778,54 @@ def test_genders(lex):
 def test_dhatupatha_takes_the_root_in_use(lex):
     lx = Lexicon()
     assert "strike" in lx._dhatupatha()[("taq", 10)]
+
+
+# --------------------------------------------------------------------------- #
+# Glossary of the commonest words: genders, homonyms, prefixed verbs
+# --------------------------------------------------------------------------- #
+
+def test_builtin_gender_decides_between_homonyms(lex):
+    # mitra: "friend" (mn) and the god Mitra (m); a builtin m or n line fits either of the two
+    # genders, so the order of the lines decides between them, and a feminine gets the nearest
+    assert lex.lookup("mitra", "nominal", "n")[0].text.startswith("friend")
+    assert lex.lookup("mitra", "nominal", "m")[0].text.startswith("friend")
+    assert [g.text.split(",")[0].split(";")[0] for g in lex.lookup("Sukra", "nominal")][:2] == ["semen", "Sukra"]
+    assert lex.lookup("mfd", "nominal", "f")[0].text.startswith("earth")
+    assert lex.lookup("mfd", "verb")[0].text.startswith("to crush")
+    assert lex.lookup("kzetra", "nominal")[0].text.startswith("field")
+
+
+def test_genders_use_the_builtin_gender(lex):
+    assert lex.genders("strI") == frozenset("f")
+    assert lex.genders("vana") == frozenset("n")
+    assert lex.genders("mitra") == frozenset("mn")
+    assert lex.genders("rAjan") == frozenset("m")
+    assert lex.genders("mahat") == frozenset("mfn")           # adj: all three
+
+
+@pytest.mark.parametrize("root, gana, prefixes, headword, word", [
+    ("Ap", 5, ("pra",), "prAp", "reach"), ("gam", 1, ("A",), "Agam", "come"),
+    ("vac", 2, ("pra",), "pravac", "declare"), ("sTA", 1, ("ud",), "utTA", "rise"),
+    ("pad", 4, ("prati",), "pratipad", "enter"), ("kIrt", 10, ("pra",), "prakIrtay", "proclaim"),
+])
+def test_prefixed_builtin_line_comes_first(lex, root, gana, prefixes, headword, word):
+    got = lex.root_gloss(root, gana, prefixes)
+    assert got[0].source == "builtin" and got[0].headword == headword and word in got[0].text
+    assert got[-1].headword == root                      # the bare root follows
+
+
+def test_builtin_line_for_the_class_asked_for_beats_dcs_homonyms(tmp_path):
+    # A line that names the class beats a DCS entry of the same class even when the DCS entry
+    # shares more words with the dhatupatha meaning used as a hint.
+    (tmp_path / DCS_FILE).symlink_to(DCS)
+    (tmp_path / "builtin_glosses.tsv").write_text(
+        "Sram\tcl.4\ttire; toil\nSram\tcl.1\tnot this\n", encoding="utf-8")
+    lx = Lexicon(data_dir=tmp_path, resources=tmp_path)
+    got = lx.root_gloss("Sram", 4, hint="to be weary or tired of doing anything")
+    assert got[0].source == "builtin" and got[0].text == "tire; toil"
+    assert lx.root_gloss("Sram", 1, hint="to be weary")[0].text == "not this"
+
+
+def test_class_10_prefixed_builtin_line_is_filed_under_the_ay_stem(lex):
+    got = lex.root_gloss("kIrt", 10, ("pari",))
+    assert got[0].source == "builtin" and got[0].headword == "parikIrtay"

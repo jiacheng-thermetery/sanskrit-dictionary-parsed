@@ -19,12 +19,26 @@
   kind, label, meaning), then, when it adds something, the dictionary meaning of
   the whole lemma with its source in brackets;
 * other readings of the same pada follow as ``or`` lines, readings that differ
-  only in gender or case folded into one;
+  only in gender or case folded into one. A reading whose contextual score is
+  more than HIDE_MARGIN below the best is hidden unless ``show_all`` is set
+  (``skt --all``); a last line says how many were hidden;
+* a gloss in the morpheme table is cut at GLOSS_MAX display columns (at a
+  sense boundary where it can be, with an ellipsis); the full first dictionary
+  entry is then on the ``means`` line;
+* a compound the dictionary lists whole shows its members as ``member`` rows
+  (dictionary form where it differs from the piece, meaning), and a member that
+  is a verbal derivative is followed by one line ``<- ava-√lok "look at" + -ita
+  (past passive participle)``;
 * a compound is one block headed by the whole compound with an indented
   sub-block per member;
-* an unreadable stretch is shown with ``no analysis``.
+* an unreadable stretch is shown with ``no analysis``;
+* a last line ``other division:`` names the next best division of the line,
+  when it is a reading of its own (every word in it has an analysis) and
+  scores at most OTHER_MARGIN below the best; otherwise there is none.
 
-Everything Sanskrit is written in the chosen ``script`` (iast, deva, slp1, hk).
+Everything Sanskrit is written in the chosen ``script`` (iast, deva, slp1, hk),
+also the Sanskrit words inside a gloss, which the glossary marks as SLP1 in braces
+(``(vocative {BagavaH})``).
 Technical labels coming from `labels` and `morphemes` stay in IAST / English.
 Columns are aligned by display width (combining marks count as zero).
 
@@ -43,12 +57,22 @@ from . import labels, translit
 from .lexicon import split_senses
 from .types import Analysis, Result, Segmentation, Token
 
-__all__ = ["render_text", "render_json", "display_width", "SCHEMA"]
+__all__ = ["render_text", "render_json", "display_width", "SCHEMA", "HIDE_MARGIN", "GLOSS_MAX"]
 
 SCHEMA = "sktwords.result/1"
 _SCRIPTS = ("iast", "deva", "slp1", "hk")
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_PAUSA = {"g": "k", "q": "w", "d": "t", "b": "p"}   # final voiced stop -> its pausa form
+_MARKED = re.compile(r"\{([A-Za-z']+)\}")   # a Sanskrit word (SLP1) inside an English gloss
 _VERBAL = ("verb", "absolutive", "infinitive", "participle")
+
+OTHER_MARGIN = 6.0  # the next division is named only if it scores at most this below the best
+HIDE_MARGIN = 8.0   # a reading scoring more than this below the best is hidden (not with show_all)
+GLOSS_MAX = 80      # display columns of a gloss in the morpheme table
+ELLIPSIS = "\u2026"
+BRIEF_COL_MAX = 28    # brief mode: widest word and lemma columns (longer ones get a line)
+BRIEF_PARSE_MAX = 44  # brief mode: the parse column is padded to at most this many columns
+HANG_MIN = 30       # a gloss column narrower than this hangs under the form instead
 
 # --------------------------------------------------------------------------- #
 # display helpers
@@ -76,6 +100,31 @@ def display_width(s: str) -> int:
 
 def _pad(s: str, width: int) -> str:
     return s + " " * max(0, width - display_width(s))
+
+
+def cap_gloss(text: str, limit: int = GLOSS_MAX) -> str:
+    """``text`` cut to ``limit`` display columns: whole senses (split at ``;``) where
+    the first fits, else at a word; an ellipsis marks the cut."""
+    if display_width(text) <= limit:
+        return text
+    senses = split_senses(text)
+    out = ""
+    for sense in senses:
+        cand = f"{out}; {sense}" if out else sense
+        if display_width(cand + ELLIPSIS) > limit:
+            break
+        out = cand
+    if out:
+        return out + ELLIPSIS
+    words, out = text.split(), ""
+    for w in words:
+        cand = f"{out} {w}" if out else w
+        if display_width(cand + ELLIPSIS) > limit:
+            break
+        out = cand
+    if not out:
+        out = text[:limit - 1]
+    return out.rstrip(" ,;:(") + ELLIPSIS
 
 
 class _Style:
@@ -106,10 +155,19 @@ class _Ctx:
         """SLP1 -> display script."""
         return translit.from_slp1(slp1, self.script) if slp1 else ""
 
+    def en(self, text: str) -> str:
+        """English text with its Sanskrit words (SLP1 in braces, ``{BagavaH}``) in the display script."""
+        if not text or "{" not in text:
+            return text
+        return _MARKED.sub(lambda m: self.d(m.group(1)), text)
+
     def pada(self, p: str) -> str:
-        """A pada as a reader expects it in isolation: final s / r written as visarga."""
+        """A pada as a reader expects it in isolation (in pausa): final s / r written as
+        visarga, a final voiced stop unvoiced (kadAcid -> kadAcit, A. 8.4.56)."""
         if p and p[-1] in "sr" and len(p) > 1:
             p = p[:-1] + "H"
+        elif p and p[-1] in _PAUSA and len(p) > 1:
+            p = p[:-1] + _PAUSA[p[-1]]
         return self.d(p)
 
     def sa_label(self, iast_text: str) -> str:
@@ -171,8 +229,9 @@ def _reading_parts(a: Analysis, ctx: _Ctx, genders=None, cases=None) -> tuple[st
             if a.prefixes:
                 lemma += f" ({ctx.d(a.lemma)})"
             parse = what
-    if a.secondary:
-        parse += " (" + ", ".join(a.secondary) + ")"
+    extra = [x for x in a.secondary if x not in parse]
+    if extra:
+        parse += " (" + ", ".join(extra) + ")"
     if ctx.sa and a.label_sa:
         parse = ctx.sa_label(a.label_sa)
     return lemma, parse
@@ -188,7 +247,7 @@ def _meaning(a: Analysis) -> Optional[tuple[str, str]]:
             return None
         return g.text, g.source
     if a.pos in ("nominal", "indeclinable", "stem"):
-        if any(m.gloss == g.text for m in a.morphemes):
+        if any(m.gloss == g.text and display_width(g.text) <= GLOSS_MAX for m in a.morphemes):
             return None
         return g.text, g.source
     return None
@@ -207,10 +266,15 @@ def _brief_gloss(a: Analysis) -> str:
     return ""
 
 
-def _label_col(m) -> str:
+def _label_col(m, ctx: Optional[_Ctx] = None) -> str:
     lab = m.label or ""
     if m.kind == "stem" and lab.endswith("(stem)"):
         return ""
+    if m.kind == "member" and lab and " " not in lab:
+        # a member's label is its dictionary form (IAST); shown only where it differs
+        if lab == labels.iast(m.form):
+            return ""
+        return ctx.sa_label(lab) if ctx else lab
     return lab
 
 
@@ -280,19 +344,31 @@ def _collapse(readings: list[Analysis], ctx: _Ctx) -> list[tuple[str, str]]:
 def _morph_lines(a: Analysis, indent: int, ctx: _Ctx) -> list[str]:
     rows = []
     for m in a.morphemes:
-        rows.append((ctx.d(m.form) or "-", m.kind, _label_col(m), m.gloss))
+        if m.kind == "derivation":
+            rows.append(None if not m.label else ctx.en(m.label))
+        else:
+            rows.append((ctx.d(m.form) or "-", m.kind, _label_col(m, ctx),
+                         cap_gloss(ctx.en(m.gloss))))
+    table = [r for r in rows if isinstance(r, tuple)]
     if not rows:
         return []
-    w0 = max(display_width(r[0]) for r in rows)
-    w1 = max(len(r[1]) for r in rows)
-    w2 = max(display_width(r[2]) for r in rows)
+    w0 = max([display_width(r[0]) for r in table] + [0])
+    w1 = max([len(r[1]) for r in table] + [0])
+    w2 = max([display_width(r[2]) for r in table] + [0])
     st = ctx.style
     lines = []
-    for form, kind, label, gloss in rows:
+    for row in rows:
+        if row is None:
+            continue
+        if isinstance(row, str):        # a derivation: one line under its member
+            for k, x in enumerate(_wrap(row, indent + 2, ctx)):
+                lines.append(" " * (indent + 2) + st(x, "dim"))
+            continue
+        form, kind, label, gloss = row
         prefix = " " * indent + st(_pad(form, w0), "bold") + "  " + st(_pad(kind, w1), "dim") + "  "
         label_cell = _pad(label, w2) + ("  " if w2 else "")
         col = indent + w0 + 2 + w1 + 2 + display_width(label_cell)
-        if ctx.width and gloss and col + 20 > ctx.width:
+        if ctx.width and gloss and col + HANG_MIN > ctx.width:
             # too narrow for a gloss column: the gloss hangs under the form
             lines.append((prefix + st(label_cell, "dim")).rstrip())
             lines += [" " * (indent + 2) + x for x in _wrap(gloss, indent + 2, ctx)]
@@ -304,11 +380,19 @@ def _morph_lines(a: Analysis, indent: int, ctx: _Ctx) -> list[str]:
     return lines
 
 
-def _meaning_lines(a: Analysis, indent: int, ctx: _Ctx) -> list[str]:
-    m = _meaning(a)
+def _compact_gloss(a: Analysis) -> Optional[str]:
+    """The meaning of an indeclinable whose only morpheme is its own stem, else None."""
+    if a.pos != "indeclinable" or len(a.morphemes) != 1 or a.morphemes[0].kind != "stem":
+        return None
+    return a.morphemes[0].gloss or (a.glosses[0].text if a.glosses else None)
+
+
+def _meaning_lines(a: Analysis, indent: int, ctx: _Ctx, force: bool = False) -> list[str]:
+    m = (a.glosses[0].text, a.glosses[0].source) if force and a.glosses else _meaning(a)
     if not m:
         return []
     text, source = m
+    text = ctx.en(text)
     tag = f" [{source}]"
     lead = "means  "
     col = indent + len(lead)
@@ -318,26 +402,60 @@ def _meaning_lines(a: Analysis, indent: int, ctx: _Ctx) -> list[str]:
     return lines
 
 
+def _alternatives(tok: Token, show_all: bool) -> list[Analysis]:
+    """The readings after the first that differ from it and are not hidden by HIDE_MARGIN."""
+    best = tok.analyses[0]
+    rest = [a for a in tok.analyses[1:]
+            if (a.case, a.gender) != (best.case, best.gender) or _group_key(a) != _group_key(best)]
+    if show_all:
+        return rest
+    return [a for a in rest if best.score - a.score <= HIDE_MARGIN and not _same_word(best, a)]
+
+
+def _same_word(best: Analysis, a: Analysis) -> bool:
+    """``a`` only explains the stem of the noun ``best`` as a derivative of a root
+    (bhūti as the action noun of √bhū): the learner has the word already."""
+    if best.pos != "nominal" or best.krt or not a.krt or not a.stem:
+        return False
+    return a.stem.rstrip("aAiI") == (best.stem or best.lemma).rstrip("aAiI")
+
+
 def _word_block(tok: Token, ctx: _Ctx, padw: int, indent: int, max_readings: int,
-                head: Optional[str] = None) -> list[str]:
+                head: Optional[str] = None, show_all: bool = False,
+                hidden: Optional[list] = None) -> list[str]:
     """One word: head line, morphemes, meaning, alternatives. ``indent`` is its left margin."""
     st = ctx.style
     label = head if head is not None else ctx.pada(tok.pada)
     if not tok.analyses:
-        return [" " * indent + st(_pad(label if head else ctx.d(tok.surface), padw), "bold")
+        return [" " * indent + st(_pad(label, padw), "bold")
                 + st("no analysis", "red")]
     best = tok.analyses[0]
     lemma, parse = _reading_parts(best, ctx)
-    lines = _hang(" " * indent + st(_pad(label, padw), "bold") + lemma + "  " + st(parse, "cyan"),
-                  indent + padw, ctx)
-    inner = indent + padw + 2
-    lines += _morph_lines(best, inner, ctx)
-    lines += _meaning_lines(best, inner, ctx)
+    compact = _compact_gloss(best)
+    if compact is not None:
+        compact = ctx.en(compact)
+        # an indeclinable has nothing to cut: its meaning goes on the head line
+        lemma = "" if best.lemma == tok.pada else lemma + "  "
+        lines = _hang(" " * indent + st(_pad(label, padw), "bold") + lemma
+                      + st(parse, "cyan") + "  " + cap_gloss(compact), indent + padw, ctx)
+        if display_width(compact) > GLOSS_MAX:
+            lines += _meaning_lines(best, indent + padw + 2, ctx, force=True)
+    else:
+        lines = _hang(" " * indent + st(_pad(label, padw), "bold") + lemma + "  "
+                      + st(parse, "cyan"), indent + padw, ctx)
+        inner = indent + padw + 2
+        lines += _morph_lines(best, inner, ctx)
+        lines += _meaning_lines(best, inner, ctx)
     # alternatives
-    rest = [a for a in tok.analyses[1:]
-            if (a.case, a.gender) != (best.case, best.gender) or _group_key(a) != _group_key(best)]
+    rest = _alternatives(tok, show_all)
     shown = 0
-    for lm, parse_text in _collapse(rest, ctx):
+    collapsed = _collapse(rest, ctx)
+    if hidden is not None:
+        every = _collapse([a for a in tok.analyses[1:]
+                           if (a.case, a.gender) != (best.case, best.gender)
+                           or _group_key(a) != _group_key(best)], ctx)
+        hidden.append(len(every) - min(len(collapsed), max(0, max_readings - 1)))
+    for lm, parse_text in collapsed:
         if shown >= max(0, max_readings - 1):
             break
         lines += _hang(" " * indent + st(_pad("or", padw), "yellow") + lm + "  " + parse_text,
@@ -369,6 +487,12 @@ def _padaccheda(seg: Segmentation, ctx: _Ctx) -> str:
     return " | ".join(_word_label(w, ctx) for w in _words(seg))
 
 
+def _first(text: str) -> str:
+    """The first sense of a gloss, in quotes ("wheel")."""
+    first = split_senses(text)[0] if text else ""
+    return f'"{first}"' if first else ""
+
+
 def _member_name(t: Token, ctx: _Ctx) -> tuple[str, str, str]:
     """(member-, dictionary form if different, meaning) of a non-final compound member."""
     name = ctx.d(t.pada) + "-"
@@ -376,10 +500,21 @@ def _member_name(t: Token, ctx: _Ctx) -> tuple[str, str, str]:
         return name, "", ""
     a = t.analyses[0]
     form = ""
-    if a.lemma and a.lemma != t.pada:
-        form = "(" + ctx.d(a.lemma) + ")"
+    shown = a.stem if (a.krt and a.stem) else a.lemma     # a participle's dictionary form is its stem
+    if shown and shown != t.pada:
+        form = "(" + ctx.d(shown) + ")"
     gloss = ""
-    for m in a.morphemes:
+    members = [m for m in a.morphemes if m.kind == "member"]
+    if members:
+        # a member that is itself a compound with no meaning of its own (or only a
+        # name): its members' meanings, then the name
+        gloss = " + ".join(f"{ctx.d(m.form)} {_first(m.gloss)}".strip() for m in members)
+        if a.glosses:
+            gloss += "; as one word: " + a.glosses[0].text
+        return name, form, gloss
+    if a.glosses and any(m.kind == "derivation" for m in a.morphemes):
+        gloss = a.glosses[0].text           # the prefixed verb's meaning, not the bare root's
+    for m in ([] if gloss else a.morphemes):
         if m.gloss and m.kind in ("stem", "root"):
             gloss = m.gloss
             break
@@ -390,8 +525,13 @@ def _member_name(t: Token, ctx: _Ctx) -> tuple[str, str, str]:
 
 def render_text(result: Result, *, script: str = "iast", brief: bool = False,
                 max_readings: int = 3, show_alternatives: bool = True, color: bool = False,
-                width: Optional[int] = None, sanskrit_labels: bool = False) -> str:
-    """The Whitaker-style text for ``result`` (see the module docstring)."""
+                width: Optional[int] = None, sanskrit_labels: bool = False,
+                show_all: bool = False) -> str:
+    """The Whitaker-style text for ``result`` (see the module docstring).
+
+    ``max_readings`` is the most readings shown per word (the first and the ``or``
+    lines); ``show_all`` also shows the readings below HIDE_MARGIN.
+    """
     ctx = _Ctx(script, sanskrit_labels, color, width)
     st = ctx.style
     lines = [result.input]
@@ -402,27 +542,38 @@ def render_text(result: Result, *, script: str = "iast", brief: bool = False,
     lines.append("")
     words = _words(best)
     padw = max((display_width(_word_label(w, ctx)) for w in words), default=0) + 2
+    hidden: list[int] = []
     if brief:
         lines += _brief_lines(words, ctx)
     else:
         for w in words:
             if len(w) == 1:
-                lines += _word_block(w[0], ctx, padw, 0, max_readings)
+                lines += _word_block(w[0], ctx, padw, 0, max_readings, show_all=show_all,
+                                     hidden=hidden)
                 continue
             lines.append(st(_pad(_word_label(w, ctx), padw), "bold") + "compound")
-            lines += _compound_members(w, ctx, padw, max_readings)
+            lines += _compound_members(w, ctx, padw, max_readings, show_all, hidden)
+    n_hidden = sum(h for h in hidden if h > 0)
+    if n_hidden and not show_all:
+        lines.append("")
+        lines.append(st(f"{n_hidden} less likely reading{'s' if n_hidden > 1 else ''} not shown"
+                        " (--all shows them)", "dim"))
     if show_alternatives:
         first = _padaccheda(best, ctx)
         for other in result.segmentations[1:]:
             text = _padaccheda(other, ctx)
-            if text != first:
+            if text == first:
+                continue
+            if (best.score - other.score <= OTHER_MARGIN
+                    and all(t.analyses for t in other.tokens)):
                 lines.append("")
                 lines.append("other division: " + text)
-                break
+            break
     return "\n".join(lines).rstrip() + "\n"
 
 
-def _compound_members(word: list[Token], ctx: _Ctx, padw: int, max_readings: int) -> list[str]:
+def _compound_members(word: list[Token], ctx: _Ctx, padw: int, max_readings: int,
+                      show_all: bool = False, hidden: Optional[list] = None) -> list[str]:
     st = ctx.style
     indent = 2
     lines: list[str] = []
@@ -436,11 +587,16 @@ def _compound_members(word: list[Token], ctx: _Ctx, padw: int, max_readings: int
             continue
         form_cell = _pad(form, w1) + ("  " if w1 else "")
         col = inner + w0 + display_width(form_cell)
+        gloss = cap_gloss(ctx.en(gloss))
         wrapped = _wrap(gloss, col, ctx) if gloss else [""]
         lines.append((" " * inner + st(_pad(name, w0), "bold") + form_cell + wrapped[0]).rstrip())
         lines += [" " * col + x for x in wrapped[1:]]
+        for m in t.analyses[0].morphemes:
+            if m.kind == "derivation" and m.label:
+                lines += [" " * (inner + 2) + st(x, "dim")
+                          for x in _wrap(ctx.en(m.label), inner + 2, ctx)]
     last = word[-1]
-    lines += _word_block(last, ctx, w0, inner, max_readings)
+    lines += _word_block(last, ctx, w0, inner, max_readings, show_all=show_all, hidden=hidden)
     return lines
 
 
@@ -457,16 +613,26 @@ def _brief_lines(words: list[list[Token]], ctx: _Ctx) -> list[str]:
         if len(w) > 1:
             heads = [(t.analyses[0].lemma if t.analyses else t.pada) for t in w[:-1]]
             lemma = "-".join(ctx.d(h) for h in heads) + "-" + lemma
-        rows.append((label, lemma, parse, _brief_gloss(a)))
-    w0 = max(display_width(r[0]) for r in rows) + 2
-    w1 = max(display_width(r[1]) for r in rows) + 2
-    w2 = max(display_width(r[2]) for r in rows) + 2
+        rows.append((label, lemma, parse, ctx.en(_brief_gloss(a))))
+    # a label or lemma wider than BRIEF_COL_MAX (a long compound) does not widen its
+    # column: it stands on a line of its own and its row follows on the next
+    w0 = min(max(display_width(r[0]) for r in rows), BRIEF_COL_MAX) + 2
+    w1 = min(max(display_width(r[1]) for r in rows), BRIEF_COL_MAX) + 2
+    w2 = min(max(display_width(r[2]) for r in rows), BRIEF_PARSE_MAX) + 2
     st = ctx.style
     out = []
     for label, lemma, parse, gloss in rows:
         col = w0 + w1 + w2
+        gloss = cap_gloss(gloss)
         wrapped = _wrap(gloss, col, ctx) if gloss else [""]
-        out.append((st(_pad(label, w0), "bold") + _pad(lemma, w1) + st(_pad(parse, w2), "cyan")
+        cell = _pad(parse, w2) if display_width(parse) <= w2 - 2 else parse + "  "
+        if display_width(label) > w0 - 2:
+            out.append(st(label, "bold"))
+            label = ""
+        if display_width(lemma) > w1 - 2:
+            out.append(" " * w0 + lemma)
+            lemma = ""
+        out.append((st(_pad(label, w0), "bold") + _pad(lemma, w1) + st(cell, "cyan")
                     + wrapped[0]).rstrip())
         out += [" " * col + x for x in wrapped[1:]]
     return out
@@ -498,6 +664,11 @@ def render_json(result: Result, *, script: str = "iast") -> dict:
                   morphemes: [{form: S, kind, label, gloss}]}]}]}]}
 
     where ``S`` is ``{"slp1": str, "text": str}``. Offsets index the SLP1 string.
+    A morpheme of kind ``member`` is a member of a compound the dictionary lists whole
+    (``label``: its dictionary form in IAST); one of kind ``derivation`` has the
+    derivation of the member before it as its ``label`` (``<- ava-√lok "look at" + -ita
+    (past passive participle)``) and the member's form as ``form``. The JSON keeps every
+    reading of every token, whatever HIDE_MARGIN hides in the text.
     """
     ctx = _Ctx(script, False, False, None)
 
@@ -515,10 +686,10 @@ def render_json(result: Result, *, script: str = "iast") -> dict:
             "voice": a.voice, "pada_type": a.pada_type, "gender": a.gender, "case": a.case,
             "lexical": a.lexical, "score": a.score, "label_en": a.label_en,
             "label_sa": a.label_sa,
-            "glosses": [{"headword": dual(g.headword), "grammar": g.grammar, "text": g.text,
-                         "source": g.source} for g in a.glosses],
-            "morphemes": [{"form": dual(m.form), "kind": m.kind, "label": m.label,
-                           "gloss": m.gloss} for m in a.morphemes],
+            "glosses": [{"headword": dual(g.headword), "grammar": g.grammar,
+                         "text": ctx.en(g.text), "source": g.source} for g in a.glosses],
+            "morphemes": [{"form": dual(m.form), "kind": m.kind, "label": ctx.en(m.label),
+                           "gloss": ctx.en(m.gloss)} for m in a.morphemes],
         }
 
     segs = []

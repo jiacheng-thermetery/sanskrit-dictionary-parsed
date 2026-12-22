@@ -52,7 +52,9 @@ class Gloss:
 
     headword: str            # SLP1 headword as the dictionary has it
     grammar: str             # dictionary's own tag: "m", "adj", "ind", "1. P.", ...
-    text: str                # English definition, concise
+    text: str                # English definition, concise; a Sanskrit word inside it is
+                             # SLP1 in braces ("(vocative {BagavaH})"), which `render`
+                             # writes in the output script
     source: str              # "dcs" | "mw" | "dhatupatha" | "builtin"
 
 

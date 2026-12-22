@@ -54,7 +54,28 @@ def to_slp1(text: str, scheme: str | None = None) -> str:
         return text
     if src in _CASELESS:
         text = text.lower()
+    if src == Scheme.Iast:
+        # many IAST texts write the anusvara with a dot above (ṁ), as ISO 15919 does
+        text = text.replace("\u1e41", "\u1e43")
     return transliterate(text, src, Scheme.Slp1)
+
+
+def unreadable(slp1: str, typed: str) -> list[str]:
+    """Characters of a conversion to SLP1 that are neither SLP1 letters nor typed as such.
+
+    Spaces, punctuation and digits the user typed pass; anything else (``ò``
+    from an ``o`` read in the wrong scheme, ``2`` from an unknown ITRANS
+    letter) is a letter that could not be read.
+    """
+    digits = any(c.isdigit() for c in typed)
+    out = []
+    for ch in slp1:
+        if ch in _SLP1_LETTERS or ch.isspace() or ch in out:
+            continue
+        if (ch.isalpha() or unicodedata.category(ch).startswith("M")
+                or (ch.isdigit() and not digits)):
+            out.append(ch)
+    return out
 
 
 def from_slp1(text: str, scheme: str = "iast") -> str:

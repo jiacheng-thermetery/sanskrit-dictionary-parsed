@@ -7,10 +7,12 @@
 Prints strict and lenient precision / recall / F1, lemma accuracy, the share
 of lines exactly right, the same per genre, and the average and worst time
 per line. evalkit does not compare the compound flags of words whose forms
-match, so two more figures are printed: ``cpd-flag`` is the share of strictly
+match, so more figures are printed: ``cpd-flag`` is the share of strictly
 matched words (aligned as evalkit aligns them) whose compound_with_next agrees
-with the gold, and ``flag-exact`` the share of lines that are lenient-exact
-and have no such disagreement. ``--errors N`` prints the N worst lines with gold and prediction
+with the gold, ``flag-exact`` the share of lines that are lenient-exact
+and have no such disagreement, and on the first line ``flags: F1 / exact``
+the strict F1 and the share of lines exactly right when a word must also have
+the gold's compound flag (``evalkit.score_line(..., flags=True)``). ``--errors N`` prints the N worst lines with gold and prediction
 side by side. The first line is analysed once before timing starts
 (warm-up); conventions of the scores are in eval/README.md.
 """
@@ -112,7 +114,7 @@ def main(argv=None) -> int:
         return 1
     seg.segment(lines[0].surface, k=args.k)          # warm-up
 
-    scores, by_genre, times, records = [], defaultdict(list), [], []
+    scores, by_genre, times, records, flagged = [], defaultdict(list), [], [], []
     flags, flags_genre = [], defaultdict(list)
     for ln in lines:
         t0 = time.perf_counter()
@@ -122,6 +124,7 @@ def main(argv=None) -> int:
         pred = prediction(segs[0]) if segs else []
         sc = score_line(pred, ln.gold)
         scores.append(sc)
+        flagged.append(score_line(pred, ln.gold, flags=True))
         by_genre[genre_of(ln.text)].append(sc)
         row = (*flag_errors(pred, ln.gold), sc.exact_lenient)
         flags.append(row)
@@ -129,7 +132,9 @@ def main(argv=None) -> int:
         if args.errors:
             records.append((sc, ln, pred))
 
-    print("all      ", fmt(aggregate(scores)), "|", fmt_flags(flags))
+    fl = aggregate(flagged, flags=True)
+    print("all      ", fmt(aggregate(scores)), "|", fmt_flags(flags),
+          f"| flags: F1 {fl['f1']:.4f} exact {fl['sentence_exact']:.4f}")
     for g in sorted(by_genre):
         print(f"{g:9}", fmt(aggregate(by_genre[g])), "|", fmt_flags(flags_genre[g]))
     tot = sum(t for t, _, _ in times)

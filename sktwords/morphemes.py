@@ -50,7 +50,8 @@ from .labels import (
     krt_gloss,
     krt_label,
 )
-from .morph import INDEFINITE_BASES, Derived, split_indefinite
+from .morph import EPIC_VOICE, INDEFINITE_BASES, Derived, join_prefixes, split_indefinite
+from .morph import _VOICE_SWAPS
 from .types import Analysis, Morpheme
 
 _VOWELS = frozenset("aAiIuUfFxXeEoO")
@@ -258,7 +259,12 @@ def _trace(history, first_role: str) -> list[_Slot]:
 def _restore(slot: _Slot) -> str:
     """The final text of a term with vowel mergers at its edges undone."""
     text = slot.text
+    absorbed = not text
     for side, after, before in reversed(slot.undo):
+        if absorbed and text:
+            # a term that merged whole into its neighbours on both sides (the ā of
+            # ṭāp in etAs, the reduplication of Ap in Apa) is that one vowel, not two
+            break
         if side == "tail" and text.endswith(after):
             text = text[:len(text) - len(after)] + before
         elif side == "head" and text.startswith(after):
@@ -440,7 +446,10 @@ def _derived(a: Analysis, v: Vyakarana, lexicon) -> Optional[list[Morpheme]]:
                 found = [p for p in v.derive(d.entry) if p.text == a.pada]
             except Exception:
                 found = []
-        if a.stem and a.pada.startswith(a.stem):
+        if d.piece == "tA" and a.pada[d.cut:d.cut + 2] in ("tA", "ta"):
+            # avivekitA + yA: the stem's -A is shortened before some endings (senayA)
+            body, ending = a.pada[:d.cut + 2], _ending(a, a.pada[d.cut + 2:])
+        elif a.stem and a.pada.startswith(a.stem):
             # guhyatama + m, avivekitA + (nothing)
             body, ending = a.stem, _ending(a, a.pada[len(a.stem):])
         elif found:
@@ -473,6 +482,13 @@ def _render(a: Analysis, slots: list[_Slot], artha: str, with_ending: bool) -> l
                 out.append(_ending(a, text, slot.tag if role == "tin" else ""))
             elif text:
                 out.append(Morpheme(text, "ending", iast(slot.tag), ""))
+        elif not text and role == "secondary" and a.pos == "verb":
+            # a causative ṇic the grammar drops before the passive yak (kAryate, darSyate:
+            # A. 6.4.51 Ner aniwi): still a morpheme of the word, shown without a sound
+            info = SANADI_INFO.get(slot.tag)
+            out.append(Morpheme("", "secondary",
+                                (f"{iast(slot.tag)} ({info.en}), elided" if info
+                                 else f"{iast(slot.tag)}, elided"), info.gloss if info else ""))
         elif not text:
             continue
         elif role == "root":
@@ -532,6 +548,16 @@ def _tidy(a: Analysis, out: list[Morpheme]) -> None:
         if len(body) > 2 and body[-1] in "nR" and _SHORT.get(body[-2]) == a.stem[-1]:
             out[-2].form = body[:-2] + a.stem[-1]
             out[-1].form = body[-2:] + "i"
+    # hetu + os, BUmi + es: where the grammar strengthens the stem's last vowel before
+    # the ending (guRa, A. 7.3.111) the stem piece would read heto, BUme; the stem is
+    # shown as the dictionary has it and the strengthened vowel with the ending
+    if (a.pos == "nominal" and a.stem and not a.krt and len(out) >= 2
+            and out[-1].kind == "ending" and out[-2].kind == "stem" and a.stem[-1] in _VOWELS
+            and out[-2].form != a.stem and out[-2].form + out[-1].form != a.pada
+            and out[-2].form[:-1] == a.stem[:-1] and a.pada.startswith(a.stem[:-1])
+            and len(a.pada) >= len(a.stem)):
+        out[-2].form = a.stem
+        out[-1].form = a.pada[len(a.stem) - 1:]
 
 
 def _same_word(a: str, b: str) -> bool:
@@ -696,6 +722,10 @@ def breakdown(analysis: Analysis, vyakarana: Optional[Vyakarana] = None,
         # an underived member is shown as it stands in the compound (rAja for rAjan)
         return [_stem_morpheme(a, a.pada)]
     prakriya = _derive(v, a)
+    if prakriya is None and a.pos == "verb":
+        special = _epic_voice(a, v, artha) or _gati_augment(a, v, artha)
+        if special:
+            return special
     if prakriya is None:
         split = split_indefinite(a.pada)
         if split is not None and a.lemma in INDEFINITE_BASES:
@@ -721,6 +751,84 @@ def breakdown(analysis: Analysis, vyakarana: Optional[Vyakarana] = None,
                     m.form = m.form[:-1] + a.pada[-1]
                 break
     return out or _split_stem(a)
+
+
+def _fit_ending(a: Analysis, pieces: list[Morpheme]) -> Optional[list[Morpheme]]:
+    """``pieces`` of a neighbouring form, with the ending replaced by what ``a.pada`` has.
+
+    Trailing pieces after the root are dropped until the rest is a beginning of
+    the word; what remains of the word becomes the ending.
+    """
+    body = [m for m in pieces if m.kind != "ending"]
+    while body:
+        head = "".join(m.form for m in body)
+        if a.pada.startswith(head) and len(head) < len(a.pada):
+            return body + [_ending(a, a.pada[len(head):])]
+        if (head[-1:] in _VOWELS and a.pada.startswith(head[:-1]) and len(head) < len(a.pada)
+                and a.pada[len(head) - 1] in _VOWELS):
+            # the stem's last vowel has merged with the ending (yuDya + et)
+            return body + [_ending(a, a.pada[len(head) - 1:])]
+        if body[-1].kind in ("root", "prefix"):
+            break
+        body.pop()
+    return None
+
+
+def _epic_voice(a: Analysis, v: Vyakarana, artha: str) -> Optional[list[Morpheme]]:
+    """A verb in the voice its root does not take (yuDyet): cut like the form of the
+    other voice (yuDyeta), with this word's ending."""
+    if EPIC_VOICE not in a.label_en or a.raw is None:
+        return None
+    for ending, other, _, person, number, voice in _VOICE_SWAPS.get(a.pada[-1:], ()):
+        if voice != a.pada_type or person != a.person or number != a.number:
+            continue
+        if not a.pada.endswith(ending):
+            continue
+        alt = a.pada[:-len(ending)] + other
+        try:
+            found = [p for p in v.derive(a.raw) if p.text == alt]
+        except Exception:
+            return None
+        if found:
+            pieces = _render(replace(a, pada=alt), _trace(found[0].history, "root"), artha,
+                             with_ending=True)
+            fitted = _fit_ending(a, pieces)
+            if fitted:
+                return fitted
+    return None
+
+
+def _gati_augment(a: Analysis, v: Vyakarana, artha: str) -> Optional[list[Morpheme]]:
+    """A gati word before an augmented tense (prAdur-AsIt): the gati + the verb's pieces.
+
+    vidyut puts the augment before the gati word; the verb is derived without it.
+    """
+    raw = a.raw
+    if not isinstance(raw, PadaEntry.Tinanta) or not a.prefixes:
+        return None
+    gati = a.prefixes[0]
+    if gati not in GATI_GLOSS:
+        return None
+    d = raw.dhatu_entry.dhatu
+    rest_prefixes = [p for p in d.prefixes if PREFIX_CANON.get(p, p) != gati]
+    try:
+        from vidyut.kosha import DhatuEntry
+        bare = PadaEntry.Tinanta(
+            dhatu_entry=DhatuEntry(dhatu=d.with_prefixes(rest_prefixes),
+                                   clean_text=raw.dhatu_entry.clean_text,
+                                   artha_sa=raw.dhatu_entry.artha_sa,
+                                   artha_en=raw.dhatu_entry.artha_en),
+            prayoga=raw.prayoga, lakara=raw.lakara, purusha=raw.purusha, vacana=raw.vacana)
+        for p in v.derive(bare):
+            if join_prefixes((gati,), p.text) != a.pada and not a.pada.endswith(p.text):
+                continue
+            inner = replace(a, pada=p.text, prefixes=a.prefixes[1:])
+            pieces = _render(inner, _trace(p.history, "root"), artha, with_ending=True)
+            head = a.pada[:len(a.pada) - len(p.text)]
+            return [Morpheme(head, "prefix", "gati", GATI_GLOSS[gati])] + pieces
+    except Exception:
+        return None
+    return None
 
 
 def joined(morphemes: list[Morpheme]) -> str:

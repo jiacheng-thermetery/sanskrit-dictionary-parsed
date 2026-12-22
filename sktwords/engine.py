@@ -13,8 +13,21 @@ available) and then fills in, for every reading of every token,
   the dictionary lists it (``samave``), then the meaning of the bare root.
   Nothing is invented: when no dictionary has the word the list is empty.
 * ``Analysis.morphemes``: `morphemes.breakdown`, with empty glosses of the root
-  and the stem filled from the lexicon.
+  and the stem filled from the lexicon. A nominal whose stem is a compound the
+  dictionary lists whole (avalokiteśvara, mahārāja) has its stem piece replaced
+  by ``Morpheme(kind="member")`` entries, one per member of
+  `Segmenter.split_compound` (label: the member's dictionary form, gloss: its
+  meaning), followed by the ending; the whole word's meaning stays in
+  ``glosses``. A member that is a verbal derivative is followed by a
+  ``Morpheme(kind="derivation")`` whose label is the derivation in IAST
+  (``<- ava-√lok "look at" + -ita (past passive participle)``) and whose form is
+  the member. The same derivation entry ends the morphemes of a ``stem`` reading
+  that is a verbal derivative (a member of a compound the segmenter split).
 * ``Analysis.lexical``: whether the lemma (or stem) is listed in a dictionary.
+
+`Engine.word` orders the readings by the corpus statistics of `freq.Freq`
+(log P(reading | form), backed off to lemma frequency), the same weights as
+the segmenter's reading ranking.
 
 Everything heavy (kosha, lexicon, frequency tables, the segmenter, the
 Vyakarana) is created on first use, so building an `Engine` is cheap.
@@ -30,31 +43,66 @@ import re
 from dataclasses import replace
 from typing import Iterable, Optional
 
-from . import translit
-from .lexicon import is_meta_sense
+from . import labels, translit
+from .lexicon import is_meta_sense, is_name_sense, split_senses, tag_pos
 from .types import Analysis, Gloss, Morpheme, Result, Segmentation, Token
 
 __all__ = ["Engine", "SimpleSegmenter", "pausa_candidates"]
 
 _DELIMS = re.compile(r"[|.\u0964\u0965;!?0-9]+")
+# Sentence marks of a scheme in which "." is a letter sign (ITRANS .a .N .h, Velthuis .r .m):
+# there a full stop ends a sentence only before a space or at the end.
+_DELIMS_DOTTED = re.compile(r"[|\u0964\u0965;!?0-9]+|\.+(?=\s|$)")
+_DOTTED = ("itrans", "velthuis")
+# Signs that only IAST has among the schemes vidyut confuses it with (ISO 15919 writes
+# r̥ l̥ ē ō): ṛ ṝ ḷ ḹ, and e / o without a macron.
+_IAST_ONLY = re.compile("[\u1e5b\u1e5d\u1e37\u1e39eo]")
+_VELTHUIS = re.compile(r"(?:^|[a-z~\"])\.[rlmhntds]|\.[rl](?:[a-z]|$)|\"s|~n|(?:^|[^a-zA-Z])\.a")
+
+
+def delimiters(scheme: Optional[str]) -> "re.Pattern[str]":
+    """The pattern of the sentence marks of text typed in ``scheme``."""
+    return _DELIMS_DOTTED if scheme in _DOTTED else _DELIMS
+
 
 def detect_scheme(text: str) -> Optional[str]:
     """Name of the script of ``text``, detected without its dandas and digits.
 
     A devanagari danda inside romanised text makes the detector answer
-    "Devanagari"; the sentence marks are therefore blanked before detecting.
+    "Devanagari"; the sentence marks are therefore blanked before detecting
+    (a "." only before a space or at the end: inside a word it is a letter
+    sign of Velthuis or ITRANS). vidyut's answer is then corrected in two
+    cases: text read as ISO 15919 that has a letter only IAST spells so (ṛ,
+    ḷ, e or o without a macron) is IAST written with ṁ for the anusvara, and
+    lowercase text read as Harvard-Kyoto that has Velthuis signs (.r .m .n
+    "s ~n) is Velthuis.
     """
     from vidyut.lipi import detect
-    found = detect(_DELIMS.sub(" ", text))
-    for name, sch in translit._SCHEMES.items():
-        if sch == found:
-            return name
-    return None
+    blanked = _DELIMS_DOTTED.sub(" ", text)
+    found = detect(blanked)
+    name = next((n for n, sch in translit._SCHEMES.items() if sch == found), None)
+    if name == "iso" and _IAST_ONLY.search(text.lower()):
+        return "iast"
+    if name == "hk" and not re.search(r"[A-Z]", text) and _VELTHUIS.search(text):
+        return "velthuis"
+    return name
+
+
+_OM = re.compile(r"(?<![A-Za-z])AUM")
 
 
 def to_slp1(text: str, scheme: Optional[str] = None) -> str:
-    """`translit.to_slp1` with `detect_scheme` as the detector."""
-    return translit.to_slp1(text, scheme or detect_scheme(text))
+    """`translit.to_slp1` with `detect_scheme` as the detector.
+
+    vidyut writes the syllable om (IAST oṃ / om, ॐ) as ``AUM``, which the splitter
+    would read as ā + ū + m; a word that starts with it is respelled ``oM`` (the
+    printed anusvara) when the input was not SLP1 to begin with.
+    """
+    scheme = scheme or detect_scheme(text)
+    out = translit.to_slp1(text, scheme)
+    if scheme != "slp1":
+        out = _OM.sub("oM", out)
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -174,6 +222,13 @@ class SimpleSegmenter:
 # --------------------------------------------------------------------------- #
 
 _VERBAL = ("verb", "absolutive", "infinitive", "participle")
+# Forms the grammar derives from one root and the language uses as forms of its homonym:
+# the perfect Asa, AsuH ... of as "to throw" (class 4) is the perfect "was" of as "to be"
+# (class 2), whose own perfect the grammar makes from BU (A. 2.4.52); the meaning is
+# that of the class named here.
+_IN_USE_AS = {("as", "lit"): 2}
+_COMPOUND_PREFIXES = frozenset(("su", "dus", "dur", "duz", "sa"))
+MIN_SPLIT_STEM = 5     # a stem shorter than this is never sent to split_compound
 
 
 def _key(a: Analysis) -> tuple:
@@ -198,8 +253,10 @@ class Engine:
         self._freq = freq
         self._vyakarana = None
         self._fill_cache: dict[tuple, Analysis] = {}
+        self._split_cache: dict[str, Optional[list[Morpheme]]] = {}
         self.segmenter_name: Optional[str] = type(segmenter).__name__ if segmenter else None
         self.segmenter_error: Optional[str] = None
+        self.warnings: list[str] = []   # what the last `analyze` could not read in its input
 
     # -- lazy parts --------------------------------------------------------- #
 
@@ -207,8 +264,15 @@ class Engine:
     def morph(self):
         if self._morph is None:
             from .morph import Morph
-            self._morph = Morph(self.data_dir)
+            self._morph = Morph(self.data_dir, gender_hint=self.lexicon.genders)
         return self._morph
+
+    @property
+    def freq(self):
+        if self._freq is None:
+            from .freq import get_freq
+            self._freq = get_freq()
+        return self._freq
 
     @property
     def lexicon(self):
@@ -246,6 +310,25 @@ class Engine:
         """One `Result` per sentence of ``text`` (a printed line in any supported script)."""
         scheme = scheme or detect_scheme(text)
         slp1 = to_slp1(text, scheme)
+        bad = translit.unreadable(slp1, text)
+        self.warnings = []
+        if bad:
+            # a letter the scheme has no value for is reported, and the rest of the line
+            # is still read (the letter is no sentence mark)
+            self.warnings.append(
+                "could not read " + ", ".join(repr(c) for c in bad)
+                + f" (read as {scheme or 'unknown script'}; --scheme names the input script)")
+            slp1 = "".join(" " if c in bad else c for c in slp1)
+        if scheme in ("iast", "iso"):
+            foreign = sorted({c for c in text.lower() if c in "fqwxz"})
+            if foreign:
+                # IAST and ISO 15919 have no such letters: the words that contain them are
+                # most likely not Sanskrit, and their analysis is a guess
+                what = (f"the letter {foreign[0]} is" if len(foreign) == 1
+                        else "the letters " + ", ".join(foreign) + " are")
+                self.warnings.append(f"{what} not used in {scheme.upper()}: words with "
+                                     f"{'it' if len(foreign) == 1 else 'them'} are probably "
+                                     "not Sanskrit")
         sentences = translit.normalize(slp1)
         typed = self._typed_sentences(text, scheme, len(sentences))
         results = []
@@ -256,6 +339,8 @@ class Engine:
                 segs = [Segmentation([Token(line, line, 0, len(line), [])], -20.0)]
             for seg in segs:
                 for tok in seg.tokens:
+                    if not tok.analyses and tok.pada:
+                        tok.analyses = self._restored(tok.pada)
                     tok.analyses = [self.fill(a) for a in tok.analyses]
             results.append(Result(input=typed[i] if typed else line, slp1=line,
                                   segmentations=segs))
@@ -274,16 +359,51 @@ class Engine:
         readings = list(self.morph.analyze(slp1))
         if not readings and slp1.endswith("M"):
             readings = list(self.morph.analyze(slp1[:-1] + "m"))
-        readings.sort(key=lambda a: -a.score)
-        return [self.fill(a) for a in readings]
+        ranked = sorted(((self._word_score(slp1, a), i, a) for i, a in enumerate(readings)),
+                        key=lambda x: (-x[0], x[1]))
+        return [self.fill(replace(a, score=sc)) for sc, _, a in ranked]
 
     # -- helpers ------------------------------------------------------------ #
+
+    def _restored(self, pada: str) -> list[Analysis]:
+        """Readings of the pada the segmenter restored for a stretch it could not read.
+
+        The padaccheda shows that pada; when the morphology knows it (or its pausa
+        spelling), its readings are given rather than ``no analysis``.
+        """
+        try:
+            for cand in [pada] + [c for c in pausa_candidates(pada) if c != pada]:
+                found = list(self.morph.analyze(cand))
+                if found:
+                    return sorted(found, key=lambda a: -self._word_score(cand, a))
+        except Exception:
+            pass
+        return []
+
+    def _word_score(self, form: str, a: Analysis) -> float:
+        """Context-free rank of one reading of a word looked up alone.
+
+        Where the corpus reading table has the form, log P(reading | form) leads
+        (the weights of the segmenter's `_rank_readings`); otherwise the reading's
+        lemma frequency and Morph's prior decide.
+        """
+        from .segment import (RANK_LEMMA, RANK_PRIOR, RANK_READING, RANK_READING_KEEP,
+                              RANK_READING_PRIOR)
+        try:
+            freq = self.freq
+            lemma = RANK_LEMMA * freq.lemma_logp(a.lemma, a.pos)
+            rp = freq.analysis_logp(a.pada or form, a)
+        except Exception:               # no corpus tables: Morph's own order
+            return a.score
+        if rp is not None:
+            return RANK_READING * rp + RANK_READING_KEEP * lemma + RANK_READING_PRIOR * a.score
+        return lemma + RANK_PRIOR * a.score
 
     @staticmethod
     def _typed_sentences(text: str, scheme: Optional[str], n: int) -> Optional[list[str]]:
         """The sentences as the user typed them, when they can be told apart."""
         parts = []
-        for part in _DELIMS.split(text):
+        for part in delimiters(scheme).split(text):
             part = part.strip()
             if part and translit.normalize(to_slp1(part, scheme)):
                 parts.append(part)
@@ -301,6 +421,7 @@ class Engine:
             parts = []
         glosses, lexical = self._glosses(a, parts)
         morphemes = self._fill_morphemes(a, parts, glosses)
+        morphemes = self._members(a, morphemes, glosses)
         out = replace(a, glosses=glosses, morphemes=morphemes, lexical=lexical)
         self._fill_cache[key] = out
         return replace(out)
@@ -308,7 +429,8 @@ class Engine:
     def _root_glosses(self, a: Analysis) -> list[Gloss]:
         lex = self.lexicon
         if a.root:
-            found = lex.root_gloss(a.root, a.gana, a.prefixes)
+            gana = _IN_USE_AS.get((a.root, a.tense), a.gana) if not a.prefixes else a.gana
+            found = lex.root_gloss(a.root, gana, a.prefixes)
         else:
             found = lex.lookup(a.lemma, "verb")
         if not found:
@@ -329,7 +451,20 @@ class Engine:
         if pos in ("nominal", "indeclinable"):
             glosses = [g for g in lex.lookup(a.lemma, pos, a.gender)
                        if not is_meta_sense(g.text)][:3]
+            if pos == "indeclinable" and getattr(a.raw, "kind", None) == "taddhita":
+                # an adverb made here (brAhmaRavat "like a brahmin"): a dictionary entry of
+                # the same spelling counts only if it is an indeclinable too
+                glosses = [g for g in glosses if tag_pos(g.grammar) == "indeclinable"]
             lexical = bool(glosses) or lex.has(a.lemma, pos)
+        elif pos == "stem" and a.krt and a.root:
+            # a verbal derivative as a member (gupta-, avalokita-): the meaning of the
+            # derivative where it is a word in use, then the verb's
+            root_g = self._root_glosses(a)
+            hint = " ".join(g.text for g in root_g)
+            stem_g = [g for g in lex.stem_gloss(a.stem or a.lemma, "participle", None, hint=hint)
+                      if "q.v." not in g.text][:2]
+            glosses = stem_g + root_g
+            lexical = bool(stem_g) or bool(root_g) or lex.has(a.lemma)
         elif pos == "stem":
             glosses = [g for g in lex.lookup(a.lemma, "stem") if not is_meta_sense(g.text)][:3]
             if not glosses and a.stem and a.stem != a.lemma:
@@ -338,10 +473,11 @@ class Engine:
             lexical = bool(glosses) or lex.has(a.lemma)
         elif pos in _VERBAL:
             stem_g: list[Gloss] = []
-            if pos == "participle" and a.stem:
-                stem_g = [g for g in lex.stem_gloss(a.stem, "participle", a.gender)
-                          if "q.v." not in g.text and not g.text.startswith(("pr. p.", "p. p."))][:2]
             root_g = self._root_glosses(a)
+            if pos == "participle" and a.stem:
+                hint = " ".join(g.text for g in root_g)
+                stem_g = [g for g in lex.stem_gloss(a.stem, "participle", a.gender, hint=hint)
+                          if "q.v." not in g.text and not g.text.startswith(("pr. p.", "p. p."))][:2]
             if a.secondary and "causative" in a.secondary and a.root:
                 cg = self._causative_gloss(a, parts)
                 if cg:
@@ -364,12 +500,16 @@ class Engine:
 
     def _breakdown(self, a: Analysis) -> list[Morpheme]:
         from .morphemes import breakdown
-        return breakdown(a, self.vyakarana)
+        return breakdown(a, self.vyakarana, self.lexicon)
 
     def _fill_morphemes(self, a: Analysis, parts: list[Morpheme],
                         glosses: list[Gloss]) -> list[Morpheme]:
         lex = self.lexicon
+        in_use = _IN_USE_AS.get((a.root, a.tense)) if a.root and not a.prefixes else None
         for m in parts:
+            if in_use and m.kind == "root":
+                bare = lex.root_gloss(a.root, in_use)
+                m.gloss = bare[-1].text if bare else m.gloss
             m.gloss = re.sub(r",(?=\S)", ", ", m.gloss)
             if m.gloss:
                 continue
@@ -385,3 +525,150 @@ class Engine:
                     if sg:
                         m.gloss = sg[0].text
         return parts
+
+    # -- compound members ----------------------------------------------------- #
+
+    def _members(self, a: Analysis, parts: list[Morpheme],
+                 glosses: list[Gloss]) -> list[Morpheme]:
+        """Members of a lexicalised compound in place of the stem piece; derivations.
+
+        See the module docstring. A reading that is not a plain nominal, or whose
+        stem `Segmenter.split_compound` does not divide, is returned as it is.
+        """
+        if a.pos == "stem" and a.krt and a.root:
+            line = self._derivation(a, parts, glosses)
+            if line is not None and not any(m.kind == "derivation" for m in parts):
+                return parts + [line]
+            return parts
+        named = bool(glosses) and all(is_name_sense(g.text) for g in glosses)
+        if a.pos == "stem" and (not glosses or named):
+            # a compound member with no meaning of its own, or only a name (cakranemi-
+            # "name of a mother", karmavipAka-): its own members say what it is
+            stem = a.lemma or a.stem
+            at = next((i for i, m in enumerate(parts) if m.kind == "stem"), None)
+            if at is None or not stem or len(stem) < MIN_SPLIT_STEM:
+                return parts
+            members = self._split_members(stem, strict=bool(glosses))
+            if not members:
+                return parts
+            return parts[:at] + [replace(m) for m in members] + parts[at + 1:]
+        if a.pos != "nominal" or a.krt or a.secondary or any(m.kind == "taddhita" for m in parts):
+            # a secondary derivative is cut into base + suffix already (anDa + vat)
+            return parts
+        at = next((i for i, m in enumerate(parts) if m.kind == "stem"), None)
+        stem = a.stem or a.lemma
+        if at is None or not stem or len(stem) < MIN_SPLIT_STEM:
+            return parts
+        derivative = self._krt_reading(a.pada, stem)
+        if derivative is not None:
+            # a kṛt derivative (sADana: √sAD + lyuṭ; samADi: sam-A-√DA + ki), not a compound
+            # of homographs (sa-aDana, sama-ADi): the derivation is shown under the stem
+            filled = self.fill(derivative)
+            line = self._derivation(filled, filled.morphemes, filled.glosses)
+            return parts[:at + 1] + ([line] if line is not None else []) + parts[at + 1:]
+        members = self._split_members(stem)
+        if not members and a.gender == "f" and stem[-1:] in ("A", "I"):
+            # the feminine of a compound adjective (mahAPalA, viSAlAkzI): its members
+            members = self._split_members(stem[:-1] + "a")
+        if not members and not glosses:
+            # no dictionary has the word (pracCannagupta): members found less strictly
+            members = self._split_members(stem, strict=False)
+        if not members:
+            return parts
+        return parts[:at] + [replace(m) for m in members] + parts[at + 1:]
+
+    def _split_members(self, stem: str, strict: bool = True) -> Optional[list[Morpheme]]:
+        """Member (and derivation) morphemes of a stem the dictionary lists whole, cached.
+
+        ``strict=False`` is for a stem no dictionary explains (see
+        `Segmenter.split_compound`)."""
+        ck = stem if strict else stem + "\x00loose"
+        if ck in self._split_cache:
+            return self._split_cache[ck]
+        out: Optional[list[Morpheme]] = None
+        split = getattr(self.segmenter, "split_compound", None)
+        if split is not None and not self._prefixed_derivative(stem):
+            try:
+                divisions = split(stem, 1) if strict else split(stem, 1, strict=False)
+            except Exception:
+                divisions = []
+            if divisions:
+                out = []
+                for tok in divisions[0]:
+                    if not tok.analyses:
+                        out = None
+                        break
+                    out += self._member_morphemes(tok)
+        self._split_cache[ck] = out
+        return out
+
+    def _krt_reading(self, pada: str, stem: str) -> Optional[Analysis]:
+        """A reading of ``pada`` as a kṛt derivative whose stem is ``stem``, if Morph has one."""
+        if not pada:
+            return None
+        try:
+            found = self.morph.analyze(pada)
+        except Exception:
+            return None
+        return next((r for r in found if r.stem == stem and r.krt and r.root and r.pos == "nominal"
+                     and not set(r.prefixes) & _COMPOUND_PREFIXES), None)
+
+    def _prefixed_derivative(self, stem: str) -> bool:
+        """True if ``stem`` is read as an upasarga + root + kṛt derivative (aDikAra, nirvARa).
+
+        Such a word is a derivative, not a compound, however well its end looks like
+        a word (aDi + kAra, nis + vARa). The compound prefixes su-, dus-, dur- are not
+        upasargas in this sense (dur-gati stays a compound).
+        """
+        try:
+            found = self.morph.stem_analyses(stem)
+        except Exception:
+            return False
+        return any(r.stem == stem and r.krt and r.prefixes
+                   and not set(r.prefixes) <= _COMPOUND_PREFIXES for r in found)
+
+    def _member_morphemes(self, tok: Token) -> list[Morpheme]:
+        a = tok.analyses[0]
+        filled = self.fill(a)
+        form = a.stem or a.lemma or tok.pada
+        text = ""
+        if filled.glosses:
+            text = _first_sense(filled.glosses[0].text)
+        if not text:
+            text = next((m.gloss for m in filled.morphemes
+                         if m.kind in ("stem", "root") and m.gloss), "")
+        out = [Morpheme(tok.pada if tok.compound_with_next else form, "member",
+                        labels.iast(form), text)]
+        line = self._derivation(filled, filled.morphemes, filled.glosses)
+        if line is not None:
+            out.append(line)
+        return out
+
+    @staticmethod
+    def _derivation(a: Analysis, parts: list[Morpheme],
+                    glosses: list[Gloss]) -> Optional[Morpheme]:
+        """``<- ava-√lok "look at" + -ita (past passive participle)`` for a verbal derivative."""
+        root = next((m for m in parts if m.kind == "root"), None)
+        suffix = next((m for m in parts if m.kind in ("krt", "taddhita")), None)
+        if root is None or suffix is None or not (a.krt or a.root):
+            return None
+        pre = "".join(labels.iast(m.form) + "-" for m in parts if m.kind == "prefix")
+        verb = next((g for g in glosses if g.source == "dhatupatha" or tag_pos(g.grammar) == "verb"),
+                    None)
+        sense = _first_sense(verb.text) if verb else _first_sense(root.gloss)
+        lab = ""
+        if "(" in suffix.label:
+            lab = suffix.label[suffix.label.find("(") + 1:suffix.label.rfind(")")]
+        text = f"<- {pre}√{labels.iast(a.root or root.form)}"
+        if sense:
+            text += f' "{sense}"'
+        text += f" + -{labels.iast(suffix.form)}"
+        if lab:
+            text += f" ({lab})"
+        return Morpheme(a.stem or a.lemma, "derivation", text, "")
+
+
+def _first_sense(text: str) -> str:
+    """The first sense of a definition without a leading "to " ("to look at" -> "look at")."""
+    first = split_senses(text)[0] if text else ""
+    return first[3:] if first.startswith("to ") else first

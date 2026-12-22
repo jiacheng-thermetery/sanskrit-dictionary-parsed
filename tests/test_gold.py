@@ -253,6 +253,57 @@ def test_two_runs_are_independent():
     assert ts.groups_first_ok == {0: True, 1: False}
 
 
+def with_members(pada, lemma, members, *, extra_readings=()):
+    """A token whose first reading carries ``member`` morphemes (labels in IAST, as the engine sets them)."""
+    t = tok(pada, lemma)
+    t.analyses[0].morphemes = ([Morpheme(m, "member", m, "x") for m in members]
+                               + [Morpheme("s", "ending", "su (nom. sg.)", "")])
+    for lm, mem in extra_readings:
+        a = Analysis(pada=pada, pos="nominal", lemma=lm)
+        a.morphemes = [Morpheme(x, "member", x, "x") for x in mem]
+        t.analyses.append(a)
+    return t
+
+
+def test_member_morphemes_satisfy_terms_the_token_level_misses():
+    pred = [with_members("avalokiteSvaras", "avalokiteSvara", ["avalokita", "īśvara"])]
+    ts = eg.score_terms(terms("觀=avalokita 自在=īśvara"), pred)
+    assert [x.first_pos for x in ts.terms] == [None, None]          # token level: unsplit
+    assert [x.m_first for x in ts.terms] == [(0, 0), (0, 1)]        # (token, member)
+    assert [x.m_any for x in ts.terms] == [(0, 0), (0, 1)]
+
+
+def test_one_unsplit_compound_satisfies_two_terms_of_a_run_in_order():
+    pred = [with_members("prajYApAramitA", "prajYApAramitA", ["prajñā", "pāramitā"])]
+    ts = eg.score_terms(terms("[ 般若=prajñā 波羅蜜多=pāramitā ]"), pred)
+    assert [x.first_pos for x in ts.terms] == [None, None]
+    assert ts.groups_m_first_ok == {0: True} and ts.groups_m_any_ok == {0: True}
+    ts = eg.score_terms(terms("[ 波羅蜜多=pāramitā 般若=prajñā ]"), pred)
+    assert ts.groups_m_first_ok == {0: False}       # the members stand in the other order
+
+
+def test_member_match_of_a_later_reading_counts_only_for_any():
+    pred = [with_members("x", "wrong", ["a"], extra_readings=[("other", ["īśvara"])])]
+    ts = eg.score_terms(terms("自在=īśvara"), pred)
+    assert ts.terms[0].m_first is None and ts.terms[0].m_any == (0, 0)
+
+
+def test_token_lemma_and_members_in_one_run_are_ordered_by_member_index():
+    pred = [with_members("prajYApAramitA", "prajYApAramitA", ["prajñā", "pāramitā"])]
+    # the whole lemma is at (0, -1), before its members
+    ts = eg.score_terms(terms("[ 經=prajñāpāramitā 般若=prajñā ]"), pred)
+    assert ts.groups_m_first_ok == {0: True}
+    ts = eg.score_terms(terms("[ 般若=prajñā 經=prajñāpāramitā ]"), pred)
+    assert ts.groups_m_first_ok == {0: False}
+
+
+def test_member_label_with_a_space_is_ignored():
+    t = tok("kaScit", "kim")
+    t.analyses[0].morphemes = [Morpheme("cit", "member", "cit (indefinite particle)", "some")]
+    ts = eg.score_terms(terms("誰=cit"), [t])
+    assert ts.terms[0].m_first is None
+
+
 # --------------------------------------------------------------------------- #
 # totals
 # --------------------------------------------------------------------------- #
@@ -292,6 +343,8 @@ def test_scoring_the_real_engine_completes_and_is_consistent(engine, name):
     assert t["lem_first"] <= t["lem_any"] <= t["lem_n"]
     assert t["gloss"] <= t["tokens"] and t["morph"] <= t["tokens"]
     assert t["terms"] >= t["t_any"] >= t["t_first"] or t["terms"] == 0
+    assert t["terms"] >= t["tm_any"] >= t["tm_first"] >= t["t_first"] or t["terms"] == 0
+    assert t["tm_any"] >= t["t_any"]
     # every right word contributes at least one token to the lemma count
     assert t["lem_n"] >= t["right"]
     for line, ls, ts, _ in rows:

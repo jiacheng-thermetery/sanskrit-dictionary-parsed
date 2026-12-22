@@ -18,7 +18,14 @@ user would paste it, and the best segmentation is scored in four ways.
    of the whole (members joined by sandhi, as a stem).
 3. Chinese cross-check (Heart Sutra): each term must be found as lemma, stem
    or root of a token, in the first reading and in any reading; terms of one
-   [ ... ] run must be found at increasing token positions.
+   [ ... ] run must be found at increasing token positions.  This is the
+   token-level figure.  A second figure also accepts a term when one of the
+   ``member`` morphemes of the token's reading (a compound the dictionary lists
+   whole, shown as its members by the engine) has a lemma equal to one of the
+   term's alternatives.  A match is at (token index, member index): -1 for the
+   token's own lemma / stem / root, 0, 1, ... for the members, and an ordered
+   run needs strictly increasing positions, so one unsplit compound can satisfy
+   two terms in order.  Both figures are reported side by side.
 4. Gloss coverage: tokens whose first reading has a gloss / a morpheme
    breakdown.
 
@@ -41,7 +48,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tests"))
 
 from sktwords.evalkit import join_all, normalize_form, normalize_lemma  # noqa: E402
-from sktwords.translit import from_slp1  # noqa: E402
+from sktwords.translit import from_slp1, to_slp1  # noqa: E402
 
 FIXTURES = ("bg_1_1-20.tsv", "heart_sutra.tsv")
 
@@ -261,6 +268,8 @@ class TermResult:
     group: int | None
     first_pos: int | None     # token index of the first match, first reading
     any_pos: int | None
+    m_first: tuple | None = None   # (token index, member index), members counted, first reading
+    m_any: tuple | None = None
 
 
 @dataclass
@@ -268,6 +277,8 @@ class TermScore:
     terms: list
     groups_first_ok: dict     # group -> bool (all found at increasing positions)
     groups_any_ok: dict
+    groups_m_first_ok: dict = field(default_factory=dict)   # the same with member morphemes
+    groups_m_any_ok: dict = field(default_factory=dict)
 
 
 def _find(tokens, wanted, start, first_only):
@@ -280,31 +291,72 @@ def _find(tokens, wanted, start, first_only):
     return None
 
 
+def member_keys(a) -> list:
+    """Normalized lemma of each ``member`` morpheme of a reading, in order (None for a
+    member whose label is not a plain dictionary form)."""
+    out = []
+    for m in a.morphemes:
+        if m.kind != "member":
+            continue
+        lab = (m.label or "").strip()
+        out.append(normalize_lemma(to_slp1(lab, "iast")) if lab and " " not in lab else None)
+    return out
+
+
+def _find_pos(tokens, wanted, after, first_only):
+    """Smallest position (token index, member index) greater than ``after`` where a reading
+    has a lemma / stem / root in ``wanted`` (member -1) or a member morpheme with a lemma in it."""
+    best = None
+    for k, t in enumerate(tokens):
+        if after is not None and k < after[0]:
+            continue
+        reads = t.analyses[:1] if first_only else t.analyses
+        for a in reads:
+            cands = []
+            if _reading_keys(a) & wanted:
+                cands.append((k, -1))
+            cands += [(k, i) for i, key in enumerate(member_keys(a)) if key in wanted]
+            for pos in cands:
+                if (after is None or pos > after) and (best is None or pos < best):
+                    best = pos
+        if best is not None and best[0] == k:
+            break
+    return best
+
+
 def score_terms(terms, tokens) -> TermScore:
     res = []
     for term in terms:
         wanted = {normalize_lemma(x) for x in term.lemmas}
         res.append(TermResult(term.zh, term.lemmas, term.group,
-                              _find(tokens, wanted, 0, True), _find(tokens, wanted, 0, False)))
+                              _find(tokens, wanted, 0, True), _find(tokens, wanted, 0, False),
+                              _find_pos(tokens, wanted, None, True),
+                              _find_pos(tokens, wanted, None, False)))
     # Order is judged among the terms that were found at all (missing terms
     # are reported separately): they must be matched at increasing positions.
-    gf, ga = {}, {}
+    gf, ga, gmf, gma = {}, {}, {}, {}
     for g in sorted({t.group for t in terms if t.group is not None}):
-        for first_only, dest in ((True, gf), (False, ga)):
-            pos, ok = -1, True
+        for first_only, members, dest in ((True, False, gf), (False, False, ga),
+                                          (True, True, gmf), (False, True, gma)):
+            pos, ok = (None if members else -1), True
             for term, r in zip(terms, res):
                 if term.group != g:
                     continue
-                if (r.first_pos if first_only else r.any_pos) is None:
+                seen = (r.m_first if first_only else r.m_any) if members else \
+                    (r.first_pos if first_only else r.any_pos)
+                if seen is None:
                     continue
                 wanted = {normalize_lemma(x) for x in term.lemmas}
-                k = _find(tokens, wanted, pos + 1, first_only)
+                if members:
+                    k = _find_pos(tokens, wanted, pos, first_only)
+                else:
+                    k = _find(tokens, wanted, pos + 1, first_only)
                 if k is None:
                     ok = False
                     break
                 pos = k
             dest[g] = ok
-    return TermScore(res, gf, ga)
+    return TermScore(res, gf, ga, gmf, gma)
 
 
 # --------------------------------------------------------------------------- #
@@ -337,7 +389,8 @@ def run_file(name, engine, verbose=False, out=print):
 def totals(rows) -> dict:
     t = dict(lines=len(rows), exact=0, words=0, right=0, tokens=0, gloss=0, morph=0,
              lem_n=0, lem_first=0, lem_any=0, flag_errors=0,
-             terms=0, t_first=0, t_any=0, groups=0, g_first=0, g_any=0)
+             terms=0, t_first=0, t_any=0, groups=0, g_first=0, g_any=0,
+             tm_first=0, tm_any=0, gm_first=0, gm_any=0)
     for line, ls, ts, _ in rows:
         t["exact"] += ls.exact
         t["words"] += ls.n_words
@@ -356,6 +409,10 @@ def totals(rows) -> dict:
             t["groups"] += len(ts.groups_first_ok)
             t["g_first"] += sum(ts.groups_first_ok.values())
             t["g_any"] += sum(ts.groups_any_ok.values())
+            t["tm_first"] += sum(x.m_first is not None for x in ts.terms)
+            t["tm_any"] += sum(x.m_any is not None for x in ts.terms)
+            t["gm_first"] += sum(ts.groups_m_first_ok.values())
+            t["gm_any"] += sum(ts.groups_m_any_ok.values())
     return t
 
 
@@ -388,11 +445,17 @@ def format_report(name, rows, verbose=False) -> str:
             missA = [x.zh for x in ts.terms if x.any_pos is None]
             ordbad = [g for g, ok in ts.groups_first_ok.items() if not ok]
             ordbadA = [g for g, ok in ts.groups_any_ok.items() if not ok]
-            L.append(f"    terms: {sum(x.first_pos is not None for x in ts.terms)}/{len(ts.terms)}"
+            L.append(f"    terms (tokens): {sum(x.first_pos is not None for x in ts.terms)}/{len(ts.terms)}"
                      f" first, {sum(x.any_pos is not None for x in ts.terms)}/{len(ts.terms)} any;"
                      f" missing(first)={' '.join(miss1) or '-'}; missing(any)={' '.join(missA) or '-'};"
                      f" ordered runs: {len(ts.groups_first_ok)}, out of order (found terms): "
                      f"first={ordbad or '-'} any={ordbadA or '-'}")
+            mm1 = [x.zh for x in ts.terms if x.m_first is None]
+            L.append(f"    terms (+members): {sum(x.m_first is not None for x in ts.terms)}/{len(ts.terms)}"
+                     f" first, {sum(x.m_any is not None for x in ts.terms)}/{len(ts.terms)} any;"
+                     f" missing(first)={' '.join(mm1) or '-'};"
+                     f" out of order: first={[g for g, ok in ts.groups_m_first_ok.items() if not ok] or '-'}"
+                     f" any={[g for g, ok in ts.groups_m_any_ok.items() if not ok] or '-'}")
         if verbose:
             for r in results:
                 L.append("")
@@ -409,10 +472,14 @@ def format_report(name, rows, verbose=False) -> str:
         f"({_pct(t['lem_any'], t['lem_n'])})",
     ]
     if t["terms"]:
-        L.append(f"3. chinese terms: first reading {t['t_first']}/{t['terms']} "
+        L.append(f"3. chinese terms, token level: first reading {t['t_first']}/{t['terms']} "
                  f"({_pct(t['t_first'], t['terms'])}); any reading {t['t_any']}/{t['terms']} "
                  f"({_pct(t['t_any'], t['terms'])}); ordered runs in order: first {t['g_first']}/{t['groups']}, "
                  f"any {t['g_any']}/{t['groups']}")
+        L.append(f"3b. chinese terms, with member morphemes: first reading {t['tm_first']}/{t['terms']} "
+                 f"({_pct(t['tm_first'], t['terms'])}); any reading {t['tm_any']}/{t['terms']} "
+                 f"({_pct(t['tm_any'], t['terms'])}); ordered runs in order: first {t['gm_first']}/{t['groups']}, "
+                 f"any {t['gm_any']}/{t['groups']}")
     L.append(f"4. gloss coverage (first reading): glossed {t['gloss']}/{t['tokens']} "
              f"({_pct(t['gloss'], t['tokens'])}); morpheme breakdown {t['morph']}/{t['tokens']} "
              f"({_pct(t['morph'], t['tokens'])})")
@@ -432,7 +499,10 @@ def to_json(name, rows) -> dict:
         }
         if ts:
             d["terms"] = [{"zh": x.zh, "first_pos": x.first_pos, "any_pos": x.any_pos,
+                           "member_first_pos": x.m_first, "member_any_pos": x.m_any,
                            "group": x.group} for x in ts.terms]
+            d["groups_member_first_ok"] = {str(k): v for k, v in ts.groups_m_first_ok.items()}
+            d["groups_member_any_ok"] = {str(k): v for k, v in ts.groups_m_any_ok.items()}
             d["groups_first_ok"] = {str(k): v for k, v in ts.groups_first_ok.items()}
             d["groups_any_ok"] = {str(k): v for k, v in ts.groups_any_ok.items()}
         out["lines"].append(d)

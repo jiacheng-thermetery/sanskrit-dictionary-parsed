@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 
 import pytest
 
@@ -30,6 +31,14 @@ def _engine(data_dir=None):
 @pytest.fixture
 def with_engine(monkeypatch):
     monkeypatch.setattr(cli, "_make_engine", _engine)
+
+
+@pytest.fixture
+def with_real_engine(monkeypatch):
+    """The real segmenter (needed for compounds and sandhi)."""
+    if "real" not in _ENGINE:
+        _ENGINE["real"] = Engine()
+    monkeypatch.setattr(cli, "_make_engine", lambda data_dir=None: _ENGINE["real"])
 
 
 class TTY(io.StringIO):
@@ -226,3 +235,66 @@ def test_runtime_failure_is_a_message(monkeypatch, capsys):
     assert cli.main(["rAmaH"]) == 1
     err = capsys.readouterr().err
     assert "boom" in err and "Traceback" not in err
+
+
+@needs_data
+def test_all_shows_readings_the_default_hides(with_real_engine, capsys):
+    line = "karmaṇy evādhikāras te mā"
+    assert cli.main([line]) == 0
+    short = capsys.readouterr().out
+    assert cli.main(["--all", line]) == 0
+    full = capsys.readouterr().out
+    assert "less likely reading" in short and "--all shows them" in short
+    assert "less likely reading" not in full
+    assert full.count("\nor ") > short.count("\nor ")
+    # the JSON keeps every reading either way
+    assert cli.main(["--json", line]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert max(len(t["analyses"]) for t in data[0]["segmentations"][0]["tokens"]) > 3
+
+
+@needs_data
+def test_lexicalised_compound_members_in_the_output(with_real_engine, capsys):
+    assert cli.main(["--no-color", "avalokiteśvaro bodhisattvaḥ"]) == 0
+    out = capsys.readouterr().out
+    assert re.search(r"avalokita\s+member\s+look at", out)
+    assert '<- ava-√lok "look at" + -ita (past passive participle)' in out
+    assert re.search(r"īśvara\s+member\s+lord", out)
+    assert "means  name of a Bodhisattva" in out
+
+
+# --- README ------------------------------------------------------------------ #
+
+
+def _readme():
+    from pathlib import Path
+    return (Path(__file__).resolve().parent.parent / "README.md").read_text(encoding="utf-8")
+
+
+def test_readme_documents_every_option_and_scheme():
+    text = _readme()
+    for action in cli._parser()._actions:
+        for flag in action.option_strings:
+            if flag.startswith("--") and flag != "--help":
+                assert f"`{flag}" in text, flag
+    for scheme in cli.SCHEMES:
+        assert f"`{scheme}`" in text, scheme
+    for script in cli.SCRIPTS:
+        assert f"`{script}`" in text
+
+
+def test_readme_sections_and_the_held_out_placeholder():
+    text = _readme()
+    for heading in ("## Sample output", "## Install", "## Usage", "## How it works",
+                    "## Accuracy", "### Held-out test", "## Limitations",
+                    "## Data sources and licences", "## Development"):
+        assert heading in text, heading
+    after = text.split("### Held-out test", 1)[1].split("\n## ", 1)[0]
+    assert after.strip() == "Not yet measured."
+    assert "pip install -e ." in text and "skt --setup" in text and "skt --fetch-mw" in text
+    assert "THIRD_PARTY.md" in text and "Hellwig" in text
+    assert "dharmo rakṣati rakṣitaḥ" in text
+
+
+def test_readme_has_no_emoji():
+    assert all(ord(ch) < 0x2600 for ch in _readme())
