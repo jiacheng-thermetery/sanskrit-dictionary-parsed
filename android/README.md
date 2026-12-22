@@ -118,7 +118,12 @@ Digital Corpus of Sanskrit coincide in part with its wording; see `THIRD_PARTY.m
   marks and dashes, the answer was the same as on the desktop, character by character. The app used
   403 to 411 MB of memory (total PSS, `dumpsys meminfo`).
 
-Not tested: the arm64-v8a build, which phones use, has not been run at all; it is made from the same
-sources by the same steps. Starting and answering times on a phone are not known either, because the
-emulator is many times slower than any phone. On Android 14 in the same kind of emulator the engine
+- The arm64-v8a build's Python, vidyut library and engine, taken out of a built APK and run as ARM
+  code under QEMU user-mode emulation with Android 13's own linker and C library: 138 texts gave the
+  same answers as the desktop, character by character, and all 57 native modules of Python loaded.
+  This covers the engine only: not the Kotlin side, not the unpacking at the first start, not the page.
+
+Not tested: the arm64-v8a app as a whole, which phones use, has not been run on a phone or an ARM
+emulator. Starting and answering times on a phone are not known either, because the emulators are
+many times slower than any phone. On Android 14 in the same kind of emulator the engine
 loaded, but the system's WebView crashed there with every page, so the interface was not seen on it.
