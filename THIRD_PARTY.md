@@ -48,6 +48,11 @@ whether this project redistributes it.
   meanings in German or French were separated from English ones, and prefixed verbs were split
   into preverbs and root. In places the text was corrected against the printed edition (see
   `eval/README.md`). No claim is made that the DCS or its author endorses this project.
+- A fact to know about the meanings: many English meanings in the DCS lexicon coincide in
+  wording with Monier-Williams' dictionary of 1899. Measured against the Cologne digitization,
+  44,770 of the 180,270 entries share a run of six or more words with it. They are
+  redistributed here as they stand in the DCS, under the licence the DCS states. This project
+  took them from the DCS and not from the Cologne files.
 - Citation, as the DCS asks:
 
   Hellwig, Oliver: The Digital Corpus of Sanskrit (DCS), 2010-2024.
@@ -71,8 +76,10 @@ whether this project redistributes it.
   `sanskrit-lexicon/csl-orig` repository into `data/mw/` and converted there to `data/mw/mw.sqlite`
   on the user's own machine. When that database is present, `sktwords.lexicon.Lexicon` also reads
   it.
-- It is never redistributed by this project. No Monier-Williams text, and nothing derived from it
-  or from any other Cologne dictionary, is in any tracked file; it exists only under `data/`.
+- The Cologne files are never redistributed by this project: nothing is copied from them, or
+  from any other Cologne dictionary, into a tracked file, and they exist only under `data/`.
+  (The meanings of the DCS lexicon, which is bundled, overlap with this dictionary in wording;
+  see the note in the DCS section above.)
 
 ## Bundled glosses
 

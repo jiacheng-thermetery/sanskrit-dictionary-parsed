@@ -109,8 +109,9 @@ the tags of the neighbours. Three rules of syntax are added: prohibitive
 mA, a vocative after he / bhos, no pronoun or verb as a compound final; and
 a reading that agrees in gender, case and number with a likely reading of a
 neighbouring word gains RANK_AGREE (`_agreement`). Among the divisions
-within SEG_AGREE_MARGIN of the best, each pair of neighbouring feminine
-singulars as first read adds SEG_AGREE (prekzaRA nimnanABiH, not prekzaRAH).
+within SEG_AGREE_MARGIN of the best that cut the line at the same places, each
+pair of neighbouring feminine singulars as first read adds SEG_AGREE (prekzaRA
+nimnanABiH, not prekzaRAH).
 
 A printed chunk that the best path reads as a pile of fragments (JUNK_PIECES
 or more pieces, most of one or two letters and rare: ca | Um | pu- teH for
@@ -1575,9 +1576,15 @@ class Segmenter:
             if len(results) >= k + (SEG_AGREE_EXTRA if SEG_AGREE else 0):
                 break
         if SEG_AGREE and len(results) > 1:
-            best = results[0].score
-            results = [replace(r, score=r.score + SEG_AGREE * _agreeing_pairs(r.tokens))
-                       if best - r.score <= SEG_AGREE_MARGIN else r for r in results]
+            # only divisions that cut the line where the best one does are compared: the
+            # bonus chooses between spellings of the same words (prekzaRA / prekzaRAs) and
+            # must not pay for cutting one word in two (SUnyatAyAs, not SUnyatA yA)
+            best = results[0]
+            cuts = _cuts(best.tokens)
+            base = _agreeing_pairs(best.tokens)
+            results = [replace(r, score=r.score + SEG_AGREE * (_agreeing_pairs(r.tokens) - base))
+                       if best.score - r.score <= SEG_AGREE_MARGIN and _cuts(r.tokens) == cuts
+                       else r for r in results]
             results.sort(key=lambda r: -r.score)
         return results[:k]
 
@@ -1903,6 +1910,12 @@ class Segmenter:
                 scored.append((-s, j, replace(a, score=s)))
             scored.sort(key=lambda x: (x[0], x[1]))
             tok.analyses = [x[2] for x in scored]
+
+
+def _cuts(toks: list[Token]) -> tuple:
+    """Where a division cuts the line: the span of every token and whether it is a
+    compound member."""
+    return tuple((t.start, t.end, t.compound_with_next) for t in toks)
 
 
 _AGREE_SKIP = frozenset(("na", "ca", "eva", "tu", "hi", "api", "iva", "vA", "ha", "sma"))

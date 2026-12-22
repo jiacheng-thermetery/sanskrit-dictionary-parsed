@@ -51,7 +51,7 @@ or            tad m./n.  abl. sg.
                 śāri   member                 a particular bird
                 putra  member                 son
                 -      ending  su (voc. sg.)  O ...!
-                means  Sariputra, one of the chief disciples of the Buddha [builtin]
+                means  Sariputra, a foremost disciple of the Buddha, famed for wisdom [builtin]
 aprāptitvāt   aprāptitva n.  abl. sg.
                 aprāpti  stem                                   non-attainment; non-acquisition
                 tva      taddhita  tva (abstract noun in -tva)  -ness
@@ -253,20 +253,20 @@ Measured on this checkout, with the tools in `tools/`.
 
 | test | what is counted | result |
 |---|---|---|
-| DCS dev, strict word F1 | predicted words that match a gold word, compounds split exactly as DCS splits them | 0.9337 |
-| DCS dev, lenient word F1 | as above, and a different granularity of the same word (`avalokiteśvara` or `avalokita īśvara`) is forgiven | 0.9837 |
+| DCS dev, strict word F1 | predicted words that match a gold word, compounds split exactly as DCS splits them | 0.9338 |
+| DCS dev, lenient word F1 | as above, and a different granularity of the same word (`avalokiteśvara` or `avalokita īśvara`) is forgiven | 0.9836 |
 | DCS dev, lemma | of the words found correctly, those whose first reading has the right lemma | 0.9770 |
-| DCS dev, lines exact | lines whose predicted words are exactly the gold's (strict) | 0.7047 (0.6908 when the compound flag must agree too) |
-| DCS dev, lenient exact | lines exact under the lenient rule | 0.9113 |
-| DCS dev, speed | average over 2,875 lines on a shared machine | 27.2 ms a line; 17.2 ms for the 1,781 lines of up to 50 letters |
+| DCS dev, lines exact | lines whose predicted words are exactly the gold's (strict) | 0.7050 (0.6908 when the compound flag must agree too) |
+| DCS dev, lenient exact | lines exact under the lenient rule | 0.9103 |
+| DCS dev, speed | average over 2,875 lines on a shared machine | 27.3 ms a line; 17.2 ms for the 1,781 lines of up to 50 letters |
 | Bhagavadgītā 1.1-20 | 42 lines, 233 words | 233 of 233 words right, 42 of 42 lines exactly right, first-reading lemma 259 of 259 |
-| Heart Sutra, Sanskrit | 20 lines, 134 words | 133 of 134 words right, 19 of 20 lines exactly right, first-reading lemma 182 of 183 |
+| Heart Sutra, Sanskrit | 20 lines, 134 words | 134 of 134 words right, 20 of 20 lines exactly right, first-reading lemma 183 of 184 |
 | Heart Sutra, Chinese cross-check | 131 terms of Xuanzang's translation (T251), each to be found as a lemma in the Sanskrit | 120 found by lemma of a token, 129 found when the members of a compound are also counted; ordered runs in order 10 of 11 and 10 of 11 |
 
 The dev set is 2,875 lines (23,962 words) of epic, kāvya, śāstra and narrative
 prose from the Digital Corpus of Sanskrit, kept apart from the data the tables
-are counted from. By genre, strict F1 is 0.9464 (epic), 0.9354 (kāvya), 0.9214
-(narrative) and 0.9328 (śāstra).
+are counted from. By genre, strict F1 is 0.9464 (epic), 0.9357 (kāvya), 0.9215
+(narrative) and 0.9327 (śāstra).
 
 What these numbers show: how often the splitter finds the corpus's own word
 divisions on lines it was not counted from, and whether the first reading names
@@ -285,8 +285,12 @@ the right lemma. They do not show:
 - *Texts unlike these.* The two acceptance texts are short, the Bhagavadgītā
   is part of the Mahābhārata, most of which is in the data the corpus tables
   are counted from (so its score may not be an independent one), and the
-  Heart Sutra gold was written by hand for this project. They show that nothing is badly broken on two
-  familiar texts, not that the tool is 100 per cent accurate on Sanskrit.
+  Heart Sutra gold was written by hand for this project. Both were also used
+  to find and fix faults: on the first run, before anyone had looked at them,
+  the Bhagavadgītā passage had 231 of 233 words and 40 of 42 lines right, and
+  the Heart Sutra 131 of 134 words and 17 of 20 lines, with 120 of the 131
+  Chinese terms found. They show that nothing is badly broken on two familiar
+  texts, not that the tool is 100 per cent accurate on Sanskrit.
 - *Agreement with a grammarian.* Where DCS and a grammarian divide a word
   differently, the strict score follows DCS.
 
@@ -299,14 +303,18 @@ line. By genre, strict F1 is 0.9368 (epic), 0.9160 (kāvya), 0.9192 (narrative),
 0.9168 (śāstra) and 0.8759 (127 lines of other texts).
 
 These figures were measured once, after all tuning, on lines never used in
-development.
+development. They are the ones to expect on a new text of these kinds; the dev
+figures above are higher because the weights were chosen on the dev lines. One
+later correction (an agreement bonus that could cut a word in two) was made
+without looking at the test lines, and the test was not run again.
 
 ## Limitations
 
 - Classical Sanskrit only. Vedic texts and Vedic forms (subjunctives, Vedic
   infinitives, accent) are not supported and the corpus tables leave them out.
-- About 70 per cent of the DCS dev lines come out with exactly the corpus's
-  words. Where the splitter is wrong it is usually in a long compound, at a
+- About 64 per cent of held-out corpus lines (70 per cent of the dev lines)
+  come out with exactly the corpus's words, 88 per cent when a different
+  cut of the same compound is forgiven. Where the splitter is wrong it is usually in a long compound, at a
   boundary where several divisions are possible, or in a rare word. Both
   readings of the printed text are available through `-k` and the `other
   division` line, which names the next best when it is close.
@@ -364,7 +372,9 @@ it uses and under what terms; in short:
 - The Digital Corpus of Sanskrit (Oliver Hellwig), CC BY 4.0: the dictionary,
   the frequency tables and the evaluation lines in `eval/` are derived from it.
   Cite it as Hellwig, Oliver: *The Digital Corpus of Sanskrit (DCS)*,
-  2010-2024, <https://github.com/OliverHellwig/sanskrit>.
+  2010-2024, <https://github.com/OliverHellwig/sanskrit>. Many of its English
+  meanings coincide in wording with Monier-Williams' dictionary; `THIRD_PARTY.md`
+  gives the measured figure.
 - Monier-Williams, Cologne Digital Sanskrit Dictionaries, CC BY-NC-SA 3.0:
   optional, built on your machine by `skt --fetch-mw`, never redistributed here.
 - `resources/builtin_glosses.tsv` and `tests/fixtures/` are this project's own

@@ -410,3 +410,11 @@ def test_f4_markup_and_etc_are_dropped_from_mw():
 def test_f20_vati_after_a_compound_member(engine):
     a = _token(engine, "paṅgvandhavad ubhayor api", "anDavat").analyses[0]
     assert a.pos == "indeclinable"
+
+
+@needs_data
+def test_agreement_bonus_does_not_cut_a_word_in_two(engine):
+    # SUnyatAyA na: the genitive/ablative with its visarga dropped, not SUnyatA + yA
+    toks = _tokens(engine, "rūpān na pṛthak śūnyatā śūnyatāyā na pṛthag rūpam")
+    assert [t.pada for t in toks] == ["rUpAt", "na", "pfTak", "SUnyatA", "SUnyatAyAs",
+                                      "na", "pfTak", "rUpam"]
