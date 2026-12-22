@@ -8,6 +8,8 @@ Hellwig, CC BY 4.0) by ``tools/build_dcs_resources.py``:
 ``freq_form``   un-sandhied inflected word, count (words seen at least twice)
 ``freq_stem``   non-final compound member, count
 ``freq_tag``    coarse tag, following tag (empty for a unigram row), count
+``freq_reading`` form, kind, lemma, coarse tag, context tag, count: which readings an
+                un-sandhied form has in the corpus (see below)
 
 The form table counts a word only where DCS gives its un-sandhied form by hand
 or where the form DCS reconstructs reproduces the printed text (see
@@ -28,8 +30,38 @@ Keys are SLP1 in kosha conventions; queries are folded the same way as the
 keys were (`canon_form`, `canon_lemma`), so ``tad``/``tat``, ``saMgam``/
 ``saNgam`` and ``pattra``/``patra`` find the same row.
 
-Loading all four tables takes about 0.1 s; nothing is read before the first
-query that needs it.
+Readings of one form
+--------------------
+``freq_reading`` answers "given this form, how likely is this lemma with this
+tag?". A *reading* is a ``(lemma, tag)`` pair, the lemma normalised as
+``sktwords.evalkit.normalize_lemma`` does (``mad`` = ``asmad``, ``tvad`` =
+``yuzmad``, final ``A`` -> ``a``), the tag from `coarse_tag`. Forms seen fewer
+than three times in all are not in the table (`Freq.reading_logp` returns
+None for them). Rows of kind ``r`` are the readings of a form; for a form that
+is frequent (200 or more) and ambiguous (two lemmas or two tags with 5 % each)
+there are also rows of kind ``p`` and ``n``: counts of the reading per tag of
+the previous / the next word (`BOS` / `EOS` at the edges of a line).
+
+Let ``N`` be the count of the form, ``K`` the number of its readings, ``c(r)``
+the count of reading ``r``, ``T = len(TAGS)``. Without context::
+
+    P(r | f) = (c(r) + ALPHA) / (N + ALPHA * (K + 1))
+
+the ``+ 1`` being one slot shared by every reading not seen with the form, so
+the probabilities of the seen readings and of that slot sum to 1. With a
+context tag the score of a reading is the naive-Bayes product::
+
+    s(r) = P(r | f) * P(prev | r, f) * P(next | r, f)
+    P(prev | r, f) = (c(r, prev) + ALPHA) / (c(r, any prev) + ALPHA * T)
+
+(the factor of a side that is not asked for is left out) and the result is
+``s(r) / (sum of s over the seen readings + s(unseen))``; the unseen slot has
+``c = 0`` everywhere, so every context factor of it is ``1 / T``. A form
+without context rows ignores the context tags.
+
+Loading the four basic tables takes about 0.1 s; nothing is read before the
+first query that needs it, and the reading table is read only by the reading
+queries.
 """
 
 from __future__ import annotations
@@ -193,6 +225,30 @@ def _read(path: Path) -> tuple[dict[str, str], list[str]]:
     return meta, lines[2:]          # line 0 is meta, line 1 the column header
 
 
+class _Entry:
+    """The readings of one form: counts, total, and the context counts if any."""
+
+    __slots__ = ("readings", "total", "prev", "next")
+
+    def __init__(self):
+        self.readings: dict[tuple[str, str], int] = {}
+        self.total = 0
+        # reading -> {neighbouring tag: count}; None for a form without context rows
+        self.prev: Optional[dict[tuple[str, str], dict[str, int]]] = None
+        self.next: Optional[dict[tuple[str, str], dict[str, int]]] = None
+
+
+def _lemma_key(lemma: str) -> str:
+    from .evalkit import normalize_lemma      # evalkit imports this module
+
+    return normalize_lemma(lemma)
+
+
+def _logsumexp(values: list[float]) -> float:
+    top = max(values)
+    return top + math.log(sum(math.exp(v - top) for v in values))
+
+
 class Freq:
     """Lazily loaded frequency tables. Each table is read on first use."""
 
@@ -206,6 +262,7 @@ class Freq:
         self._bigram: dict[tuple[str, str], int] = {}
         self._followed: dict[str, int] = {}
         self._tag_total = 0
+        self._reading: Optional[dict[str, _Entry]] = None
 
     # -- loading ----------------------------------------------------------- #
 
@@ -269,6 +326,37 @@ class Freq:
             self._tag = uni
         return self._tag
 
+    def _readings(self) -> dict[str, _Entry]:
+        if self._reading is None:
+            _, lines = _read(self._dir / "freq_reading.tsv.gz")
+            entries: dict[str, _Entry] = {}
+            for line in lines:
+                form, kind, lemma, tag, ctx, n = line.split("\t")
+                entry = entries.get(form)
+                if entry is None:
+                    entry = entries[form] = _Entry()
+                key, count = (lemma, tag), int(n)
+                if kind == "r":
+                    entry.readings[key] = count
+                    entry.total += count
+                    continue
+                side = "prev" if kind == "p" else "next"
+                by_reading = getattr(entry, side)
+                if by_reading is None:
+                    by_reading = {}
+                    setattr(entry, side, by_reading)
+                by_reading.setdefault(key, {})[ctx] = count
+            self._reading = entries
+        return self._reading
+
+    def _entry(self, form: str) -> Optional[_Entry]:
+        entries = self._readings()
+        if form.endswith("H"):
+            body = canon_form(form[:-1] + "s")[:-1]
+            found = [e for e in (entries.get(body + "s"), entries.get(body + "r")) if e]
+            return max(found, key=lambda e: e.total) if found else None
+        return entries.get(canon_form(form))
+
     # -- queries ----------------------------------------------------------- #
 
     def lemma_logp(self, lemma: str, pos: Optional[str] = None) -> float:
@@ -307,6 +395,93 @@ class Freq:
             body = canon_form(form[:-1] + "s")[:-1]
             return max(table.counts.get(body + "s", 0), table.counts.get(body + "r", 0))
         return table.counts.get(canon_form(form), 0)
+
+    def reading_counts(self, form: str) -> dict[tuple[str, str], int]:
+        """Counts per ``(lemma, coarse tag)`` of an un-sandhied word; ``{}`` if unseen.
+
+        Only forms seen at least 3 times are in the table. Lemmas are as
+        ``evalkit.normalize_lemma`` writes them; tags are those of `coarse_tag`.
+        """
+        entry = self._entry(form)
+        return dict(entry.readings) if entry else {}
+
+    def reading_logp(
+        self,
+        form: str,
+        lemma_keys,
+        tag: str,
+        prev_tag: Optional[str] = None,
+        next_tag: Optional[str] = None,
+    ) -> Optional[float]:
+        """Natural-log P(reading | form [, neighbouring tags]), or None.
+
+        ``lemma_keys`` is one lemma or several (an `Analysis` lemma, stem and
+        root): the reading counts as seen when any of them, normalised by
+        ``evalkit.normalize_lemma``, is a lemma the corpus gives the form with
+        this ``tag``; the best of the matching readings is returned. A reading
+        that was not seen with the form (another tag, another lemma) gets the
+        smoothed floor, the shared unseen slot of the formula in the module
+        docstring, not None. None means the form itself is not in the table
+        (seen fewer than 3 times), so the caller backs off to lemma and tag
+        statistics.
+
+        ``prev_tag`` and ``next_tag`` (`coarse_tag` values, `BOS` / `EOS` at
+        the edges) are used when the form has context rows; the formula is in
+        the module docstring.
+        """
+        entry = self._entry(form)
+        if entry is None:
+            return None
+        if isinstance(lemma_keys, str):
+            lemma_keys = (lemma_keys,)
+        keys = {_lemma_key(k) for k in lemma_keys if k}
+        denom = entry.total + ALPHA * (len(entry.readings) + 1)
+        sides = []
+        if prev_tag is not None and entry.prev is not None:
+            sides.append((entry.prev, prev_tag))
+        if next_tag is not None and entry.next is not None:
+            sides.append((entry.next, next_tag))
+
+        def score(reading: tuple[str, str]) -> float:
+            value = math.log((entry.readings[reading] + ALPHA) / denom)
+            for table, ctx in sides:
+                counts = table.get(reading, {})
+                value += math.log(
+                    (counts.get(ctx, 0) + ALPHA) / (sum(counts.values()) + ALPHA * len(TAGS))
+                )
+            return value
+
+        unseen = math.log(ALPHA / denom) - len(sides) * math.log(len(TAGS))
+        matches = [r for r in entry.readings if r[1] == tag and r[0] in keys]
+        if not matches:
+            target = unseen
+        elif not sides:
+            return max(math.log((entry.readings[r] + ALPHA) / denom) for r in matches)
+        else:
+            target = max(score(r) for r in matches)
+        if not sides:
+            return unseen
+        return target - _logsumexp([score(r) for r in entry.readings] + [unseen])
+
+    def analysis_logp(
+        self,
+        form: str,
+        analysis,
+        prev_tag: Optional[str] = None,
+        next_tag: Optional[str] = None,
+    ) -> Optional[float]:
+        """`reading_logp` for a ``sktwords.types.Analysis`` of ``form``.
+
+        The lemma keys are the analysis' lemma, stem and root; the tag is
+        ``coarse_tag(pos, case, number)``. None for a non-final compound member
+        (``pos == "stem"``: the table holds full words only) as well as for a
+        form below the table's threshold.
+        """
+        if analysis.pos == "stem":
+            return None
+        tag = coarse_tag(analysis.pos, analysis.case, analysis.number)
+        keys = (analysis.lemma, analysis.stem, analysis.root)
+        return self.reading_logp(form, keys, tag, prev_tag, next_tag)
 
     def stem_logp(self, stem: str) -> float:
         """Log-probability of ``stem`` among non-final compound members.

@@ -9,7 +9,7 @@ Input: a checkout of https://github.com/OliverHellwig/sanskrit (CC BY 4.0) with
 
 Output:
 
-    sktwords/resources/freq_{lemma,form,stem,tag}.tsv.gz   (from TRAIN only)
+    sktwords/resources/freq_{lemma,form,stem,tag,reading}.tsv.gz   (from TRAIN only)
     eval/dcs_dev.jsonl, eval/dcs_test.jsonl
 
 Run ``python tools/build_dcs_resources.py``. ``--summary FILE`` also writes what
@@ -51,7 +51,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from sktwords.evalkit import PADA_FINAL, VOWELS, sandhi_join  # noqa: E402
+from sktwords.evalkit import PADA_FINAL, VOWELS, normalize_lemma, sandhi_join  # noqa: E402
 from sktwords.freq import canon_form, canon_lemma, fold_spelling, homorganic  # noqa: E402
 
 # --------------------------------------------------------------------------- #
@@ -998,6 +998,58 @@ def _lengthen_last_a(stem: str) -> str:
 
 
 # --------------------------------------------------------------------------- #
+# Readings of one form
+# --------------------------------------------------------------------------- #
+
+BOS_TAG, EOS_TAG = "<s>", "</s>"
+READING_MIN_FORM = 3         # a form is kept when seen this often in total
+CONTEXT_MIN_FORM = 200       # context rows only for forms at least this frequent ...
+CONTEXT_MIN_SHARE = 0.05     # ... with two lemmas or two tags holding this share each
+_KIND_ORDER = {"r": 0, "p": 1, "n": 2}
+
+
+def ambiguous(readings: Counter) -> bool:
+    """True when two lemmas, or two coarse tags, each hold `CONTEXT_MIN_SHARE` of a form.
+
+    ``readings`` maps ``(lemma, tag)`` to a count.
+    """
+    total = sum(readings.values())
+    if total < CONTEXT_MIN_FORM:
+        return False
+    by_lemma: Counter = Counter()
+    by_tag: Counter = Counter()
+    for (lemma, tag), n in readings.items():
+        by_lemma[lemma] += n
+        by_tag[tag] += n
+    bar = CONTEXT_MIN_SHARE * total
+    return sum(n >= bar for n in by_lemma.values()) >= 2 or sum(n >= bar for n in by_tag.values()) >= 2
+
+
+def reading_rows(
+    reading: Counter, before: Counter, after: Counter, minimum: int = READING_MIN_FORM
+) -> tuple[list[tuple], list[str]]:
+    """Rows of ``freq_reading`` and the forms that got context rows.
+
+    ``reading`` maps ``(form, lemma, tag)`` to a count; ``before`` and ``after``
+    map ``(form, lemma, tag, neighbouring tag)`` to a count. A row is
+    ``(form, kind, lemma, tag, context tag, count)`` with kind ``r`` (the
+    reading itself), ``p`` (tag before) or ``n`` (tag after). Forms seen fewer
+    than ``minimum`` times in all are left out.
+    """
+    per_form: dict[str, Counter] = defaultdict(Counter)
+    for (form, lemma, tag), n in reading.items():
+        per_form[form][(lemma, tag)] += n
+    kept = {f for f, c in per_form.items() if sum(c.values()) >= minimum}
+    context = {f for f in kept if ambiguous(per_form[f])}
+    rows = [(f, "r", lemma, tag, "", n) for (f, lemma, tag), n in reading.items() if f in kept]
+    for kind, table in (("p", before), ("n", after)):
+        rows += [(f, kind, lemma, tag, ctx, n)
+                 for (f, lemma, tag, ctx), n in table.items() if f in context]
+    rows.sort(key=lambda r: (r[0], _KIND_ORDER[r[1]], -r[5], r[2], r[3], r[4]))
+    return rows, sorted(context)
+
+
+# --------------------------------------------------------------------------- #
 # Output
 # --------------------------------------------------------------------------- #
 
@@ -1094,6 +1146,9 @@ def main(argv=None) -> int:
     tag_uni: Counter = Counter()
     tag_bi: Counter = Counter()
     form_pos: dict[str, Counter] = defaultdict(Counter)
+    reading_freq: Counter = Counter()   # (form, lemma, tag)
+    reading_before: Counter = Counter() # (form, lemma, tag, tag before)
+    reading_after: Counter = Counter()  # (form, lemma, tag, tag after)
     checker = Checker()
     stats = {s: Counter() for s in ("train", "dev", "test")}
     texts_in = {s: set() for s in ("train", "dev", "test")}
@@ -1131,6 +1186,7 @@ def main(argv=None) -> int:
                     train_lines.add(line.text)
                     prev_tag = "<s>"
                     tag_uni["<s>"] += 1
+                    line_tags: list[str | None] = []
                     for t in line.toks:
                         if t.klemma:
                             lemma_freq[(canon_lemma(t.klemma),
@@ -1145,6 +1201,7 @@ def main(argv=None) -> int:
                         elif t.form:
                             st["unchecked_forms_left_out"] += 1
                         tag = coarse_tag(t.upos, t.feats)
+                        line_tags.append(tag)
                         if tag is None:
                             prev_tag = None
                             continue
@@ -1155,6 +1212,21 @@ def main(argv=None) -> int:
                     if prev_tag is not None:
                         tag_bi[(prev_tag, "</s>")] += 1
                     tag_uni["</s>"] += 1
+                    # Readings: a full word with a verified form, a lemma and a tag.
+                    last = len(line.toks) - 1
+                    for i, t in enumerate(line.toks):
+                        tag = line_tags[i]
+                        if (tag is None or t.cpd or not t.klemma or not t.form
+                                or not (t.verified or not t.recon)):
+                            continue
+                        key = (canon_form(t.form), normalize_lemma(t.klemma), tag)
+                        reading_freq[key] += 1
+                        before = BOS_TAG if i == 0 else line_tags[i - 1]
+                        after = EOS_TAG if i == last else line_tags[i + 1]
+                        if before is not None:
+                            reading_before[key + (before,)] += 1
+                        if after is not None:
+                            reading_after[key + (after,)] += 1
                     continue
                 n = len(line.toks)
                 if not MIN_TOKENS <= n <= MAX_TOKENS:
@@ -1203,12 +1275,17 @@ def main(argv=None) -> int:
 
     # ---- frequency tables -------------------------------------------------- #
     tables = {}
+    context_forms: list[str] = []
     if not args.eval_only:
         form_table = _fold_keys(form_freq)
         stem_table = _fold_keys(stem_freq)
         tag_rows = [(t, "", n) for t, n in by_count(tag_uni)]
         tag_rows += [(k[0], k[1], n) for k, n in by_count(tag_bi)]
+        reading_table, context_forms = reading_rows(reading_freq, reading_before, reading_after)
         for name, total, types, header, rows in (
+            ("freq_reading", sum(r[5] for r in reading_table if r[1] == "r"),
+             len({r[0] for r in reading_table}), "form\tkind\tlemma\ttag\tcontext\tcount",
+             reading_table),
             ("freq_lemma", sum(lemma_freq.values()), len(lemma_freq), "lemma\tpos\tcount",
              [(k[0], k[1], n) for k, n in by_count(lemma_freq)]),
             ("freq_form", sum(form_table.values()), len(form_table), "form\tcount",
@@ -1219,6 +1296,7 @@ def main(argv=None) -> int:
         ):
             write_tsv_gz(resources / f"{name}.tsv.gz", total, types, header, rows)
             tables[name] = {"rows": len(rows), "total": total, "types": types}
+        tables["freq_reading"]["context_forms"] = len(context_forms)
 
     summary = {
         "source": "Digital Corpus of Sanskrit (Oliver Hellwig), CC BY 4.0",
@@ -1242,6 +1320,7 @@ def main(argv=None) -> int:
         } if not args.eval_only else None,
         "form_check": dict(sorted(checker.stats.items())),
         "tables": tables,
+        "reading_context_forms": context_forms,
     }
     if args.summary:
         Path(args.summary).parent.mkdir(parents=True, exist_ok=True)

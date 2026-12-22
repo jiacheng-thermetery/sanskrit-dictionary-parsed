@@ -334,6 +334,11 @@ convention:
 - a final voiced stop is devoiced (`tad` = `tat`)
 - an initial avagraha is `a`
 - `C` = `cC` after a vowel; `ttr` = `tr`, `ttv` = `tv` (`pattra` = `patra`)
+- the whole words `sa`, `eza`, `Bo` equal `sas`, `ezas`, `Bos`: the gold mixes
+  the two spellings of the same word. A non-final compound member (`sa-` "with") is
+  exempt (`normalize_form(w, member=True)`; `score_line` passes the gold `cpd`
+  and the predicted `compound_with_next`). This raised the dev strict F1 of the
+  segmenter by 0.0019 (0.9242 to 0.9261) and the lenient F1 by 0.0020.
 
 Lemmas are compared after `normalize_lemma`: the same spelling rules (a final
 `s` or `r` is kept), the pronoun stems of DCS and the kosha equated (`mad` =
@@ -352,6 +357,17 @@ any of the predicted keys. The pronoun rule means a prediction of the root
 | `lenient_precision`, `lenient_recall`, `lenient_f1`, `lenient_sentence_exact` | as above, forgiving granularity (next paragraph) |
 | `lemma_accuracy` | share of strictly correct words whose lemma also matches; `lemma_scored_words` is the denominator |
 | `lines`, `gold_words`, `pred_words` | counts |
+
+By default a word is correct when its form matches, whatever its
+`compound_with_next` flag. `score_line(pred, gold, flags=True)`,
+`aggregate(scores, flags=True)` and `evaluate(path, segment, flags=True)` also
+require the flag to agree with the gold's `cpd` for a word to count in the
+strict scores (`precision`, `recall`, `f1`) and in `sentence_exact`; a
+prediction without a flag counts as `False`. The lenient scores and the lemma
+score are unchanged by it, and the result carries `"flags": True`.
+`aggregate(flags=True)` raises `ValueError` for scores made without the flag.
+On the dev set the strict F1 of the segmenter falls from 0.926 to 0.923 and
+`sentence_exact` from 0.677 to 0.663 under `flags=True`.
 
 How finely a compound is split is partly convention: DCS splits every
 compound to its smallest members, an analyzer may know `rAjapuruza` as a
@@ -374,7 +390,7 @@ scoring only, not for analysis.
 
 ## Frequency tables
 
-`sktwords/resources/freq_*.tsv.gz` (0.9 MB together), read by
+`sktwords/resources/freq_*.tsv.gz` (1.7 MB together), read by
 `sktwords.freq.Freq`. Each file starts with `# total=<N> types=<V>`, the
 number of training words and of distinct items behind the table, then a
 header line, then rows sorted by falling count.
@@ -385,6 +401,21 @@ header line, then rows sorted by falling count.
 | `freq_form` | 115,054 | un-sandhied full word, count; the 105,217 words seen once are left out but counted in `N` and `V` |
 | `freq_stem` | 27,573 | non-final compound member, count |
 | `freq_tag` | 843 | tag, following tag (empty for a unigram), count |
+| `freq_reading` | 138,134 | form, kind, lemma, tag, context tag, count (below) |
+
+`freq_reading` (0.83 MB) holds, for every un-sandhied form seen at least 3
+times (same training portion and the same form-verification policy as
+`freq_form`; 82,468 forms, 3,322,549 words), the counts per reading, that is per
+`(lemma, coarse tag)`; rows of kind `r`. Tokens without a coarse tag
+(un-annotated words) and non-final compound members are not counted. Lemmas are
+stored as `normalize_lemma` writes them (so `asmat`, `yuzmat`, `tat`: a final
+voiced stop is devoiced), and a caller matches an `Analysis` by trying its
+lemma, stem and root. For the 595 forms that are frequent (200 or more) and
+ambiguous (two lemmas or two tags with 5 % of the form each) there are also
+rows of kind `p` and `n`: counts of the reading per coarse tag of the previous
+and of the next word (`<s>` / `</s>` at the edges; a neighbour without a tag
+is not counted). `Freq.reading_logp` combines them as documented in
+`sktwords/freq.py`.
 
 Keys are folded as queries are (`canon_form`, `canon_lemma`): kosha
 conventions, with `tt` before `r`/`v` simplified. Tags are `V`, `ABS`, `INF`,

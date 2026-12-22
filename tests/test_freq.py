@@ -276,3 +276,165 @@ def test_probabilities_sum_to_at_most_one():
     # What is left belongs to the unlisted words: those seen once and the unseen.
     unlisted = table.types - len(table.counts) + 1
     assert seen + unlisted * math.exp(f.unseen_logp("form")) < 1.0
+
+
+# --------------------------------------------------------------------------- #
+# Readings of one form
+# --------------------------------------------------------------------------- #
+
+def write_reading_table(directory, rows):
+    """A ``freq_reading.tsv.gz`` holding ``rows`` (form, kind, lemma, tag, context, count)."""
+    with gzip.open(directory / "freq_reading.tsv.gz", "wt", encoding="utf-8") as f:
+        f.write("# total=0 types=0\nform\tkind\tlemma\ttag\tcontext\tcount\n")
+        for row in rows:
+            f.write("\t".join(str(x) for x in row) + "\n")
+
+
+@pytest.fixture
+def toy(tmp_path):
+    rows = [
+        ("te", "r", "yuzmat", "dat.sg", "", 60),
+        ("te", "r", "tat", "nom.pl", "", 40),
+        ("te", "p", "yuzmat", "dat.sg", "V", 30),
+        ("te", "p", "yuzmat", "dat.sg", "IND", 30),
+        ("te", "p", "tat", "nom.pl", "IND", 40),
+        ("te", "n", "yuzmat", "dat.sg", "V", 60),
+        ("te", "n", "tat", "nom.pl", "V", 10),
+        ("te", "n", "tat", "nom.pl", "IND", 30),
+        ("rare", "r", "rAma", "nom.sg", "", 5),
+    ]
+    write_reading_table(tmp_path, rows)
+    return Freq(tmp_path)
+
+
+def test_reading_counts(toy):
+    assert toy.reading_counts("te") == {("yuzmat", "dat.sg"): 60, ("tat", "nom.pl"): 40}
+    assert toy.reading_counts("unknown") == {}
+    toy.reading_counts("te")["x", "y"] = 1               # a copy, not the table
+    assert len(toy.reading_counts("te")) == 2
+
+
+def test_reading_logp_without_context(toy):
+    denom = 100 + ALPHA * 3
+    assert toy.reading_logp("te", "yuzmad", "dat.sg") == pytest.approx(math.log(60.5 / denom))
+    assert toy.reading_logp("te", ("zzz", "tad"), "nom.pl") == pytest.approx(math.log(40.5 / denom))
+    # the seen readings and the shared unseen slot make up 1
+    unseen = toy.reading_logp("te", "yuzmad", "gen.sg")
+    assert unseen == pytest.approx(math.log(ALPHA / denom))
+    total = math.exp(toy.reading_logp("te", "yuzmad", "dat.sg")) \
+        + math.exp(toy.reading_logp("te", "tad", "nom.pl")) + math.exp(unseen)
+    assert total == pytest.approx(1.0)
+
+
+def test_reading_logp_unseen_reading_is_floor_not_none(toy):
+    floor = toy.reading_logp("te", "yuzmad", "nom.pl")      # lemma seen, tag not with it
+    assert floor is not None
+    assert toy.reading_logp("te", "nara", "nom.pl") == pytest.approx(floor)
+    assert toy.reading_logp("absent", "tad", "nom.pl") is None
+    assert toy.reading_logp("rare", "rAma", "nom.sg") is not None   # 5 >= 3: a row means "kept"
+
+
+def test_reading_logp_normalises_lemma_keys(toy):
+    assert toy.reading_logp("te", "tvad", "dat.sg") == toy.reading_logp("te", "yuzmad", "dat.sg")
+    assert toy.reading_logp("te", [], "dat.sg") == toy.reading_logp("te", "x", "dat.sg")
+
+
+def test_reading_logp_with_context_is_naive_bayes(toy):
+    t = len(TAGS)
+    denom = 100 + ALPHA * 3
+
+    def score(prior, prev_n, prev_total, next_n, next_total):
+        return (math.log((prior + ALPHA) / denom)
+                + math.log((prev_n + ALPHA) / (prev_total + ALPHA * t))
+                + math.log((next_n + ALPHA) / (next_total + ALPHA * t)))
+
+    a = score(60, 30, 60, 60, 60)           # yuzmad, after IND, before V
+    b = score(40, 40, 40, 10, 40)           # tad
+    unseen = math.log(ALPHA / denom) - 2 * math.log(t)
+    z = math.exp(a) + math.exp(b) + math.exp(unseen)
+    got = toy.reading_logp("te", "yuzmad", "dat.sg", prev_tag="IND", next_tag="V")
+    assert got == pytest.approx(a - math.log(z))
+    got_b = toy.reading_logp("te", "tad", "nom.pl", prev_tag="IND", next_tag="V")
+    assert got_b == pytest.approx(b - math.log(z))
+    assert got > got_b
+    # a different context gives a different order: before IND only tad was seen
+    assert (toy.reading_logp("te", "tad", "nom.pl", next_tag="IND")
+            > toy.reading_logp("te", "yuzmad", "dat.sg", next_tag="IND"))
+    assert (toy.reading_logp("te", "tad", "nom.pl")
+            < toy.reading_logp("te", "yuzmad", "dat.sg"))
+    # one side only; probabilities sum to 1 with the unseen slot
+    p1 = [toy.reading_logp("te", k, g, next_tag="V")
+          for k, g in (("yuzmad", "dat.sg"), ("tad", "nom.pl"), ("q", "voc.sg"))]
+    assert sum(math.exp(x) for x in p1) == pytest.approx(1.0)
+
+
+def test_context_ignored_for_form_without_context_rows(toy):
+    assert (toy.reading_logp("rare", "rAma", "nom.sg", prev_tag="V", next_tag=EOS)
+            == toy.reading_logp("rare", "rAma", "nom.sg"))
+
+
+def test_analysis_logp(toy):
+    a = types.Analysis(pada="te", pos="nominal", lemma="yuzmad", case="dat", number="sg")
+    assert toy.analysis_logp("te", a) == toy.reading_logp("te", "yuzmad", "dat.sg")
+    b = types.Analysis(pada="te", pos="participle", lemma="x", stem="tad", root="y",
+                       case="nom", number="pl")
+    assert toy.analysis_logp("te", b) == toy.reading_logp("te", "tad", "nom.pl")
+    assert toy.analysis_logp("te", a, prev_tag="IND") == toy.reading_logp(
+        "te", "yuzmad", "dat.sg", prev_tag="IND")
+    member = types.Analysis(pada="te", pos="stem", lemma="te")
+    assert toy.analysis_logp("te", member) is None
+    assert toy.analysis_logp("absent", a) is None
+
+
+def test_reading_table_is_lazy(toy, tmp_path):
+    fresh = Freq(tmp_path / "nowhere")                  # no file: nothing is read until asked
+    with pytest.raises(FileNotFoundError):
+        fresh.reading_counts("te")
+
+
+needs_reading = pytest.mark.skipif(
+    not (RESOURCES / "freq_reading.tsv.gz").exists(), reason="reading table not built"
+)
+
+
+@needs_reading
+def test_packaged_reading_table():
+    freq = get_freq()
+    te = freq.reading_counts("te")
+    assert te and sum(te.values()) >= 200
+    lemmas = {lemma for lemma, _ in te}
+    assert {"yuzmat", "tat"} <= lemmas
+    assert freq.reading_counts("rAmaH") == freq.reading_counts("rAmas")
+    assert freq.reading_counts("zzzzqq") == {}
+    assert freq.reading_logp("zzzzqq", "x", "V") is None
+    # every lemma of the table is normalised as the scorer normalises it
+    from sktwords.evalkit import normalize_lemma
+    assert all(normalize_lemma(lemma) == lemma for lemma, _ in te)
+    # every tag is of the closed set
+    assert all(tag in TAGS for _, tag in te)
+
+
+@needs_reading
+def test_packaged_context_changes_the_ranking():
+    freq = get_freq()
+    pron = freq.reading_logp("te", "yuzmad", "dat.sg")
+    plain = freq.reading_logp("te", "tad", "nom.pl")
+    assert pron is not None and plain is not None
+    # at the head of a line and before a verb te is the nominative plural of tad
+    # (the enclitic pronoun does not stand first)
+    subject = freq.reading_logp("te", "tad", "nom.pl", prev_tag=BOS, next_tag="V")
+    assert math.exp(subject) > 0.9 > math.exp(plain)
+    assert freq.reading_logp("te", "yuzmad", "gen.sg", prev_tag=BOS, next_tag="V") < math.log(0.05)
+    for form in ("te", "mA"):
+        probs = [freq.reading_logp(form, k, t, prev_tag="IND", next_tag="V")
+                 for (k, t) in freq.reading_counts(form)]
+        assert 0.0 < sum(math.exp(p) for p in probs) <= 1.0
+
+
+@needs_reading
+def test_reading_table_load_time_and_size():
+    freq = Freq()
+    start = time.perf_counter()
+    freq.reading_counts("te")
+    assert time.perf_counter() - start < 5.0
+    assert (RESOURCES / "freq_reading.tsv.gz").stat().st_size < 2_000_000

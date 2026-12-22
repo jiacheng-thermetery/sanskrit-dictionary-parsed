@@ -68,13 +68,16 @@ _LEMMA_EQUIV = {
     "ena": "enad",
 }
 _ENCLITICS = frozenset({"cit", "cana", "api"})
+# The gold writes these words now with and now without the visarga of the
+# nominative (sa / sas, eza / ezas, Bo / Bos); the pairs are one word.
+_VISARGA_PAIRS = frozenset({"sa", "eza", "Bo"})
 
 
 # --------------------------------------------------------------------------- #
 # Normalization
 # --------------------------------------------------------------------------- #
 
-def normalize_form(form: str) -> str:
+def normalize_form(form: str, member: bool = False) -> str:
     """Comparison key for an un-sandhied word.
 
     * word-final visarga, ``s`` and ``r`` all become ``H``;
@@ -82,7 +85,10 @@ def normalize_form(form: str) -> str:
     * anusvara before a stop or nasal becomes the homorganic nasal;
     * a word-final voiced stop is devoiced (``tad`` = ``tat``);
     * an initial avagraha is read as ``a``;
-    * ``C`` after a vowel is doubled, ``ttr``/``ttv`` are simplified.
+    * ``C`` after a vowel is doubled, ``ttr``/``ttv`` are simplified;
+    * the whole words ``sa``, ``eza``, ``Bo`` equal ``sas``, ``ezas``, ``Bos``
+      (the gold mixes the two spellings). A non-final compound member
+      (``member=True``) is exempt: ``sa-`` "with" is a different word.
     """
     w = form.strip()
     if not w:
@@ -100,6 +106,8 @@ def normalize_form(form: str) -> str:
     w = fold_spelling(w)
     if w[-1] in "sr" and len(w) > 1:
         w = w[:-1] + "H"
+    elif not member and w in _VISARGA_PAIRS:
+        w += "H"
     return w
 
 
@@ -352,6 +360,7 @@ class LineScore:
     lemma_ok: int
     exact: bool             # strict: the two sequences are identical
     exact_lenient: bool     # lenient: nothing left uncovered on either side
+    flagged: bool = False   # matched / exact also required the compound flag (flags=True)
 
     @property
     def precision(self) -> float:
@@ -460,20 +469,26 @@ def _gap_credit(
 _ENCLITIC_KEYS = frozenset(normalize_form(x) for x in _ENCLITICS)
 
 
-def score_line(pred: Sequence, gold: Sequence) -> LineScore:
+def score_line(pred: Sequence, gold: Sequence, flags: bool = False) -> LineScore:
     """Compare one predicted segmentation with the gold words of one line.
 
     ``pred`` holds ``(pada, lemma)`` or ``(pada, lemma, compound_with_next)``
     items; ``gold`` holds `GoldWord` objects or the dicts of the JSONL file.
+
+    With ``flags=True`` a word counts in the strict score (``matched``) and in
+    ``exact`` only when its compound flag also agrees with the gold's ``cpd``
+    (a prediction without a flag counts as ``False``). The lenient score and
+    the lemma score are the same with or without it.
     """
     gwords = [_as_gold(g) for g in gold]
-    gf = [normalize_form(g.form) for g in gwords]
+    gf = [normalize_form(g.form, g.cpd) for g in gwords]
     praw, pforms, plemmas, pflags = [], [], [], []
     for item in pred:
+        flag = bool(item[2]) if len(item) > 2 and item[2] is not None else None
         praw.append(_kosha_final(item[0]))
-        pforms.append(normalize_form(item[0]))
+        pforms.append(normalize_form(item[0], bool(flag)))
         plemmas.append(item[1] if len(item) > 1 else None)
-        pflags.append(bool(item[2]) if len(item) > 2 and item[2] is not None else None)
+        pflags.append(flag)
 
     pairs = _lcs(gf, pforms)
     lemma_total = lemma_ok = 0
@@ -496,22 +511,40 @@ def score_line(pred: Sequence, gold: Sequence) -> LineScore:
             gold_ok += g_add
             pred_ok += p_add
 
+    if flags:
+        gkeys = [(f, g.cpd) for f, g in zip(gf, gwords)]
+        pkeys = [(f, bool(c)) for f, c in zip(pforms, pflags)]
+        strict_pairs = _lcs(gkeys, pkeys)
+        exact = gkeys == pkeys
+    else:
+        strict_pairs = pairs
+        exact = gf == pforms
+
     return LineScore(
         n_gold=len(gf),
         n_pred=len(pforms),
-        matched=len(pairs),
+        matched=len(strict_pairs),
         gold_ok=gold_ok,
         pred_ok=pred_ok,
         lemma_total=lemma_total,
         lemma_ok=lemma_ok,
-        exact=gf == pforms,
+        exact=exact,
         exact_lenient=gold_ok == len(gf) and pred_ok == len(pforms),
+        flagged=flags,
     )
 
 
-def aggregate(scores: Iterable[LineScore]) -> dict:
-    """Corpus-level numbers (micro-averaged over words) from per-line scores."""
+def aggregate(scores: Iterable[LineScore], flags: bool = False) -> dict:
+    """Corpus-level numbers (micro-averaged over words) from per-line scores.
+
+    ``flags=True`` states that the scores were made by ``score_line(...,
+    flags=True)`` (so strict and exact need the compound flag); it raises
+    ValueError for a score that was not, and adds ``"flags": True`` to the
+    result. Without it the numbers are as before.
+    """
     scores = list(scores)
+    if flags and not all(s.flagged for s in scores):
+        raise ValueError("aggregate(flags=True) needs scores made with score_line(flags=True)")
     n_gold = sum(s.n_gold for s in scores)
     n_pred = sum(s.n_pred for s in scores)
     matched = sum(s.matched for s in scores)
@@ -526,7 +559,7 @@ def aggregate(scores: Iterable[LineScore]) -> dict:
 
     p, r = ratio(matched, n_pred), ratio(matched, n_gold)
     lp, lr = ratio(pred_ok, n_pred), ratio(gold_ok, n_gold)
-    return {
+    out = {
         "lines": lines,
         "gold_words": n_gold,
         "pred_words": n_pred,
@@ -541,17 +574,24 @@ def aggregate(scores: Iterable[LineScore]) -> dict:
         "lemma_accuracy": ratio(lemma_ok, lemma_total),
         "lemma_scored_words": lemma_total,
     }
+    if flags:
+        out["flags"] = True
+    return out
 
 
 def evaluate(
     path: Union[str, Path],
     segment: Callable[[str], Sequence],
     limit: Optional[int] = None,
+    flags: bool = False,
 ) -> dict:
-    """Run ``segment(surface)`` over an evaluation file and aggregate the scores."""
+    """Run ``segment(surface)`` over an evaluation file and aggregate the scores.
+
+    ``flags`` is passed to `score_line`.
+    """
     scores = []
     for n, line in enumerate(iter_eval(path)):
         if limit is not None and n >= limit:
             break
-        scores.append(score_line(segment(line.surface), line.gold))
-    return aggregate(scores)
+        scores.append(score_line(segment(line.surface), line.gold, flags))
+    return aggregate(scores, flags)

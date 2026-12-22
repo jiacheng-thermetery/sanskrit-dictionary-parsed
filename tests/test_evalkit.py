@@ -703,3 +703,104 @@ def test_eval_files_are_what_the_builder_writes(tmp_path):
                       "--resources", str(tmp_path / "res")]) == 0
     for path in EVAL_FILES:
         assert (tmp_path / path.name).read_bytes() == path.read_bytes(), path.name
+
+
+# --------------------------------------------------------------------------- #
+# sa / sas, and the compound flag in the strict score
+# --------------------------------------------------------------------------- #
+
+@pytest.mark.parametrize("a, b", [("sa", "sas"), ("eza", "ezas"), ("Bo", "Bos"), ("sa", "saH")])
+def test_gold_visarga_pairs_are_one_word(a, b):
+    assert normalize_form(a) == normalize_form(b)
+    s = score_line([(a, "tad")], [g(b, "tad")])
+    assert s.matched == 1 and s.exact
+
+
+@pytest.mark.parametrize("word", ["sama", "ezA", "Boga", "tasya", "s", "so"])
+def test_visarga_pairs_are_only_those_words(word):
+    assert normalize_form(word) == word
+
+
+def test_compound_member_sa_is_not_sas():
+    assert normalize_form("sa", member=True) != normalize_form("sas")
+    gold = [g("sa", "sa", cpd=True), g("kAma", "kAma")]
+    assert score_line([("sas", "tad"), ("kAma", "kAma")], gold).matched == 1
+    assert score_line([("sa", "sa", True), ("kAma", "kAma", False)], gold).matched == 2
+
+
+FLAGGED = [g("rAja", "rAja", cpd=True), g("putra", "putra"), g("gacCati", "gam")]
+
+
+def test_flags_default_changes_nothing():
+    pred = [("rAja", "rAja"), ("putra", "putra"), ("gacCati", "gam")]
+    assert score_line(pred, FLAGGED) == score_line(pred, FLAGGED, flags=False)
+    wrong = [("rAja", "rAja", False), ("putra", "putra", True), ("gacCati", "gam", False)]
+    plain = score_line(wrong, FLAGGED)
+    assert plain.matched == 3 and plain.exact and not plain.flagged
+
+
+def test_flags_require_the_compound_flag_in_strict_and_exact():
+    good = [("rAja", "rAja", True), ("putra", "putra", False), ("gacCati", "gam", False)]
+    s = score_line(good, FLAGGED, flags=True)
+    assert s.matched == 3 and s.exact and s.flagged
+    wrong = [("rAja", "rAja", False), ("putra", "putra", True), ("gacCati", "gam", False)]
+    s = score_line(wrong, FLAGGED, flags=True)
+    assert s.matched == 1 and not s.exact
+    assert (s.gold_ok, s.pred_ok) == (3, 3)               # lenient numbers do not move
+    assert s.lemma_total == 3
+    # a missing flag counts as False
+    s = score_line([("rAja", "rAja"), ("putra", "putra"), ("gacCati", "gam")], FLAGGED, flags=True)
+    assert s.matched == 2 and not s.exact
+
+
+def test_flags_in_aggregate_and_evaluate(tmp_path):
+    wrong = [("rAja", "rAja", False), ("putra", "putra", False), ("gacCati", "gam", False)]
+    plain = aggregate([score_line(wrong, FLAGGED)])
+    assert "flags" not in plain
+    flagged = aggregate([score_line(wrong, FLAGGED, flags=True)], flags=True)
+    assert flagged["flags"] is True
+    assert flagged["recall"] == pytest.approx(2 / 3) and plain["recall"] == 1.0
+    assert flagged["lenient_f1"] == plain["lenient_f1"]
+    with pytest.raises(ValueError):
+        aggregate([score_line(wrong, FLAGGED)], flags=True)
+    path = tmp_path / "e.jsonl"
+    path.write_text(json.dumps({"id": "1", "surface": "rAjaputro gacCati", "gold": [
+        {"form": "rAja", "lemma": "rAja", "cpd": True}, {"form": "putra", "lemma": "putra"},
+        {"form": "gacCati", "lemma": "gam"}]}) + "\n")
+    assert evaluate(path, lambda _: wrong)["f1"] == 1.0
+    assert evaluate(path, lambda _: wrong, flags=True)["recall"] == pytest.approx(2 / 3)
+
+
+# --------------------------------------------------------------------------- #
+# Builder: the reading table
+# --------------------------------------------------------------------------- #
+
+def test_ambiguous_forms():
+    tool = load_tool()
+    from collections import Counter
+    two_lemmas = Counter({("a", "nom.sg"): 150, ("b", "nom.sg"): 60})
+    two_tags = Counter({("a", "nom.sg"): 150, ("a", "acc.sg"): 60})
+    one_main = Counter({("a", "nom.sg"): 190, ("b", "nom.sg"): 5, ("a", "acc.sg"): 5})
+    rare = Counter({("a", "nom.sg"): 100, ("b", "nom.sg"): 90})
+    assert tool.ambiguous(two_lemmas) and tool.ambiguous(two_tags)
+    assert not tool.ambiguous(one_main)          # 5 of 200 is under 5 %... 2.5 %
+    assert not tool.ambiguous(rare)              # fewer than 200 in all
+
+
+def test_reading_rows():
+    tool = load_tool()
+    from collections import Counter
+    reading = Counter({("te", "yuzmad", "dat.sg"): 150, ("te", "tad", "nom.pl"): 80,
+                       ("rAmas", "rAma", "nom.sg"): 300, ("rare", "x", "V"): 2,
+                       ("few", "x", "V"): 3})
+    before = Counter({("te", "yuzmad", "dat.sg", "V"): 150, ("te", "tad", "nom.pl", "<s>"): 80,
+                      ("rAmas", "rAma", "nom.sg", "V"): 300})
+    after = Counter({("te", "yuzmad", "dat.sg", "</s>"): 150})
+    rows, context = tool.reading_rows(reading, before, after)
+    assert context == ["te"]
+    forms = {r[0] for r in rows}
+    assert forms == {"te", "rAmas", "few"}                  # "rare" has 2 < 3
+    assert ("te", "p", "tad", "nom.pl", "<s>", 80) in rows
+    assert ("te", "n", "yuzmad", "dat.sg", "</s>", 150) in rows
+    assert not [r for r in rows if r[0] == "rAmas" and r[1] != "r"]   # not ambiguous
+    assert rows == sorted(rows, key=lambda r: (r[0], "rpn".index(r[1]), -r[5], r[2], r[3], r[4]))
