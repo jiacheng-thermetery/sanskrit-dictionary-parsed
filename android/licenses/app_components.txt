@@ -1,0 +1,22 @@
+Other parts of this app
+=======================
+
+Under the Apache License 2.0, whose text is in this app:
+
+  AndroidX core, webkit and the AndroidX libraries they need     The Android Open Source Project
+  Kotlin standard library, coroutines, JetBrains annotations     JetBrains and Kotlin contributors
+  JSpecify annotations                                           The JSpecify Authors
+  ListenableFuture (from Guava)                                  The Guava Authors
+
+cacert.pem, a list of certificate authorities that comes with Chaquopy, is from the
+certifi package and Mozilla's root store, under the Mozilla Public License 2.0, whose
+text is in this app. Source: https://pypi.org/project/certifi/. This app makes no
+connections and does not use it.
+
+This app contains vidyut, compiled for Android, and four files of the release "data-0.4.0"
+of the vidyut project, https://github.com/ambuda-org/vidyut: the kosha (padas.fst and
+registry.msgpack), the list of roots (dhatupatha.tsv) and the sandhi rules (rules.csv).
+What is known of the licence of these files is under "Dictionary, corpus and grammar
+data"; for the kosha its source states none. In the same place is the licence of the
+Digital Corpus of Sanskrit (CC BY 4.0), from which the dictionary and the frequency
+tables are derived. Monier-Williams' dictionary, mentioned there, is not in this app.

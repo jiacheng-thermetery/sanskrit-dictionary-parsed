@@ -1,0 +1,23 @@
+# Gradle and Android build output
+.gradle/
+.kotlin/
+build/
+app/build/
+app/.cxx/
+local.properties
+captures/
+
+# Locally built wheels and downloaded archives
+wheels/
+downloads/
+*.whl
+*.zip
+*.tar.gz
+
+# Packages and signing keys
+*.apk
+*.aab
+*.apks
+*.jks
+*.keystore
+keystore.properties

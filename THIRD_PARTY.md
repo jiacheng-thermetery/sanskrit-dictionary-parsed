@@ -12,10 +12,29 @@ whether this project redistributes it.
 | Monier-Williams Sanskrit-English Dictionary (Cologne Digital Sanskrit Dictionaries) | CC BY-NC-SA 3.0 | optional extra definitions | No |
 | `tests/fixtures` | project's own work | gold word divisions of two public-domain texts | Yes |
 
+The last column is about this repository and the Python package. The Android app (`android/`) is
+different: see the next section.
+
+## What the Android app contains
+
+An APK built from `android/` redistributes more than this repository does:
+
+- vidyut 0.4.0, compiled for Android (MIT), with the Rust libraries it is made of;
+- four of vidyut's data files, unchanged: `kosha/padas.fst`, `kosha/registry.msgpack`,
+  `prakriya/dhatupatha.tsv` and `sandhi/rules.csv`; and an index of word stems and a small
+  supplementary kosha that sktwords computes with vidyut;
+- the DCS dictionary and frequency tables in the derived form described below (CC BY 4.0);
+- Python, Chaquopy, AndroidX and Kotlin, whose licences are in the app under About, Licences.
+
+It contains nothing of the Monier-Williams files. **The licence of `kosha/padas.fst` is not stated
+by its source** (see below). For an app you build for yourself that hardly matters; before you give
+an APK to others or publish it, ask the vidyut project under which terms that file may be passed on.
+
 ## vidyut 0.4.0
 
 - Python package `vidyut`, version 0.4.0, from ambuda.org (the Ambuda project).
-- It is a dependency, installed with pip. Nothing of it is copied into this repository.
+- It is a dependency, installed with pip. Nothing of it is copied into this repository. The Android
+  app contains it.
 - Licence, as found: the installed package metadata (`importlib.metadata`, `pip show vidyut`)
   has empty `License`, `License-Expression` and `Author` fields and no licence classifier.
   The package does ship a licence file, `vidyut-0.4.0.dist-info/licenses/LICENSE.md`, which is the
@@ -23,7 +42,7 @@ whether this project redistributes it.
 - The data files that vidyut needs at run time are not part of the pip package. sktwords downloads
   `data-0.4.0.zip` from the vidyut GitHub release `py-0.4.0` into `data/vidyut` when you run the
   setup step (`sktwords.setup_data.ensure_vidyut_data`). `data/` is git-ignored and is not
-  redistributed by this project. The README inside the unpacked `prakriya` directory says most of
+  part of this repository; the Android app does contain four of the files (see above). The README inside the unpacked `prakriya` directory says most of
   its files came from ashtadhyayi.com and are shared with vidyut under an MIT licence; the README
   inside `chandas` names the sources of the metre list. The unpacked archive has no licence file of
   its own, and the licence of `kosha/padas.fst` is not stated in the files that were checked.

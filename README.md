@@ -126,10 +126,12 @@ meanings, marked `[mw]`. That data is licensed CC BY-NC-SA 3.0 (non-commercial,
 share-alike), so it is not bundled and not downloaded unless you ask. Treat
 output that contains `[mw]` text under that licence.
 
-The very first analysis after `skt --setup` also builds a cache of compound
-stems in `data/cache/stems`; that happens once, takes about 20 seconds, and skt
-says so on standard error. After that, the first analysis of a session takes
-about two seconds while the tables load, and a line takes tens of milliseconds.
+The very first analysis after `skt --setup` also builds its caches in
+`data/cache` (an index of compound stems and the lookup tables of the dictionary
+and the frequencies); that happens once, takes about 20 seconds, and skt says so
+on standard error. After that a run starts in under a second, a line takes tens
+of milliseconds, and the program uses about 300 MB of memory, most of it
+vidyut's word list.
 
 ## Usage
 
@@ -177,12 +179,21 @@ analysed; so are the letters f, q, w, x, z in IAST, which are a sign that a word
 is not Sanskrit. Sandhi is expected as printed (`dharmo`, `tasmāc`, `yadā
 yadā`), and so are common printers' spellings: anusvara before a vowel
 (`kathaṃ etat`) and the periphrastic perfect in two words (`cintayām āsa`).
-Dandas, digits and the avagraha are understood.
+Dandas, digits and the avagraha are understood. Typographic marks in pasted text
+are tolerated: a curly apostrophe is read as an avagraha (`rāmo’pi`), and
+quotation marks, dashes and invisible marks are dropped.
 
 The same machinery is a Python library: `sktwords.engine.Engine().analyze(text)`
 returns one `Result` per sentence, `Engine().word("rāmaḥ")` the readings of a
 single word, best first, and `sktwords.render` turns either into text or JSON.
 The data types are in `sktwords/types.py`.
+
+## Android app
+
+`android/` holds an app that runs the same engine on a phone, offline and
+without any permission: type, paste or share a line and it shows the division
+and a block for every word. `android/README.md` says how to build and install
+it, what an APK contains, and what was and was not tested.
 
 ## How it works
 
@@ -258,7 +269,7 @@ Measured on this checkout, with the tools in `tools/`.
 | DCS dev, lemma | of the words found correctly, those whose first reading has the right lemma | 0.9770 |
 | DCS dev, lines exact | lines whose predicted words are exactly the gold's (strict) | 0.7050 (0.6908 when the compound flag must agree too) |
 | DCS dev, lenient exact | lines exact under the lenient rule | 0.9103 |
-| DCS dev, speed | average over 2,875 lines on a shared machine | 27.3 ms a line; 17.2 ms for the 1,781 lines of up to 50 letters |
+| DCS dev, speed | average over 2,875 lines on a shared machine | 31.3 ms a line; 19.8 ms for the 1,781 lines of up to 50 letters |
 | Bhagavadgītā 1.1-20 | 42 lines, 233 words | 233 of 233 words right, 42 of 42 lines exactly right, first-reading lemma 259 of 259 |
 | Heart Sutra, Sanskrit | 20 lines, 134 words | 134 of 134 words right, 20 of 20 lines exactly right, first-reading lemma 183 of 184 |
 | Heart Sutra, Chinese cross-check | 131 terms of Xuanzang's translation (T251), each to be found as a lemma in the Sanskrit | 120 found by lemma of a token, 129 found when the members of a compound are also counted; ordered runs in order 10 of 11 and 10 of 11 |
@@ -403,7 +414,9 @@ Tools, all run from the repository root:
 - `python tools/build_dcs_resources.py` and `python tools/build_dcs_dictionary.py`
   rebuild the frequency tables, the evaluation files and the dictionary from a
   checkout of the DCS (under `data/dcs-probe/repo`); `python tools/build_stems.py`
-  rebuilds the stem cache that `morph.py` reads from `data/cache/stems`.
+  rebuilds the stem cache that `morph.py` reads from `data/cache/stems`, and
+  `python tools/measure_memory.py` prints the memory used after each step of
+  loading.
 - The weights of the splitter are named constants at the top of
   `sktwords/segment.py`; the module docstrings of `segment.py`, `morph.py`,
   `lexicon.py`, `freq.py` and `render.py` describe each part.

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f6f7f6">
+<title>Sanskrit Words</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script src="theme.js"></script>
+</head>
+<body>
+
+<div id="main" class="page">
+  <header class="bar">
+    <h1>Sanskrit Words</h1>
+    <button type="button" class="icon" id="open-history" aria-label="History" title="History">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.4 2"/></svg>
+    </button>
+    <button type="button" class="icon" id="open-settings" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h7M17 7.5h3M4 16.5h3M13 16.5h7"/><circle cx="14" cy="7.5" r="2.6"/><circle cx="10" cy="16.5" r="2.6"/></svg>
+    </button>
+    <button type="button" class="icon" id="open-about" aria-label="About" title="About">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.4"/></svg>
+    </button>
+  </header>
+
+  <section class="entry" aria-label="Text to analyse">
+    <textarea id="text" rows="2" spellcheck="false" autocapitalize="none" autocomplete="off" autocorrect="off"
+      aria-label="Sanskrit text" placeholder="A word or a few lines of Sanskrit"></textarea>
+    <div id="keys" class="keys" role="group" aria-label="Letters with marks"></div>
+    <div class="actions">
+      <button type="button" id="paste" class="quiet">Paste</button>
+      <button type="button" id="clear" class="quiet">Clear</button>
+      <button type="button" id="analyse" class="primary">Analyse</button>
+    </div>
+    <button type="button" id="scheme-note" class="link" hidden></button>
+  </section>
+
+  <div id="status" class="status" role="status" aria-live="polite" hidden>
+    <div class="track" id="track" aria-hidden="true"><div class="runner"></div></div>
+    <p id="status-text"></p>
+    <button type="button" id="retry" class="quiet" hidden>Try again</button>
+    <button type="button" id="stop" class="quiet" hidden>Stop waiting</button>
+  </div>
+
+  <main id="results" tabindex="-1" aria-label="Analysis" hidden>
+    <div class="result-bar">
+      <h2 id="results-title">Analysis</h2>
+      <div class="segmented" id="script-switch" role="group" aria-label="Script of the Sanskrit">
+        <button type="button" data-script="iast">IAST</button>
+        <button type="button" data-script="devanagari" lang="sa">देवनागरी</button>
+      </div>
+    </div>
+    <button type="button" id="read-note" class="link" hidden></button>
+    <div id="notices"></div>
+    <div id="lines"></div>
+  </main>
+
+  <section id="welcome" class="welcome">
+    <p>Each line is divided into its words. Every word comes with its dictionary form, its grammar,
+      its meaning and the pieces it is built from.</p>
+    <p class="muted">Write it in IAST, Devanagari, Harvard-Kyoto, ITRANS, SLP1 or Velthuis. For example:</p>
+    <div id="examples"></div>
+  </section>
+</div>
+
+<div id="history" class="page panel" role="dialog" aria-labelledby="history-title" hidden>
+  <header class="bar">
+    <button type="button" class="icon back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+    <h2 id="history-title" tabindex="-1">History</h2>
+  </header>
+  <div id="history-list"></div>
+  <button type="button" id="history-clear" class="quiet" hidden>Clear history</button>
+</div>
+
+<div id="settings" class="page panel" role="dialog" aria-labelledby="settings-title" hidden>
+  <header class="bar">
+    <button type="button" class="icon back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+    <h2 id="settings-title" tabindex="-1">Settings</h2>
+  </header>
+  <section class="setting">
+    <h3>Show Sanskrit in</h3>
+    <div class="segmented wide" id="setting-script" role="group" aria-label="Show Sanskrit in">
+      <button type="button" data-script="iast">IAST</button>
+      <button type="button" data-script="devanagari" lang="sa">देवनागरी</button>
+    </div>
+  </section>
+  <section class="setting">
+    <h3>Theme</h3>
+    <div class="segmented wide" id="setting-theme" role="group" aria-label="Theme">
+      <button type="button" data-theme-choice="system">System</button>
+      <button type="button" data-theme-choice="light">Light</button>
+      <button type="button" data-theme-choice="dark">Dark</button>
+    </div>
+  </section>
+  <section class="setting">
+    <h3>I write in</h3>
+    <div id="setting-scheme" class="choices" role="group" aria-label="I write in"></div>
+    <p class="muted small">Change this only when a text is read in the wrong script.</p>
+  </section>
+</div>
+
+<div id="about" class="page panel" role="dialog" aria-labelledby="about-title" hidden>
+  <header class="bar">
+    <button type="button" class="icon back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button>
+    <h2 id="about-title" tabindex="-1">About</h2>
+  </header>
+  <div class="prose">
+    <p>Sanskrit Words takes a line of classical Sanskrit, undoes the sandhi, and shows each word
+      with its dictionary form, its grammar, its meaning and its parts.</p>
+    <p>It works without a connection. What you type stays on this device and is sent nowhere.</p>
+    <h3>What to keep in mind</h3>
+    <ul>
+      <li>It reads classical Sanskrit only. Vedic texts and forms are not supported.</li>
+      <li>A meaning is a sense from a dictionary. It is not chosen by the context, and the first
+        sense may not be the one the text intends.</li>
+      <li>The first reading can be wrong, and so can the division of a line, most often in a long
+        compound. The right one is usually among the other readings and divisions.</li>
+      <li>A foreign word that happens to look like Sanskrit may be divided as if it were.</li>
+    </ul>
+    <h3>Reading the entries</h3>
+    <dl>
+      <dt>m. f. n.</dt><dd>masculine, feminine, neuter</dd>
+      <dt>√gam 1P</dt><dd>the root <i lang="sa-Latn">gam</i>, verb class 1, with <i lang="sa-Latn">parasmaipada</i> endings; A stands for <i lang="sa-Latn">ātmanepada</i></dd>
+      <dt>nom. sg.</dt><dd>nominative singular. The other cases are acc. accusative, ins. instrumental, dat. dative,
+        abl. ablative, gen. genitive, loc. locative, voc. vocative; du. is dual, pl. plural</dd>
+      <dt>su, jas, tip, śap, kta</dt><dd>Pāṇini’s names for the endings, class signs and suffixes. Some letters of a name
+        are only marks and are not pronounced: <i lang="sa-Latn">jas</i> is the ending <i lang="sa-Latn">as</i>,
+        <i lang="sa-Latn">kta</i> the suffix <i lang="sa-Latn">ta</i>. The word itself has the form shown on the left</dd>
+      <dt>–</dt><dd>a piece that leaves no sound of its own in the word</dd>
+      <dt>class sign</dt><dd>what is put between a root and its ending in certain verb forms</dd>
+      <dt>primary suffix</dt><dd>makes a noun, adjective, participle or infinitive from a root; a secondary suffix makes a
+        word from another noun or adjective</dd>
+      <dt>DCS</dt><dd>the meaning is from the Digital Corpus of Sanskrit</dd>
+      <dt>Dhātupāṭha</dt><dd>from the traditional list of roots</dd>
+      <dt>Glossary</dt><dd>from the short glossary written for this program</dd>
+    </dl>
+    <h3>Sources</h3>
+    <p>Dictionary and word frequencies are derived from Oliver Hellwig, <cite>The Digital Corpus of
+      Sanskrit (DCS)</cite>, 2010–2024, licensed under CC BY 4.0. Grammar and sandhi come from vidyut, by the
+      Ambuda project.</p>
+    <h3>Licences</h3>
+    <div id="licences"></div>
+    <p class="muted small" id="version"></p>
+  </div>
+</div>
+
+<noscript>This page needs JavaScript.</noscript>
+<script src="app.js"></script>
+</body>
+</html>

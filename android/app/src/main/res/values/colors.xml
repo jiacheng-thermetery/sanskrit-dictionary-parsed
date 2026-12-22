@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The page's own background (app.css), so that nothing flashes while it loads. -->
+<resources>
+    <color name="page_light">#F6F7F6</color>
+    <color name="page_dark">#121615</color>
+    <color name="page">@color/page_light</color>
+    <color name="ink">#1A1F1E</color>
+    <color name="icon_background">#1B5A68</color>
+</resources>

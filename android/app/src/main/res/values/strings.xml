@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sanskrit Words</string>
+    <string name="unpacking">Unpacking the dictionary: %1$d%%. This is done once, after installing or updating.</string>
+    <string name="no_space">The dictionary needs %1$d MB of free space, and only %2$d MB are free. Make some room, then try again.</string>
+    <string name="unpack_failed">The dictionary could not be unpacked. Try again; if that does not help, install the app again.</string>
+    <string name="start_failed">The analyser could not be started. Try again; if that does not help, install the app again.</string>
+    <string name="not_started">The analyser is not ready yet.</string>
+    <string name="analysis_failed">Something went wrong with this text. Try a shorter piece of it.</string>
+    <string name="no_webview">This app needs Android System WebView. Install, enable or update it, then open the app again.</string>
+</resources>
