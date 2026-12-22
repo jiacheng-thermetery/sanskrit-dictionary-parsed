@@ -91,13 +91,17 @@ import shutil
 import time
 from collections import OrderedDict
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Iterable, NamedTuple, Optional
+from weakref import WeakSet
 
 from vidyut.kosha import Builder, DhatuEntry, Kosha, PadaEntry, PratipadikaEntry
 from vidyut.prakriya import (
+    Antargana,
     Dhatu,
     DhatuPada,
+    Gana,
     Krt,
     Pada,
     Pratipadika,
@@ -113,6 +117,7 @@ from vidyut.prakriya import Linga as VLinga
 from vidyut.prakriya import Vibhakti as VVibhakti
 
 from . import paths
+from .freq import DiskTable, file_signature
 from .labels import (
     GANA,
     GATI_WORDS,
@@ -141,7 +146,7 @@ from .types import Analysis
 _Tinanta = PadaEntry.Tinanta
 _Basic = PratipadikaEntry.Basic
 
-STEM_CACHE_VERSION = 6
+STEM_CACHE_VERSION = 7
 
 # --- phonology -------------------------------------------------------------------------
 
@@ -959,6 +964,104 @@ class _Reading:
         self.hidden = -len(a.root) if a.root and a.root in a.pada else 0
 
 
+_MORPHS: "WeakSet[Morph]" = WeakSet()      # those that have opened their kosha
+
+
+def open_kosha(path: Path) -> Optional[Kosha]:
+    """The kosha at ``path`` if a living `Morph` has it open. One takes 240 MB."""
+    for morph in list(_MORPHS):
+        if morph._kosha is not None and morph.vidyut_dir / "kosha" == Path(path):
+            return morph._kosha
+    return None
+
+
+class StemIndex:
+    """The inventory of compound-member stems: compound form -> the kosha's stem entries.
+
+    What a `Kosha` of the same stems would answer, from one indexed file
+    (`sktwords.freq.DiskTable`) instead of the 65 MB a `Kosha` keeps in
+    memory. The value of a form is one line per entry, in the order of the
+    inventory:
+
+    ``B`` text, 0 | 1 (indeclinable) | 2 (feminine in A or I), genders
+    ``K`` number of the root entry, kṛt suffix, prayoga, lakāra
+
+    Root entries are under the keys ``#<number>``: upadeśa, gaṇa, antargaṇa,
+    preverbs (joined by +), sanādi suffixes, clean text and the Sanskrit, English and Hindi
+    meanings. A field that is None is ``-``, a text is preceded by ``=``.
+    """
+
+    def __init__(self, table: DiskTable):
+        self._table = table
+        self._root = lru_cache(maxsize=1024)(self._root_uncached)
+
+    def __contains__(self, form: str) -> bool:
+        return form in self._table and not form.startswith("#")
+
+    def get(self, form: str) -> list[PratipadikaEntry]:
+        """The stem entries of a compound form; [] when it is not a stem."""
+        lines = None if form.startswith("#") else self._table.get(form)
+        return [self._entry(line) for line in lines.split("\n")] if lines else []
+
+    def _entry(self, line: str) -> PratipadikaEntry:
+        kind, *fields = line.split("\t")
+        if kind == "B":
+            text, sort, lingas = fields
+            prati = (Pratipadika.nyap(text) if sort == "2"
+                     else Pratipadika.basic(text, is_avyaya=sort == "1"))
+            return PratipadikaEntry.Basic(pratipadika=prati,
+                                          lingas=[_LINGA_ENUM[g] for g in lingas])
+        root, krt, prayoga, lakara = fields
+        return PratipadikaEntry.Krdanta(
+            dhatu_entry=self._root(root), krt=getattr(Krt, krt),
+            prayoga=None if prayoga == "-" else getattr(Prayoga, prayoga),
+            lakara=None if lakara == "-" else getattr(VLakara, lakara))
+
+    def _root_uncached(self, number: str) -> DhatuEntry:
+        aup, gana, antargana, prefixes, sanadi, clean, *arthas = (
+            self._table.get("#" + number).split("\t"))
+        dhatu = Dhatu.mula(
+            aup, getattr(Gana, gana),
+            antargana=None if antargana == "-" else getattr(Antargana, antargana),
+            prefixes=prefixes.split("+") if prefixes else [],
+            sanadi=[getattr(Sanadi, x) for x in sanadi.split()])
+        sa, en, hi = (None if x == "-" else x[1:] for x in arthas)
+        return DhatuEntry(dhatu=dhatu, clean_text=clean, artha_sa=sa, artha_en=en, artha_hi=hi)
+
+    @staticmethod
+    def items(kosha: Kosha, forms: Iterable[str]) -> dict[str, str]:
+        """The items of the table for ``forms``, read from a `Kosha` of the inventory."""
+        def name(x) -> str:
+            return "-" if x is None else x.name
+
+        roots: dict[str, int] = {}
+        out: dict[str, str] = {}
+        for form in forms:
+            if form in out:
+                continue
+            lines = []
+            for entry in kosha.get(form):
+                pe = entry.pratipadika_entry
+                if isinstance(pe, _Basic):
+                    prati = pe.pratipadika
+                    sort = "1" if prati.is_avyaya else "2" if prati.is_nyap else "0"
+                    lines.append(f"B\t{prati.text}\t{sort}\t"
+                                 + "".join(_LINGA_KEY[x.name] for x in pe.lingas))
+                    continue
+                de = pe.dhatu_entry
+                d = de.dhatu
+                root = "\t".join(
+                    [d.aupadeshika, d.gana.name, name(d.antargana), "+".join(d.prefixes),
+                     " ".join(x.name for x in d.sanadi), de.clean_text]
+                    + ["-" if x is None else "=" + x
+                       for x in (de.artha_sa, de.artha_en, de.artha_hi)])
+                number = roots.setdefault(root, len(roots))
+                lines.append(f"K\t{number}\t{pe.krt.name}\t{name(pe.prayoga)}\t{name(pe.lakara)}")
+            out[form] = "\n".join(lines)
+        out.update((f"#{number}", root) for root, number in roots.items())
+        return out
+
+
 class Morph:
     """Analyses of single words, backed by vidyut's kosha.
 
@@ -974,7 +1077,7 @@ class Morph:
     gender is ranked first. Without it the kosha's genders are used.
     """
 
-    def __init__(self, data_dir: Optional[os.PathLike | str] = None, cache_size: int = 20000,
+    def __init__(self, data_dir: Optional[os.PathLike | str] = None, cache_size: int = 10000,
                  gender_hint: Optional[Callable[[str], Iterable[str]]] = None):
         self._data_dir = Path(data_dir) if data_dir else None
         self._gender_hint = gender_hint
@@ -988,7 +1091,7 @@ class Morph:
         self._taddhita_cache: dict[tuple, tuple] = {}
         self._base_cache: dict[tuple, bool] = {}
         self._kosha: Optional[Kosha] = None
-        self._stems: Optional[Kosha] = None
+        self._stems: Optional[StemIndex] = None
         self._supplement_kosha: Optional[Kosha] = None
         self._lexicalised: Optional[dict[str, tuple[int, int]]] = None
         self._bases: Optional[dict] = None
@@ -1002,6 +1105,14 @@ class Morph:
         self._cache_size = cache_size
         self._lingas: dict[str, tuple[str, ...]] = {}
         self._fast = Vyakarana(log_steps=False, nlp_mode=True)
+
+    def trim_caches(self) -> None:
+        """Forget what the word caches hold once one is full; only time is lost."""
+        caches = (self._hints, self._artefact_stems, self._base_cache, self._roots,
+                  self._krt_stems, self._lingas, self._taddhita_cache)
+        if max(map(len, caches)) > 2 * self._cache_size:
+            for cache in caches:
+                cache.clear()
 
     # --- resources -----------------------------------------------------------------------
 
@@ -1020,7 +1131,8 @@ class Morph:
             if not path.is_dir():
                 raise FileNotFoundError(
                     f"vidyut kosha not found at {path}; run `skt setup` or set SKTWORDS_DATA")
-            self._kosha = Kosha(str(path))
+            self._kosha = open_kosha(path) or Kosha(str(path))
+            _MORPHS.add(self)
         return self._kosha
 
     @property
@@ -1028,7 +1140,7 @@ class Morph:
         return self.data_dir / "cache" / "stems"
 
     @property
-    def stems(self) -> Kosha:
+    def stems(self) -> StemIndex:
         """The inventory of compound-member stems, built on first use."""
         if self._stems is None:
             path = self.stem_cache_dir
@@ -1038,7 +1150,7 @@ class Morph:
                                  "(once, about 20 seconds)...\n")
                 sys.stderr.flush()
                 build_stem_cache(self.data_dir if self._data_dir else None, morph=self)
-            self._stems = Kosha(str(path))
+            self._stems = StemIndex(DiskTable.open(path / STEM_INDEX, _stem_signature()))
         return self._stems
 
     @property
@@ -2336,7 +2448,7 @@ class Morph:
         if self._lemma_counts is None:
             try:
                 from .freq import get_freq
-                freq = get_freq()
+                freq = get_freq(self._data_dir)
                 freq.lemma_count("deva")
                 self._lemma_counts = freq.lemma_count
             except Exception:          # tables missing: no penalty for anybody
@@ -2560,7 +2672,7 @@ class Morph:
         if self._form_counts is None:
             try:
                 from .freq import get_freq
-                freq = get_freq()
+                freq = get_freq(self._data_dir)
                 freq.form_count("ca")
                 self._form_counts = freq.form_count
             except Exception:          # tables missing: nothing is an artefact
@@ -2600,7 +2712,7 @@ class Morph:
         if self._nominal_counts is None:
             try:
                 from .freq import get_freq
-                freq = get_freq()
+                freq = get_freq(self._data_dir)
                 freq.lemma_count("deva", "nominal")
                 self._nominal_counts = lambda s: freq.lemma_count(s, "nominal")
             except Exception:
@@ -2633,7 +2745,7 @@ class Morph:
         if self._member_counts is None:
             try:
                 from .freq import get_freq
-                freq = get_freq()
+                freq = get_freq(self._data_dir)
                 freq.stem_count("deva")
                 self._member_counts = freq.stem_count
             except Exception:
@@ -2733,8 +2845,7 @@ class Morph:
                 label_sa=iast("pUrvapada"))
         basics: set[str] = set()
         derived: dict[str, list[tuple[tuple, Analysis, str]]] = {}
-        for entry in self.stems.get(form):
-            pe = entry.pratipadika_entry
+        for pe in self.stems.get(form):
             if isinstance(pe, _Basic):
                 prati = pe.pratipadika
                 stem = prati.text
@@ -2954,18 +3065,22 @@ def _stem_forms(stem: str) -> tuple[str, ...]:
 
 # --- the stem inventory ------------------------------------------------------------------------
 
+STEM_INDEX = "stems.tab"
 
 def _stem_cache_ok(path: Path) -> bool:
-    meta = path / "meta.json"
-    if not meta.is_file() or not (path / "padas.fst").is_file():
-        return False
     try:
-        meta = json.loads(meta.read_text())
-    except (OSError, ValueError):
+        meta = json.loads((path / "meta.json").read_text())
+        DiskTable.open(path / STEM_INDEX, _stem_signature()).close()
+    except (OSError, ValueError, KeyError, TypeError):
         return False
     return (meta.get("version") == STEM_CACHE_VERSION
             and meta.get("resources") == _resource_signature()
             and (path / "supplement" / "padas.fst").is_file())
+
+
+def _stem_signature() -> str:
+    """What the stem index must have been made from: this version and these tables."""
+    return f"stems {STEM_CACHE_VERSION} {_resource_signature()}"
 
 
 def compound_form(stem: str) -> Optional[str]:
@@ -2979,16 +3094,12 @@ def compound_form(stem: str) -> Optional[str]:
 
 def _resource_signature() -> str:
     """Sizes and digests of the bundled tables the supplement is built from."""
-    from hashlib import sha1
     parts = []
     for name in _SUPPLEMENT_SOURCES:
-        path = paths.RESOURCES / name
         try:
-            data = path.read_bytes()
+            parts.append(file_signature(paths.RESOURCES / name))
         except OSError:
             parts.append(f"{name}:-")
-            continue
-        parts.append(f"{name}:{len(data)}:{sha1(data).hexdigest()[:12]}")
     return " ".join(parts)
 
 
@@ -3134,6 +3245,7 @@ SUPPLEMENT_MIN = 10
 # ... and a stem the kosha has only as a kṛdanta (yuddha, gāmin) gets a nominal reading.
 LEXICALISED_MIN = 20
 _LINGA_ENUM = {"m": VLinga.Pum, "n": VLinga.Napumsaka, "f": VLinga.Stri}
+_LINGA_KEY = {x.name: key for key, x in _LINGA_ENUM.items()}
 
 
 def _decline(fast: Vyakarana, stem: str, lingas: Iterable[str]) -> list[tuple[str, str, object]]:
@@ -3209,7 +3321,7 @@ def _build_supplement(out: Path, lexemes: list[_Lexeme], fast: Vyakarana) -> dic
 def build_stem_cache(data_dir: Optional[os.PathLike | str] = None, *,
                      morph: Optional[Morph] = None,
                      progress: Optional[Callable[[str], None]] = None) -> dict:
-    """Build the inventory of compound-member stems as a vidyut kosha.
+    """Build the inventory of compound-member stems (`StemIndex`).
 
     Keys are stems in the form they take before another member; values carry
     the kosha's own stem entry. Underived stems come from the kosha as they
@@ -3313,10 +3425,15 @@ def build_stem_cache(data_dir: Optional[os.PathLike | str] = None, *,
     say(f"sorting {len(items)} entries")
     items.sort(key=lambda item: item[0])
 
-    builder = Builder(str(tmp))
+    # Through a kosha, which stores a stem once: the first entry given for it is the one kept.
+    builder = Builder(str(tmp / "kosha"))
     for form, pe in items:
         builder.insert(form, PadaEntry.Subanta(pratipadika_entry=pe))
     builder.finish()
+    (tmp / STEM_INDEX).write_bytes(DiskTable.pack(
+        StemIndex.items(Kosha(str(tmp / "kosha")), (form for form, _ in items)),
+        _stem_signature()))
+    shutil.rmtree(tmp / "kosha")
     size = sum(f.stat().st_size for f in tmp.rglob("*") if f.is_file())
     stats = {
         "version": STEM_CACHE_VERSION,

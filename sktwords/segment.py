@@ -137,6 +137,7 @@ import math
 import os
 import re
 from dataclasses import replace
+from itertools import islice
 from pathlib import Path
 from typing import NamedTuple
 
@@ -745,12 +746,14 @@ _PROSE_SPACING_MIN = 2   # a line with at least this many chunks uses spaces bet
 class Segmenter:
     """k-best lattice segmenter. See the module docstring."""
 
+    CACHE_WORDS = 100_000       # entries of one cache; past that the older half goes
+
     def __init__(self, morph=None, freq: Freq | None = None, data_dir=None):
         if morph is None:
             from .morph import Morph
             morph = Morph(data_dir)
         self.morph = morph
-        self.freq = freq if freq is not None else get_freq()
+        self.freq = freq if freq is not None else get_freq(data_dir)
         base = Path(data_dir) if data_dir else paths.data_dir()
         table = load_table(base / "vidyut" / "sandhi" / "rules.csv")
         rules = forward_rules()
@@ -771,6 +774,17 @@ class Segmenter:
         self._member: dict[str, bool] = {}
         self._cheap: dict[tuple[str, bool], tuple] = {}
         self._neg_cache: dict[str, bool] = {}
+
+    def trim_caches(self) -> None:
+        """Drop the older half of a cache that is full. `segment` calls it between lines.
+
+        The caches hold what pure functions of a word returned, so only time is lost.
+        """
+        for cache in (self._word, self._stem, self._derived, self._pada, self._member,
+                      self._cheap, self._neg_cache):
+            if len(cache) > self.CACHE_WORDS:
+                for key in list(islice(cache, (len(cache) + 1) // 2)):
+                    del cache[key]
 
     # -- scoring helpers ------------------------------------------------- #
 
@@ -1533,6 +1547,7 @@ class Segmenter:
         """At most ``k`` distinct segmentations of ``text``, best first."""
         if not text or not text.strip() or k <= 0:
             return []
+        self.trim_caches()
         line, offs, space, chunk_end = self._prepare(text)
         if not line:
             return []

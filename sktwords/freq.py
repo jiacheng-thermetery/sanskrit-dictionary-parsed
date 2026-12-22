@@ -59,18 +59,30 @@ context tag the score of a reading is the naive-Bayes product::
 ``c = 0`` everywhere, so every context factor of it is ``1 / T``. A form
 without context rows ignores the context tags.
 
-Loading the four basic tables takes about 0.1 s; nothing is read before the
-first query that needs it, and the reading table is read only by the reading
-queries.
+Tables on disk
+--------------
+The tables are not held in memory. The first query turns a table into a file
+under ``<data>/cache/tables`` (`DiskTable`: a hash index, of which one short
+stretch is read per question) and later runs open that file. It is rebuilt when
+it is missing, of the wrong length or made from other resource files. Nothing is
+read before the first query that needs it. Without a data directory to write to,
+or with resources other than the packaged ones, the same bytes are kept in
+memory instead. `sktwords.engine.build_caches` makes every such file ahead of time.
 """
 
 from __future__ import annotations
 
 import gzip
+import json
 import math
+import os
+from functools import lru_cache, partial
 from pathlib import Path
-from typing import Optional
+from struct import Struct
+from typing import Callable, Iterator, Optional
+from zlib import crc32
 
+from . import paths
 from .paths import RESOURCES
 
 __all__ = [
@@ -196,19 +208,223 @@ def coarse_tag(pos: str, case: Optional[str] = None, number: Optional[str] = Non
     return "IND"
 
 
+# --------------------------------------------------------------------------- #
+# Tables on disk
+# --------------------------------------------------------------------------- #
+
+TABLE_VERSION = 1           # raise it when the layout or the content of a table changes
+_MAGIC = b"sktwords table\n"
+_PAIR = Struct("<II")
+_HEAD = 4096                # more than the first two lines ever take
+
+
+class DiskTable:
+    """A read-only ``dict[str, str]`` in one block of bytes, usually a file that stays open.
+
+    Layout, the same on every machine: a magic line; one line of JSON (number
+    of keys and of buckets, length of the data, signature of the source, any
+    ``meta`` the maker wants to keep); zero bytes up to a multiple of 4; for
+    each bucket the offset of its data as a little-endian 32-bit number, and
+    one more for the end; the data. A key is in bucket ``crc32(key) % buckets``.
+    A bucket is a run of ``\\0 key \\1 value`` closed by ``\\0``, so keys and values
+    may hold anything but those two characters.
+
+    The offsets (two bytes per key) are held in memory. The data is read with
+    ``pread`` and not mapped: mapped pages would count as memory of the process.
+    """
+
+    __slots__ = ("_read", "_file", "_buckets", "_index", "_data", "_length", "_count", "meta")
+
+    def __init__(self, source, signature: str):
+        """``source`` is an open file or the bytes; ValueError if it is no whole table
+        with this signature."""
+        if isinstance(source, bytes):
+            self._file, size = None, len(source)
+            self._read = lambda n, at: source[at:at + n]
+        else:
+            self._file, size = source, os.fstat(source.fileno()).st_size
+            self._read = partial(os.pread, source.fileno())
+        head = self._read(_HEAD, 0)
+        end = head.find(b"\n", len(_MAGIC))
+        if not head.startswith(_MAGIC) or end < 0:
+            raise ValueError("not a table")
+        info = json.loads(head[len(_MAGIC):end].decode("utf-8"))
+        if info["signature"] != signature:
+            raise ValueError("made from another source")
+        self._buckets = info["buckets"]
+        start = (end + 4) // 4 * 4
+        self._data = start + 4 * (self._buckets + 1)
+        self._length = info["length"]
+        if size != self._data + self._length:
+            raise ValueError("wrong length")
+        self._index = self._read(self._data - start, start)
+        self._count = info["count"]
+        self.meta = info["meta"]
+
+    @staticmethod
+    def pack(items: dict[str, str], signature: str, meta: Optional[dict] = None) -> bytes:
+        """The bytes of a table that holds ``items``."""
+        buckets = len(items) // 2 + 1
+        parts: list[list[bytes]] = [[] for _ in range(buckets)]
+        for key, value in items.items():
+            k, v = key.encode("utf-8"), value.encode("utf-8")
+            if b"\0" in k or b"\1" in k or b"\0" in v or b"\1" in v:
+                raise ValueError(f"key or value of {key!r} cannot be stored")
+            parts[crc32(k) % buckets].append(b"\0" + k + b"\1" + v)
+        blobs = [b"".join(p) + b"\0" if p else b"" for p in parts]
+        offsets, at = bytearray(), 0
+        for blob in blobs:
+            offsets += at.to_bytes(4, "little")
+            at += len(blob)
+        offsets += at.to_bytes(4, "little")
+        info = {"buckets": buckets, "count": len(items), "length": at, "meta": meta or {},
+                "signature": signature}
+        head = _MAGIC + json.dumps(info, sort_keys=True).encode("ascii") + b"\n"
+        if len(head) > _HEAD:
+            raise ValueError("too much meta")
+        head += bytes(-len(head) % 4)
+        return head + bytes(offsets) + b"".join(blobs)
+
+    @property
+    def in_memory(self) -> bool:
+        return self._file is None
+
+    @classmethod
+    def open(cls, path: Path, signature: str) -> "DiskTable":
+        """The table in the file ``path``; OSError or ValueError when it is missing or stale."""
+        if not hasattr(os, "pread"):            # Windows
+            return cls(Path(path).read_bytes(), signature)
+        source = open(path, "rb", buffering=0)
+        try:
+            return cls(source, signature)
+        except BaseException:
+            source.close()
+            raise
+
+    def close(self) -> None:
+        """Close the file, for one who only wanted to know whether the table is whole."""
+        if self._file is not None:
+            self._file.close()
+
+    def get(self, key: str, default: Optional[str] = None) -> Optional[str]:
+        k = key.encode("utf-8", "surrogatepass")
+        start, end = _PAIR.unpack_from(self._index, 4 * (crc32(k) % self._buckets))
+        if start == end:
+            return default
+        blob = self._read(end - start, self._data + start)
+        k = b"\0" + k + b"\1"
+        at = blob.find(k)
+        if at < 0:
+            return default
+        at += len(k)
+        return blob[at:blob.index(b"\0", at)].decode("utf-8")
+
+    def __bool__(self) -> bool:
+        return True
+
+    def __contains__(self, key: str) -> bool:
+        return self.get(key) is not None
+
+    def __len__(self) -> int:
+        return self._count
+
+    def __iter__(self) -> Iterator[str]:
+        for i in range(self._buckets):
+            start, end = _PAIR.unpack_from(self._index, 4 * i)
+            for record in self._read(end - start, self._data + start).split(b"\0"):
+                if record:
+                    yield record.partition(b"\1")[0].decode("utf-8")
+
+
+@lru_cache(maxsize=64)
+def _digest(path: str, size: int, mtime_ns: int) -> str:
+    from hashlib import sha1
+    return sha1(Path(path).read_bytes()).hexdigest()[:12]
+
+
+def file_signature(path: Path) -> str:
+    """Name, size and digest of a file; raises FileNotFoundError when it is not there."""
+    stat = os.stat(path)
+    return f"{path.name}:{stat.st_size}:{_digest(str(path), stat.st_size, stat.st_mtime_ns)}"
+
+
+def table_dir(data_dir: Optional[os.PathLike | str], resources: Path) -> Optional[Path]:
+    """Where the tables made from ``resources`` are kept; None when they stay in memory.
+
+    Only tables of the packaged resources are written, and only into a data
+    directory that exists already.
+    """
+    base = Path(data_dir) if data_dir else paths.data_dir()
+    if Path(resources) != RESOURCES or not base.is_dir():
+        return None
+    return base / "cache" / "tables"
+
+
+def open_table(directory: Optional[Path], name: str, source: Path,
+               build: Callable[[], tuple[dict[str, str], dict]]) -> DiskTable:
+    """The table ``name`` made from the file ``source``, built when missing or stale.
+
+    ``build`` returns the items and the meta fields. The file is written under
+    another name and renamed, so a reader never sees half a table.
+    """
+    signature = f"{TABLE_VERSION} {name} {file_signature(source)}"
+    path = directory / f"{name}.tab" if directory else None
+
+    if path is not None:
+        try:
+            return DiskTable.open(path, signature)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    items, meta = build()
+    data = DiskTable.pack(items, signature, meta)
+    if path is not None:
+        part = path.with_name(f"{path.name}.tmp-{os.getpid()}")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            part.write_bytes(data)
+            os.replace(part, path)
+            return DiskTable.open(path, signature)
+        except (OSError, ValueError):       # read-only or full: do without the file
+            try:
+                part.unlink(missing_ok=True)
+            except OSError:
+                pass
+    return DiskTable(data, signature)
+
+
+class _Counts:
+    """Key -> count over a `DiskTable`; ``get`` gives 0 for a key it lacks."""
+
+    __slots__ = ("table", "get")
+
+    def __init__(self, table: DiskTable):
+        self.table = table
+        self.get = lru_cache(maxsize=8192)(self._get)
+
+    def _get(self, key: str) -> int:
+        n = self.table.get(key)
+        return 0 if n is None else int(n)
+
+    def __len__(self) -> int:
+        return len(self.table)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.table)
+
+
 class _Table:
     """One count table with its smoothing constants."""
 
     __slots__ = ("counts", "total", "types", "denominator")
 
-    def __init__(self, counts: dict, total: int, types: int):
+    def __init__(self, counts: _Counts, total: int, types: int):
         self.counts = counts
         self.total = total
         self.types = types
         self.denominator = total + ALPHA * (types + 1)
 
     def logp(self, key) -> float:
-        return math.log((self.counts.get(key, 0) + ALPHA) / self.denominator)
+        return math.log((self.counts.get(key) + ALPHA) / self.denominator)
 
 
 def _read(path: Path) -> tuple[dict[str, str], list[str]]:
@@ -251,10 +467,16 @@ def _logsumexp(values: list[float]) -> float:
 
 
 class Freq:
-    """Lazily loaded frequency tables. Each table is read on first use."""
+    """Frequency tables, each opened on first use (see "Tables on disk" above).
 
-    def __init__(self, resources: Optional[Path] = None):
+    ``data_dir`` is the directory whose ``cache/tables`` holds the files; by
+    default `paths.data_dir()`.
+    """
+
+    def __init__(self, resources: Optional[Path] = None,
+                 data_dir: Optional[os.PathLike | str] = None):
         self._dir = Path(resources) if resources else RESOURCES
+        self._data_dir = data_dir
         self._lemma: Optional[_Table] = None
         self._lemma_any: Optional[_Table] = None
         self._form: Optional[_Table] = None
@@ -263,49 +485,76 @@ class Freq:
         self._bigram: dict[tuple[str, str], int] = {}
         self._followed: dict[str, int] = {}
         self._tag_total = 0
-        self._reading: Optional[dict[str, _Entry]] = None
+        self._reading: Optional[DiskTable] = None
+        self._reading_entry = lru_cache(maxsize=4096)(self._reading_entry_uncached)
 
     # -- loading ----------------------------------------------------------- #
 
     def load(self) -> "Freq":
-        """Read every table now."""
+        """Open every table but the reading table now."""
         self._lemmas()
         self._forms()
         self._stems()
         self._tags()
         return self
 
+    def tables(self) -> list[DiskTable]:
+        """The disk tables opened so far."""
+        counts = (self._lemma, self._lemma_any, self._form, self._stem)
+        return [t.counts.table for t in counts if t] + ([self._reading] if self._reading else [])
+
+    def _open(self, name: str, source: str, build) -> DiskTable:
+        path = self._dir / source
+        try:
+            return open_table(table_dir(self._data_dir, self._dir), name, path, build)
+        except FileNotFoundError:
+            raise FileNotFoundError(
+                f"{path} is missing; rebuild it with tools/build_dcs_resources.py"
+            ) from None
+
     def _simple(self, name: str) -> _Table:
-        meta, lines = _read(self._dir / name)
-        counts = {}
-        for line in lines:
-            key, _, n = line.partition("\t")
-            counts[key] = int(n)
-        return _Table(counts, int(meta["total"]), int(meta["types"]))
+        def build():
+            meta, lines = _read(self._dir / f"{name}.tsv.gz")
+            counts = {}
+            for line in lines:
+                key, _, n = line.partition("\t")
+                counts[key] = str(int(n))
+            return counts, {"total": int(meta["total"]), "types": int(meta["types"])}
+
+        table = self._open(name, f"{name}.tsv.gz", build)
+        return _Table(_Counts(table), table.meta["total"], table.meta["types"])
 
     def _lemmas(self) -> _Table:
+        """Counts per ``lemma TAB part of speech``; those per lemma go to ``_lemma_any``."""
         if self._lemma is None:
-            meta, lines = _read(self._dir / "freq_lemma.tsv.gz")
-            by_pos: dict[tuple[str, str], int] = {}
-            any_pos: dict[str, int] = {}
-            for line in lines:
-                lemma, pos, n = line.split("\t")
-                count = int(n)
-                by_pos[(lemma, pos)] = count
-                any_pos[lemma] = any_pos.get(lemma, 0) + count
-            total = int(meta["total"])
-            self._lemma_any = _Table(any_pos, total, len(any_pos))
-            self._lemma = _Table(by_pos, total, int(meta["types"]))
+            def read(any_pos: bool):
+                meta, lines = _read(self._dir / "freq_lemma.tsv.gz")
+                counts: dict[str, int] = {}
+                for line in lines:
+                    lemma, pos, n = line.split("\t")
+                    if any_pos:
+                        counts[lemma] = counts.get(lemma, 0) + int(n)
+                    else:
+                        counts[f"{lemma}\t{pos}"] = int(n)
+                return ({k: str(n) for k, n in counts.items()},
+                        {"total": int(meta["total"]),
+                         "types": len(counts) if any_pos else int(meta["types"])})
+
+            source = "freq_lemma.tsv.gz"
+            any_pos = self._open("freq_lemma_any", source, lambda: read(True))
+            by_pos = self._open("freq_lemma", source, lambda: read(False))
+            self._lemma_any = _Table(_Counts(any_pos), any_pos.meta["total"], any_pos.meta["types"])
+            self._lemma = _Table(_Counts(by_pos), by_pos.meta["total"], by_pos.meta["types"])
         return self._lemma
 
     def _forms(self) -> _Table:
         if self._form is None:
-            self._form = self._simple("freq_form.tsv.gz")
+            self._form = self._simple("freq_form")
         return self._form
 
     def _stems(self) -> _Table:
         if self._stem is None:
-            self._stem = self._simple("freq_stem.tsv.gz")
+            self._stem = self._simple("freq_stem")
         return self._stem
 
     def _tags(self) -> dict[str, int]:
@@ -327,36 +576,47 @@ class Freq:
             self._tag = uni
         return self._tag
 
-    def _readings(self) -> dict[str, _Entry]:
+    def _readings(self) -> DiskTable:
+        """Form -> its lines of ``freq_reading`` without the form, in the order of the file."""
         if self._reading is None:
-            _, lines = _read(self._dir / "freq_reading.tsv.gz")
-            entries: dict[str, _Entry] = {}
-            for line in lines:
-                form, kind, lemma, tag, ctx, n = line.split("\t")
-                entry = entries.get(form)
-                if entry is None:
-                    entry = entries[form] = _Entry()
-                key, count = (lemma, tag), int(n)
-                if kind == "r":
-                    entry.readings[key] = count
-                    entry.total += count
-                    continue
-                side = "prev" if kind == "p" else "next"
-                by_reading = getattr(entry, side)
-                if by_reading is None:
-                    by_reading = {}
-                    setattr(entry, side, by_reading)
-                by_reading.setdefault(key, {})[ctx] = count
-            self._reading = entries
+            def build():
+                _, lines = _read(self._dir / "freq_reading.tsv.gz")
+                rows: dict[str, list[str]] = {}
+                for line in lines:
+                    form, _, rest = line.partition("\t")
+                    rows.setdefault(form, []).append(rest)
+                return {form: "\n".join(r) for form, r in rows.items()}, {}
+
+            self._reading = self._open("freq_reading", "freq_reading.tsv.gz", build)
         return self._reading
 
+    def _reading_entry_uncached(self, form: str) -> Optional[_Entry]:
+        rows = self._readings().get(form)
+        if rows is None:
+            return None
+        entry = _Entry()
+        for row in rows.split("\n"):
+            kind, lemma, tag, ctx, n = row.split("\t")
+            key, count = (lemma, tag), int(n)
+            if kind == "r":
+                entry.readings[key] = count
+                entry.total += count
+                continue
+            side = "prev" if kind == "p" else "next"
+            by_reading = getattr(entry, side)
+            if by_reading is None:
+                by_reading = {}
+                setattr(entry, side, by_reading)
+            by_reading.setdefault(key, {})[ctx] = count
+        return entry
+
     def _entry(self, form: str) -> Optional[_Entry]:
-        entries = self._readings()
+        get = self._reading_entry
         if form.endswith("H"):
             body = canon_form(form[:-1] + "s")[:-1]
-            found = [e for e in (entries.get(body + "s"), entries.get(body + "r")) if e]
+            found = [e for e in (get(body + "s"), get(body + "r")) if e]
             return max(found, key=lambda e: e.total) if found else None
-        return entries.get(canon_form(form))
+        return get(canon_form(form))
 
     # -- queries ----------------------------------------------------------- #
 
@@ -373,14 +633,14 @@ class Freq:
         key = canon_lemma(lemma)
         if pos is None:
             return self._lemma_any.logp(key)
-        return table.logp((key, _LEMMA_POS.get(pos, pos)))
+        return table.logp(f"{key}\t{_LEMMA_POS.get(pos, pos)}")
 
     def lemma_count(self, lemma: str, pos: Optional[str] = None) -> int:
         table = self._lemmas()
         key = canon_lemma(lemma)
         if pos is None:
-            return self._lemma_any.counts.get(key, 0)
-        return table.counts.get((key, _LEMMA_POS.get(pos, pos)), 0)
+            return self._lemma_any.counts.get(key)
+        return table.counts.get(f"{key}\t{_LEMMA_POS.get(pos, pos)}")
 
     def form_logp(self, form: str) -> float:
         """Log-probability of an un-sandhied inflected word (``rAmas``, ``punar``)."""
@@ -394,8 +654,8 @@ class Freq:
         table = self._forms()
         if form.endswith("H"):
             body = canon_form(form[:-1] + "s")[:-1]
-            return max(table.counts.get(body + "s", 0), table.counts.get(body + "r", 0))
-        return table.counts.get(canon_form(form), 0)
+            return max(table.counts.get(body + "s"), table.counts.get(body + "r"))
+        return table.counts.get(canon_form(form))
 
     def reading_counts(self, form: str) -> dict[tuple[str, str], int]:
         """Counts per ``(lemma, coarse tag)`` of an un-sandhied word; ``{}`` if unseen.
@@ -504,7 +764,7 @@ class Freq:
         return self._stems().logp(canon_form(stem))
 
     def stem_count(self, stem: str) -> int:
-        return self._stems().counts.get(canon_form(stem), 0)
+        return self._stems().counts.get(canon_form(stem))
 
     def tag_logp(self, tag: str, prev_tag: Optional[str] = None) -> float:
         """Log-probability of a coarse tag, given the tag before it if any.
@@ -534,9 +794,13 @@ class Freq:
 _default: Optional[Freq] = None
 
 
-def get_freq() -> Freq:
-    """The shared `Freq` over the packaged resources."""
+def get_freq(data_dir: Optional[os.PathLike | str] = None) -> Freq:
+    """The shared `Freq` over the packaged resources.
+
+    ``data_dir`` says where its table files are kept; only the first call
+    matters, since the figures are the same wherever the files are.
+    """
     global _default
     if _default is None:
-        _default = Freq()
+        _default = Freq(data_dir=data_dir)
     return _default

@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator, NamedTuple, Optional
 
 from . import paths
+from .freq import DiskTable, open_table, table_dir
 from .types import Gloss
 
 __all__ = ["Lexicon", "concise", "fold_key", "tag_pos", "tag_genders", "is_meta_sense",
@@ -426,6 +427,10 @@ def _same_word(a: str, b: str) -> bool:
 class Lexicon:
     """Dictionary lookups. Nothing is read before the first query.
 
+    The DCS dictionary is not held in memory: its entries are looked up in
+    files under ``<data>/cache/tables`` that the first query builds
+    (`sktwords.freq.DiskTable`).
+
     ``data_dir`` is the directory that holds ``mw/`` and ``vidyut/``; by
     default `paths.data_dir()`. ``resources`` overrides the packaged resource
     directory.
@@ -435,14 +440,14 @@ class Lexicon:
                  resources: Optional[str | Path] = None):
         self._data_dir = Path(data_dir) if data_dir else None
         self._resources = Path(resources) if resources else paths.RESOURCES
-        self._dcs: Optional[dict[str, str]] = None
+        self._dcs: Optional[DiskTable] = None
         self._builtin: Optional[dict[str, list[_Entry]]] = None
-        self._verbs: Optional[dict[tuple, list[str]]] = None
+        self._verbs: Optional[DiskTable] = None
         self._mw: Optional[sqlite3.Connection] = None
         self._mw_checked = False
         self._arthas: Optional[dict[tuple[str, int], str]] = None
-        self._entries = lru_cache(maxsize=50000)(self._entries_uncached)
-        self._has = lru_cache(maxsize=200000)(self._has_uncached)
+        self._entries = lru_cache(maxsize=5000)(self._entries_uncached)
+        self._has = lru_cache(maxsize=20000)(self._has_uncached)
 
     # ------------------------------------------------------------------ loading
 
@@ -450,25 +455,33 @@ class Lexicon:
     def data_dir(self) -> Path:
         return self._data_dir or paths.data_dir()
 
-    def _load_dcs(self) -> dict[str, str]:
+    def _read_dcs(self) -> dict[str, str]:
+        """Every entry of the DCS dictionary: key -> its lines without the key."""
+        with gzip.open(self._resources / DCS_FILE, "rb") as f:
+            text = f.read().decode("utf-8")
+        index: dict[str, str] = {}
+        start = text.index("\n", text.index("\n") + 1) + 1    # skip meta and column lines
+        for line in text[start:].split("\n"):
+            key, _, rest = line.partition("\t")
+            if key in index:
+                index[key] += "\n" + rest
+            elif rest:
+                index[key] = rest
+        return index
+
+    def _open_dcs(self, name: str, build: Callable[[], dict[str, str]]) -> DiskTable:
+        path = self._resources / DCS_FILE
+        try:
+            return open_table(table_dir(self._data_dir, self._resources), name, path,
+                              lambda: (build(), {}))
+        except FileNotFoundError:
+            raise FileNotFoundError(
+                f"{path} is missing; rebuild it with tools/build_dcs_dictionary.py"
+            ) from None
+
+    def _load_dcs(self) -> DiskTable:
         if self._dcs is None:
-            path = self._resources / DCS_FILE
-            try:
-                with gzip.open(path, "rb") as f:
-                    text = f.read().decode("utf-8")
-            except FileNotFoundError:
-                raise FileNotFoundError(
-                    f"{path} is missing; rebuild it with tools/build_dcs_dictionary.py"
-                ) from None
-            index: dict[str, str] = {}
-            start = text.index("\n", text.index("\n") + 1) + 1    # skip meta and column lines
-            for line in text[start:].split("\n"):
-                key, _, rest = line.partition("\t")
-                if key in index:
-                    index[key] += "\n" + rest
-                elif rest:
-                    index[key] = rest
-            self._dcs = index
+            self._dcs = self._open_dcs("dcs_dictionary", self._read_dcs)
         return self._dcs
 
     def _load_builtin(self) -> dict[str, list[_Entry]]:
@@ -485,20 +498,31 @@ class Lexicon:
             self._builtin = index
         return self._builtin
 
-    def _load_verbs(self) -> dict[tuple, list[str]]:
-        """(root, preverbs) -> keys of the DCS verbs made of them."""
+    def _verb_keys(self, root: str, prefixes: tuple[str, ...]) -> list[str]:
+        """Keys of the DCS verbs made of ``root`` and these preverbs."""
+        found = self._load_verbs().get(" ".join((*prefixes, root)))
+        return found.split("\n") if found else []
+
+    def _load_verbs(self) -> DiskTable:
+        """Preverbs and root -> keys of the DCS verbs made of them."""
         if self._verbs is None:
-            verbs: dict[tuple, list[str]] = {}
-            for key, blob in self._load_dcs().items():
-                for row in blob.split("\n"):
-                    verb = row.split("\t", 3)[2]
-                    if verb:
-                        *pre, root = verb.split(" ")
-                        keys = verbs.setdefault((root, tuple(pre)), [])
-                        if key not in keys:
-                            keys.append(key)
-            self._verbs = verbs
+            def build() -> dict[str, str]:
+                verbs: dict[str, list[str]] = {}
+                for key, blob in self._read_dcs().items():
+                    for row in blob.split("\n"):
+                        verb = row.split("\t", 3)[2]           # preverbs and root
+                        if verb:
+                            keys = verbs.setdefault(verb, [])
+                            if key not in keys:
+                                keys.append(key)
+                return {verb: "\n".join(keys) for verb, keys in verbs.items()}
+
+            self._verbs = self._open_dcs("dcs_verbs", build)
         return self._verbs
+
+    def load(self) -> tuple[DiskTable, DiskTable]:
+        """Open (and build where needed) the dictionary's files now."""
+        return self._load_dcs(), self._load_verbs()
 
     def _mw_db(self) -> Optional[sqlite3.Connection]:
         if not self._mw_checked:
@@ -844,10 +868,10 @@ class Lexicon:
                 try:
                     from vidyut.kosha import Kosha
 
-                    from .morph import bare_root
+                    from .morph import bare_root, open_kosha
                     used: dict[tuple, int] = {}
                     bare = []
-                    for d in Kosha(str(kosha_dir)).dhatus():
+                    for d in (open_kosha(kosha_dir) or Kosha(str(kosha_dir))).dhatus():
                         dh = d.dhatu
                         if dh.sanadi:
                             continue
@@ -900,7 +924,7 @@ class Lexicon:
         """Verb entries of a class 10 stem in -ay, with these preverbs, and its key."""
         for stem in self._ay_stems(root):
             found: list[_Entry] = []
-            keys = list(self._load_verbs().get((stem, prefixes), ())) if prefixes else []
+            keys = self._verb_keys(stem, prefixes) if prefixes else []
             joined = stem
             if prefixes:
                 try:
@@ -981,7 +1005,7 @@ class Lexicon:
 
         if prefixes:
             prefixed: list[_Entry] = []
-            for k in self._load_verbs().get((key, prefixes), ()):
+            for k in self._verb_keys(key, prefixes):
                 prefixed.extend(e for e in self._entries(k)
                                 if e.pos == "verb" and e.english
                                 and (e.source == "builtin" or e.verb == prefixes + (key,)))

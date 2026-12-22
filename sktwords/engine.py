@@ -41,13 +41,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
+from pathlib import Path
 from typing import Iterable, Optional
 
 from . import labels, translit
 from .lexicon import is_meta_sense, is_name_sense, split_senses, tag_pos
 from .types import Analysis, Gloss, Morpheme, Result, Segmentation, Token
 
-__all__ = ["Engine", "SimpleSegmenter", "pausa_candidates"]
+__all__ = ["Engine", "SimpleSegmenter", "build_caches", "pausa_candidates"]
 
 _DELIMS = re.compile(r"[|.\u0964\u0965;!?0-9]+")
 # Sentence marks of a scheme in which "." is a letter sign (ITRANS .a .N .h, Velthuis .r .m):
@@ -245,6 +246,8 @@ class Engine:
     ``"SimpleSegmenter"`` when the real one could not be built).
     """
 
+    FILLED = 2000       # glossed readings kept; past that `analyze` starts the caches anew
+
     def __init__(self, data_dir=None, *, segmenter=None, morph=None, lexicon=None, freq=None):
         self.data_dir = data_dir
         self._segmenter = segmenter
@@ -272,7 +275,7 @@ class Engine:
     def freq(self):
         if self._freq is None:
             from .freq import get_freq
-            self._freq = get_freq()
+            self._freq = get_freq(self.data_dir)
         return self._freq
 
     @property
@@ -309,6 +312,7 @@ class Engine:
 
     def analyze(self, text: str, scheme: Optional[str] = None, k: int = 3) -> list[Result]:
         """One `Result` per sentence of ``text`` (a printed line in any supported script)."""
+        self._trim_caches()
         scheme = scheme or detect_scheme(text)
         slp1 = to_slp1(text, scheme)
         bad = translit.unreadable(slp1, text)
@@ -365,6 +369,15 @@ class Engine:
         return [self.fill(replace(a, score=sc)) for sc, _, a in ranked]
 
     # -- helpers ------------------------------------------------------------ #
+
+    def _trim_caches(self) -> None:
+        """Keep a long session from growing without end; only time is lost."""
+        if max(len(self._fill_cache), len(self._split_cache)) > self.FILLED:
+            self._fill_cache.clear()
+            self._split_cache.clear()
+        trim = getattr(self._morph, "trim_caches", None)
+        if trim is not None:
+            trim()
 
     def _restored(self, pada: str) -> list[Analysis]:
         """Readings of the pada the segmenter restored for a stretch it could not read.
@@ -696,3 +709,30 @@ def _first_sense(text: str) -> str:
     """The first sense of a definition without a leading "to " ("to look at" -> "look at")."""
     first = split_senses(text)[0] if text else ""
     return first[3:] if first.startswith("to ") else first
+
+
+def build_caches(data_dir=None) -> dict[str, int]:
+    """Build every cache the engine reads, so that the first run need not.
+
+    The files go to ``<data>/cache``: ``tables`` (dictionary and corpus counts,
+    see `freq.DiskTable`) and ``stems`` (`morph.build_stem_cache`). Those that
+    are there and up to date are kept. They are the same bytes on every
+    machine, except for the build statistics in ``stems/meta.json``. Returns
+    the size of each file, by its path under ``cache``; raises OSError when
+    they could not be written.
+    """
+    from . import paths
+    from .freq import Freq
+    from .lexicon import Lexicon
+    from .morph import Morph
+    base = Path(data_dir) if data_dir else paths.data_dir()
+    freq = Freq(data_dir=base).load()
+    freq._readings()
+    tables = (*Lexicon(base).load(), *freq.tables())
+    cache = base / "cache"
+    if len(list((cache / "tables").glob("*.tab"))) < len(tables):
+        raise OSError(f"the tables could not be written under {cache}")
+    Morph(base).supplement
+    return {f.relative_to(cache).as_posix(): f.stat().st_size
+            for part in ("stems", "tables") for f in sorted((cache / part).rglob("*"))
+            if f.is_file() and ".tmp-" not in f.as_posix()}
