@@ -54,8 +54,8 @@ or            tad m./n.  abl. sg.
                 means  Sariputra, one of the chief disciples of the Buddha [builtin]
 aprāptitvāt   aprāptitva n.  abl. sg.
                 aprāpti  stem                                   non-attainment; non-acquisition
-                tvā      taddhita  tva (abstract noun in -tva)  -ness
-                t        ending    ṅasi (abl. sg.)              from
+                tva      taddhita  tva (abstract noun in -tva)  -ness
+                āt       ending    ṅasi (abl. sg.)              from
 bodhisattvaḥ  bodhisattva m.  nom. sg.
                 bodhi   member                 enlightenment, perfect knowledge
                 sattva  member                 being, existence
@@ -94,9 +94,15 @@ scores close to the best and in which every word has a reading
 A word the dictionary does not explain, or explains only as a name, shows the
 meanings of its own members (`karmavipāka-  karma "act, deed, work" + vipāka
 "ripening"`), and a derivative is shown with the root and suffix it is made of
-(`sādhana  <- √sādh + -ana`) rather than cut into look-alike words. The
-feminine of an adjective (`durlabhā`, `tanvī`) takes the adjective's meaning
-first. Sanskrit inside a meaning is written in the output script.
+(`sādhana  <- √sādh + -ana`) rather than cut into look-alike words. A member
+that is itself a compound the dictionary lists shows its members too
+(`prajñāpāramitā-  prajñā "wisdom" + pāramitā "perfection"; as one word: ...`).
+The feminine of an adjective (`durlabhā`, `tanvī`) takes the adjective's meaning
+first; where the dictionary has only a plant or a name for the feminine
+(`mahāphalā`), the one-line view gives the members' meanings before it. A
+derivative of an indeclinable whose last vowel is shortened before the suffix
+(`amithyatvāt`, from `mithyā`) is read as one word and says so. Sanskrit inside
+a meaning is written in the output script.
 
 ## Install
 
@@ -196,7 +202,15 @@ how often the form, the lemma and the reading occur, how likely one
 part-of-speech tag is after another, plus penalties for things a grammarian
 would call unlikely (a rare compound member, a preverb read as a word of its
 own, a final that a compound cannot end in). Compounds are split into members
-in the same search. A word crosses a printed space only in three cases: a
+in the same search. An initial `a-` elided after `-e` or `-o` is read where the
+avagraha is printed; with a space and no avagraha it needs strong evidence (the
+corpus has it once in about 1,300 such places), so `gate bodhi` is not
+`gate abodhi`. Neighbouring words that agree in gender, case and number help
+choose between readings of one word (`tattvaṃ nihitam`: neuter), and a feminine
+singular in `-ā` beside another (`prekṣaṇā nimnanābhiḥ`) is preferred to the
+plural `-āḥ`. A printed chunk that would otherwise come out as a pile of
+one- and two-letter pieces is shown as one unknown word. A word crosses a
+printed space only in three cases: a
 periphrastic perfect printed in two words (`tarkayām āsa`, read as
 `tarkayāmāsa`), a compound printed with a space inside it (at a heavy price),
 and a chunk that cannot be read at all, which is tried joined to a neighbour.
@@ -213,8 +227,8 @@ ambiguous, the dictionary's recorded genders for the stem decide the order.
 
 **Dictionary.** `lexicon.py` gives meanings from three sources, in this order:
 a glossary shipped with the program (`resources/builtin_glosses.tsv`, written
-for this project, 2 to 4 short senses for each of about 3,700
-lemmas, the commonest in the corpus; they account for 82.6 per cent of its tokens), the
+for this project, 2 to 4 short senses for each of about 3,400
+lemmas, the commonest in the corpus; they account for 82.7 per cent of its tokens), the
 Digital Corpus of Sanskrit dictionary (CC BY 4.0), and Monier-Williams if you
 fetched it. A verb's meaning is looked up under its prefixed form first
 (`sam-ava-√i`, `samave`) and then under the bare root, where the dictionary
@@ -239,20 +253,20 @@ Measured on this checkout, with the tools in `tools/`.
 
 | test | what is counted | result |
 |---|---|---|
-| DCS dev, strict word F1 | predicted words that match a gold word, compounds split exactly as DCS splits them | 0.9327 |
-| DCS dev, lenient word F1 | as above, and a different granularity of the same word (`avalokiteśvara` or `avalokita īśvara`) is forgiven | 0.9826 |
-| DCS dev, lemma | of the words found correctly, those whose first reading has the right lemma | 0.9769 |
-| DCS dev, lines exact | lines whose predicted words are exactly the gold's (strict) | 0.7019 (0.6880 when the compound flag must agree too) |
-| DCS dev, lenient exact | lines exact under the lenient rule | 0.9064 |
-| DCS dev, speed | average over 2,875 lines on a shared machine | 30.5 ms a line; 18.2 ms for the 1,781 lines of up to 50 letters |
+| DCS dev, strict word F1 | predicted words that match a gold word, compounds split exactly as DCS splits them | 0.9337 |
+| DCS dev, lenient word F1 | as above, and a different granularity of the same word (`avalokiteśvara` or `avalokita īśvara`) is forgiven | 0.9837 |
+| DCS dev, lemma | of the words found correctly, those whose first reading has the right lemma | 0.9770 |
+| DCS dev, lines exact | lines whose predicted words are exactly the gold's (strict) | 0.7047 (0.6908 when the compound flag must agree too) |
+| DCS dev, lenient exact | lines exact under the lenient rule | 0.9113 |
+| DCS dev, speed | average over 2,875 lines on a shared machine | 27.2 ms a line; 17.2 ms for the 1,781 lines of up to 50 letters |
 | Bhagavadgītā 1.1-20 | 42 lines, 233 words | 233 of 233 words right, 42 of 42 lines exactly right, first-reading lemma 259 of 259 |
-| Heart Sutra, Sanskrit | 20 lines, 134 words | 132 of 134 words right, 18 of 20 lines exactly right, first-reading lemma 182 of 182 |
-| Heart Sutra, Chinese cross-check | 131 terms of Xuanzang's translation (T251), each to be found as a lemma in the Sanskrit | 120 found by lemma of a token, 125 found when the members of a compound are also counted; ordered runs in order 10 of 11 and 11 of 11 |
+| Heart Sutra, Sanskrit | 20 lines, 134 words | 133 of 134 words right, 19 of 20 lines exactly right, first-reading lemma 182 of 183 |
+| Heart Sutra, Chinese cross-check | 131 terms of Xuanzang's translation (T251), each to be found as a lemma in the Sanskrit | 120 found by lemma of a token, 129 found when the members of a compound are also counted; ordered runs in order 10 of 11 and 10 of 11 |
 
 The dev set is 2,875 lines (23,962 words) of epic, kāvya, śāstra and narrative
 prose from the Digital Corpus of Sanskrit, kept apart from the data the tables
-are counted from. By genre, strict F1 is 0.9461 (epic), 0.9347 (kāvya), 0.9202
-(narrative) and 0.9310 (śāstra).
+are counted from. By genre, strict F1 is 0.9464 (epic), 0.9354 (kāvya), 0.9214
+(narrative) and 0.9328 (śāstra).
 
 What these numbers show: how often the splitter finds the corpus's own word
 divisions on lines it was not counted from, and whether the first reading names
@@ -278,7 +292,14 @@ the right lemma. They do not show:
 
 ### Held-out test
 
-Not yet measured.
+On the 2,829 held-out DCS test lines (25,093 words): strict word F1 0.9191
+(P 0.9279, R 0.9105), lenient word F1 0.9776, lemma 0.9733, lines exact 0.6384
+(0.6232 when the compound flag must agree too), lenient exact 0.8752, 30.5 ms a
+line. By genre, strict F1 is 0.9368 (epic), 0.9160 (kāvya), 0.9192 (narrative),
+0.9168 (śāstra) and 0.8759 (127 lines of other texts).
+
+These figures were measured once, after all tuning, on lines never used in
+development.
 
 ## Limitations
 
@@ -290,10 +311,11 @@ Not yet measured.
   readings of the printed text are available through `-k` and the `other
   division` line, which names the next best when it is close.
 - A stretch that no word of the kosha or the corpus covers is shown as `no
-  analysis`. A word that is not Sanskrit at all may still be read as a string
-  of short Sanskrit words (`computer` as `ca | ūm | pu-teḥ`): the splitter
-  cannot tell a foreign word from an unusual division. Letters IAST does not
-  have are reported, which catches many such words.
+  analysis`, and so is a chunk that could only be read as a pile of one- and
+  two-letter pieces (`computer`). A foreign word that happens to divide into
+  two or three ordinary-looking pieces (`hello` as `het | laḥ`) is still read
+  so: the splitter cannot tell it from an unusual division. Letters IAST does
+  not have are reported, which catches many such words.
 - Homographs are ranked by how often the corpus has each reading, with the
   neighbouring words' tags, and not by syntax or meaning. `tasmāt` is read as
   the adverb in preference to the ablative of `tad` because the corpus does so;
@@ -308,7 +330,7 @@ Not yet measured.
   absent unless you fetched that.
 - Morpheme cuts follow vidyut's derivation, not always the cut a teacher would
   draw. An ending that fuses with the stem vowel is shown as the grammar
-  derives it (`aprāptitva` + `āt` as `tvā` + `t`; `sarva` + `jas` as `sarva` +
+  derives it (`sarva` + `jas` as `sarva` +
   `ī`; `deva` + `ina` for `devena`); where the grammar strengthens the stem's
   last vowel the stem is shown as the dictionary has it and the strengthened
   vowel with the ending (`hetu` + `os`). The endings are glossed with a short English preposition or role
@@ -320,13 +342,16 @@ Not yet measured.
 - DCS cuts `-tva`, `-tā` and `-maya` derivatives off their base (`bāla`
   `ghāti` `tvāt`); sktwords keeps most of them whole, and the strict score
   counts that as an error while the lenient score does not.
-- Gaps in coverage seen in the acceptance texts: `amithyatvāt` is divided
-  wrongly in the Heart Sutra line, and `bodhi svāhā` is read as `abodhi svāhā`.
-- No metre, no syntax, no agreement checking: the tool does not know that an
-  adjective and a noun must agree, and it does not use the metre of a verse to
-  choose between divisions.
+- Gaps seen in the acceptance texts: `śūnyatāyā na` in the Heart Sutra is
+  divided `śūnyatā yā na`, and `bodhi` in the mantra is read first as the
+  neuter of `bodhin` "awakening", with `bodhi` "enlightenment" as an `or` line.
+- No metre and no syntax. Agreement is used only lightly: a word's readings are
+  ranked by whether they agree with a likely reading of the word next to it, and
+  a feminine singular in `-ā` beside another is preferred to a plural; a
+  subject and its verb, or words further apart (`tṛṣṇā na jīrṇā`), are not
+  matched, and the metre of a verse is not used to choose between divisions.
 - The first call of a session takes about two seconds (about 20 seconds once,
-  right after `skt --setup`), and the splitter averages 30 ms a line, with
+  right after `skt --setup`), and the splitter averages 27 ms a line, with
   worst cases of about half a second for long lines.
 
 ## Data sources and licences

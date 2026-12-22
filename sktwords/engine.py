@@ -254,6 +254,7 @@ class Engine:
         self._vyakarana = None
         self._fill_cache: dict[tuple, Analysis] = {}
         self._split_cache: dict[str, Optional[list[Morpheme]]] = {}
+        self._splitting = False   # inside _split_members: members of members stay whole
         self.segmenter_name: Optional[str] = type(segmenter).__name__ if segmenter else None
         self.segmenter_error: Optional[str] = None
         self.warnings: list[str] = []   # what the last `analyze` could not read in its input
@@ -541,12 +542,17 @@ class Engine:
                 return parts + [line]
             return parts
         named = bool(glosses) and all(is_name_sense(g.text) for g in glosses)
-        if a.pos == "stem" and (not glosses or named):
-            # a compound member with no meaning of its own, or only a name (cakranemi-
-            # "name of a mother", karmavipAka-): its own members say what it is
+        if a.pos == "stem" and not a.krt:
+            # a compound member that is itself a compound (prajYApAramitA-, karmavipAka-):
+            # its own members, as for a whole word; for one with no meaning of its own, or
+            # only a name (cakranemi- "name of a mother"), they say what it is
             stem = a.lemma or a.stem
             at = next((i for i, m in enumerate(parts) if m.kind == "stem"), None)
             if at is None or not stem or len(stem) < MIN_SPLIT_STEM:
+                return parts
+            if glosses and not named and (self._splitting or self._krt_stem(stem)):
+                # sADana-, samADi-: a derivative, not a compound; and a member of a member
+                # is not divided again
                 return parts
             members = self._split_members(stem, strict=bool(glosses))
             if not members:
@@ -587,6 +593,16 @@ class Engine:
             return self._split_cache[ck]
         out: Optional[list[Morpheme]] = None
         split = getattr(self.segmenter, "split_compound", None)
+        nested, self._splitting = self._splitting, True
+        try:
+            out = self._split_uncached(stem, strict, split)
+        finally:
+            self._splitting = nested
+        self._split_cache[ck] = out
+        return out
+
+    def _split_uncached(self, stem: str, strict: bool, split) -> Optional[list[Morpheme]]:
+        out: Optional[list[Morpheme]] = None
         if split is not None and not self._prefixed_derivative(stem):
             try:
                 divisions = split(stem, 1) if strict else split(stem, 1, strict=False)
@@ -599,7 +615,6 @@ class Engine:
                         out = None
                         break
                     out += self._member_morphemes(tok)
-        self._split_cache[ck] = out
         return out
 
     def _krt_reading(self, pada: str, stem: str) -> Optional[Analysis]:
@@ -612,6 +627,15 @@ class Engine:
             return None
         return next((r for r in found if r.stem == stem and r.krt and r.root and r.pos == "nominal"
                      and not set(r.prefixes) & _COMPOUND_PREFIXES), None)
+
+    def _krt_stem(self, stem: str) -> bool:
+        """True if Morph reads the member ``stem`` as a kṛt derivative of a root."""
+        try:
+            found = self.morph.stem_analyses(stem)
+        except Exception:
+            return False
+        return any(r.stem == stem and r.krt and r.root
+                   and not set(r.prefixes) & _COMPOUND_PREFIXES for r in found)
 
     def _prefixed_derivative(self, stem: str) -> bool:
         """True if ``stem`` is read as an upasarga + root + kṛt derivative (aDikAra, nirvARa).

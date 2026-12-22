@@ -283,14 +283,14 @@ def test_readme_documents_every_option_and_scheme():
         assert f"`{script}`" in text
 
 
-def test_readme_sections_and_the_held_out_placeholder():
+def test_readme_sections_and_the_held_out_figures():
     text = _readme()
     for heading in ("## Sample output", "## Install", "## Usage", "## How it works",
                     "## Accuracy", "### Held-out test", "## Limitations",
                     "## Data sources and licences", "## Development"):
         assert heading in text, heading
     after = text.split("### Held-out test", 1)[1].split("\n## ", 1)[0]
-    assert after.strip() == "Not yet measured."
+    assert "measured once" in after and "strict word F1" in after
     assert "pip install -e ." in text and "skt --setup" in text and "skt --fetch-mw" in text
     assert "THIRD_PARTY.md" in text and "Hellwig" in text
     assert "dharmo rakṣati rakṣitaḥ" in text

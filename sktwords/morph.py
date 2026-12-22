@@ -649,9 +649,12 @@ _ROOT_OVERRIDE = {"kFta~": "kIrt", "mleCa~": "mlecC"}
 
 _CASE_PRIOR = {"nom": 0.0, "acc": -0.1, "gen": -0.4, "ins": -0.6, "loc": -0.6, "dat": -1.0,
                "abl": -1.0, "voc": -1.5}
-_NUMBER_PRIOR = {"sg": 0.0, "pl": -0.5, "du": -1.5}
+# The dual and the benedictive as rare as the corpus has them: DCS has 47,855 dual nominals
+# to 1,815,990 singular (log -3.6; finite verbs 9,635 to 430,666, -3.8), and 602
+# benedictives (Mood=Prec) to 207,997 present indicatives (log -5.8).
+_NUMBER_PRIOR = {"sg": 0.0, "pl": -0.5, "du": -3.6}
 _TENSE_PRIOR = {"lat": 0.0, "lan": -0.4, "lit": -0.5, "vidhilin": -0.5, "lot": -0.4, "lrt": -0.6,
-                "lun": -1.2, "lut": -2.5, "lrn": -3.0, "ashirlin": -3.5, "let": -6.0}
+                "lun": -1.2, "lut": -2.5, "lrn": -3.0, "ashirlin": -5.8, "let": -6.0}
 _PRESENT_SYSTEM = frozenset({"lat", "lan", "lot", "vidhilin"})
 _PERSON_PRIOR = {"3": 0.0, "1": -1.1, "2": -1.0}
 _SECONDARY_PRIOR = {"causative": -0.7, "desiderative": -2.5, "intensive": -3.5,
@@ -858,6 +861,18 @@ def _taddhita_tails(fast: Vyakarana) -> dict[str, frozenset[str]]:
     return _TAILS
 
 
+# Body-part words that end a bahuvrIhi with a feminine in -I (A. 4.1.54 svANgAc
+# copasarjanAd asaMyogopaDAt, and 4.1.55 nAsikodarOzWajaNGAdantakarRaSfNgAc ca with the
+# vArttika's aNga, gAtra, kaRWa), keyed by their first three letters (`Morph._feminine_rows`).
+_SVANGA: dict[str, tuple[str, ...]] = {}
+for _w in ("muKa", "aNga", "keSa", "naKa", "nAsika", "udara", "ozWa", "jaNGa", "danta", "karRa",
+           "SfNga", "gAtra", "kaRWa", "nayana", "vadana", "locana", "Anana", "lalAwa", "kapola",
+           "stana", "jaGana", "nitamba", "Uru", "BAla", "kawa", "puccCa"):
+    if _w.endswith("a"):
+        _SVANGA.setdefault(_w[:3], ())
+        _SVANGA[_w[:3]] += (_w,)
+del _w
+_SVANGA_PRIOR = -1.0     # such a feminine stands only at the end of a compound
 # The feminine of -maya, which vidyut declines from -mayI (`Morph._feminine_rows`).
 _TAILS_MAYI = frozenset("""mayI mayIm mayyA mayyE mayyAs mayyAm mayi mayyO mayyas mayIs mayIBis
     mayIByAm mayIByas mayInAm mayIzu mayyos""".split())
@@ -924,8 +939,8 @@ _LEXICAL_FLOOR = -4.0
 class _Reading:
     """An analysis under construction, with what ranking and pruning need."""
 
-    __slots__ = ("a", "kind", "key", "order", "lingas", "features", "krt_class", "variant",
-                 "usage", "hidden", "listed", "hinted")
+    __slots__ = ("a", "kind", "key", "order", "lingas", "features", "krt_class", "krt_prior",
+                 "variant", "usage", "hidden", "listed", "hinted")
 
     def __init__(self, a: Analysis, kind: str, key: tuple, order: int):
         self.a = a
@@ -935,6 +950,7 @@ class _Reading:
         self.lingas: tuple[str, ...] = ()
         self.features = (a.gender, a.case, a.number)
         self.krt_class = ""
+        self.krt_prior = 0.0
         self.variant = False
         self.listed = False       # a zero-suffix root noun the kosha also has as a plain noun
         self.hinted = False       # lingas come from a dictionary or `_LINGA_OVERRIDE`, best first
@@ -1410,6 +1426,8 @@ class Morph:
                     rows.extend((stem, "m", case, number) for case, number in features)
         feminine = self._feminine_rows(pada)
         rows.extend(feminine)
+        svanga = self._svanga_rows(pada)
+        rows.extend(svanga)
         for stem, gender, case, number in rows:
             key = ("B", stem, gender or None, case, number)
             if key in readings:
@@ -1422,9 +1440,32 @@ class Morph:
                          case=case, number=number, score=score,
                          label_en=nominal_label_en(case, number, gender),
                          label_sa=nominal_label_sa(case, number, gender))
+            if (stem, gender, case, number) in svanga:
+                a.score += _SVANGA_PRIOR
+                a.label_en += ", feminine in -ī (body-part word ending a bahuvrīhi)"
             readings[key] = _Reading(a, "B", key, order)
-            if (stem, gender, case, number) in feminine:
+            if (stem, gender, case, number) in feminine or (stem, gender, case, number) in svanga:
                 readings[key].lingas = ("f",)
+
+    def _svanga_rows(self, pada: str) -> list[tuple[str, str, str, str]]:
+        """A body-part word ending a bahuvrIhi makes its feminine in -I (A. 4.1.54-55:
+        candramuKI, avanatANgi voc., tanUdarI); the word is read so only as such a final."""
+        rows: list[tuple[str, str, str, str]] = []
+        for stem in _SVANGA.get(pada[:3], ()):
+            base = stem[:-1]
+            if not pada.startswith((base + "I", base + "i", base + "y")) or len(pada) > len(base) + 4:
+                continue
+            fem = Pratipadika.nyap(base + "I")
+            for case, vib in _VVIBHAKTI.items():
+                for number, vac in _VVACANA.items():
+                    try:
+                        word = Pada.Subanta(pratipadika=fem, linga=VLinga.Stri, vibhakti=vib,
+                                            vacana=vac)
+                        if any(p.text == pada for p in self._fast.derive(word)):
+                            rows.append((stem, "f", case, number))
+                    except Exception:
+                        continue
+        return rows
 
     def _feminine_rows(self, pada: str) -> list[tuple[str, str, str, str]]:
         """Feminines in -I of listed comparatives in -yas and adjectives in -maya.
@@ -1974,8 +2015,9 @@ class Morph:
         if found is None:
             found = self._known_stem(base)
             if not found and abstract and base[-1] in VOWELS:
-                found = any(a.lemma == base and a.stem is None and a.pos == "stem"
-                            for a in self.stem_analyses(base)) if self.is_stem(base) else False
+                found = self._indeclinable_base(base)
+            if not found and abstract and self._shortened_base(base):
+                found = True
             if not found and abstract and len(base) >= 6:
                 # two known stems side by side, without sandhi (rAja-putra-tva); only for
                 # the abstracts, as other suffixes would read compounds ending in -latA,
@@ -1988,6 +2030,20 @@ class Morph:
                 self._base_cache.clear()
             self._base_cache[key] = found
         return found
+
+    def _indeclinable_base(self, base: str) -> bool:
+        """``base`` is an indeclinable the kosha lists (miTyA, sAkzAt)."""
+        return self.is_stem(base) and any(
+            a.lemma == base and a.stem is None and a.pos == "stem"
+            for a in self.stem_analyses(base))
+
+    def _shortened_base(self, base: str) -> Optional[str]:
+        """The indeclinable in a long vowel that ``base`` spells with the vowel shortened
+        before -tva / -tA (miTya-tva for miTyA-tva, an attested spelling), or None."""
+        if len(base) < 4 or base[-1] not in "aiu" or self._known_stem(base):
+            return None
+        long = base[:-1] + {"a": "A", "i": "I", "u": "U"}[base[-1]]
+        return long if self._indeclinable_base(long) else None
 
     def _taddhita(self, pada: str) -> list[Analysis]:
         """A secondary derivative of a known stem that the kosha does not list.
@@ -2089,6 +2145,14 @@ class Morph:
             body = base[2:] if base[:2] == "an" and base[2:3] in VOWELS else base[1:]
             compound = not (base[:1] == "a" and self._known_stem(body)) and not any(
                 a.lemma == base and a.stem is None for a in self.stem_analyses(base))
+        variant = ""
+        if found and key in ("tva", "tA"):
+            core = base[2:] if base[:2] == "an" and base[2:3] in VOWELS else (
+                base[1:] if base[:1] == "a" and not self._known_stem(base) else base)
+            long = self._shortened_base(core)
+            if long:
+                compound = False
+                variant = f", from {iast(long)} (final vowel shortened before the suffix)"
         for gender, case, number, word in found:
             score = -1.0 + _TADDHITA_PRIOR + _CASE_PRIOR[case] + _NUMBER_PRIOR[number]
             if compound:
@@ -2097,7 +2161,7 @@ class Morph:
             out.append(Analysis(
                 pada=pada, pos="nominal", lemma=lemma, stem=lemma, gender=gender,
                 case=case, number=number, score=score,
-                label_en=f"{nominal_label_en(case, number, gender)}, {info.en}",
+                label_en=f"{nominal_label_en(case, number, gender)}, {info.en}{variant}",
                 label_sa=f"{iast(info.name)}-anta {nominal_label_sa(case, number, gender)}",
                 raw=Derived("taddhita", base, key, word, cut)))
         return out
@@ -2232,6 +2296,11 @@ class Morph:
             return
         tense = LAKARA[str(pe.lakara)].key if pe.lakara is not None else None
         voice = PRAYOGA[str(pe.prayoga)].key if pe.prayoga is not None else None
+        if krt == "cAnaS":
+            # -Ana "habit, age, ability" (3.2.129) makes the same words as the present
+            # middle participle; a text means the participle (caramARa, also from a root
+            # that is parasmaipada in grammar), so it is read as one
+            krt, tense, voice = "SAnac", "lat", "active"
         krt_class = KRT_ALIAS.get(krt, krt)
         gender = LINGA[str(entry.linga)].key
         case = VIBHAKTI[str(entry.vibhakti)].key
@@ -2241,7 +2310,7 @@ class Morph:
         key = ("K", info.ident, info.prefixes, info.secondary, krt_class, tense, voice, stem,
                gender, case, number)
         old = readings.get(key)
-        if old is not None and KRT_INFO[old.a.krt].prior >= kinfo.prior:
+        if old is not None and old.krt_prior >= kinfo.prior:
             return
         score = (-1.0 + kinfo.prior + _CASE_PRIOR[case] + _NUMBER_PRIOR[number] + info.prior
                  + secondary_prior + (-1.5 if tense == "lrt" else 0.0)
@@ -2258,6 +2327,7 @@ class Morph:
                      label_en=label_en, label_sa=label_sa, **common)
         reading = _Reading(a, "K", key, old.order if old is not None else order)
         reading.krt_class = krt_class
+        reading.krt_prior = kinfo.prior
         reading.usage = info.usage
         readings[key] = reading
 

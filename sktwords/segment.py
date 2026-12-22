@@ -106,7 +106,17 @@ that score is written into ``Analysis.score``: where the corpus has the form
 neighbouring tokens) leads, the other terms weighted RANK_READING_KEEP and
 RANK_READING_PRIOR; otherwise prior, lemma frequency and fit of the tag with
 the tags of the neighbours. Three rules of syntax are added: prohibitive
-mA, a vocative after he / bhos, no pronoun or verb as a compound final.
+mA, a vocative after he / bhos, no pronoun or verb as a compound final; and
+a reading that agrees in gender, case and number with a likely reading of a
+neighbouring word gains RANK_AGREE (`_agreement`). Among the divisions
+within SEG_AGREE_MARGIN of the best, each pair of neighbouring feminine
+singulars as first read adds SEG_AGREE (prekzaRA nimnanABiH, not prekzaRAH).
+
+A printed chunk that the best path reads as a pile of fragments (JUNK_PIECES
+or more pieces, most of one or two letters and rare: ca | Um | pu- teH for
+"computer") is searched again as one word or one unknown stretch
+(`_junk_chunks`). The a- elided after -e / -o without a printed avagraha costs
+P_AVAGRAHA_OMITTED_SPACE before a space (once in 1,283 such places in DCS dev).
 
 `Segmenter.split_compound` divides one word into its compound members with
 the same lattice, compound-internal edges only, and returns a division only
@@ -214,6 +224,14 @@ RANK_READING = 2.0       # ranking: weight of log P(reading | form, neighbouring
                          # (Freq.analysis_logp), where the form is in the reading table
 RANK_READING_KEEP = 0.1  # ... and the share of the lemma and tag terms kept beside it
 RANK_READING_PRIOR = 0.1  # ... and the weight of Morph's prior beside it
+RANK_AGREE = 1.0         # ranking: a reading that agrees in gender, case and number with a
+                         # likely reading of a neighbouring word (see _agreement)
+AGREE_MARGIN = 2.0       # ... likely: within this of that word's best reading
+SEG_AGREE = 2.0          # a division gains this for each pair of neighbouring words that
+                         # agree in gender, case and number (_agreeing_pairs) ...
+SEG_AGREE_MARGIN = 4.0   # ... if it scores within this of the best division
+SEG_AGREE_EXTRA = 2      # divisions looked at beyond k for it
+NEG_PRONOUN_PENALTY = -4.0  # a demonstrative ending a compound after the negation (a-tasmin)
 STATE_K = 3              # extra partial paths kept per state beyond k
 PRUNE_MARGIN = 60.0      # edges whose best estimated path is this far below the best are dropped
 DERIVE_MARGIN = 50.0     # words left to the slow derivation whose best estimated path is this far
@@ -227,6 +245,9 @@ C_TRANS = -2.0           # estimate of the tag transition of an analysed word or
 SPLIT_MEMBER_MIN = 3      # split_compound: a non-final member seen fewer times as a member ...
 SPLIT_LEMMA_MIN = 10      # ... or a last member seen fewer times as a nominal lemma is junk
 SPLIT_MIN_SCORE = -36.0   # ... and so is a division that scores lower than this
+JUNK_PIECES = 3          # a chunk read as this many pieces or more, most of one or two
+                         # letters, is junk: it is read as one word or one unknown stretch
+JUNK_RARE = 100          # ... rare: seen fewer times than this as that word or member
 BEAM = 120               # most partial paths kept per position (guard for long input)
 
 _INDEFINITE_ENDS = ("cit", "cid", "cana", "api")
@@ -279,13 +300,16 @@ _PREFIX_STARTS = frozenset(p[:2] for p in (
     "A" + c for c in "kKgGcCjJwWqQtTdDnpPbBmyrlvSzsh")
 
 # Penalties of junction rules that are grammatical but less usual in print.
-P_AVAGRAHA_OMITTED = -1.0    # so 'pi printed so pi / sopi
+P_AVAGRAHA_OMITTED = -1.0    # so 'pi printed sopi (DCS dev: 0 in 4 solid word ends in e / o, too few to set it)
+P_AVAGRAHA_OMITTED_SPACE = -6.75  # so 'pi printed so pi, gate boDi read gate aboDi:
+                                  # log((1 + .5) / (1282 + 1.5)), DCS dev
 P_AY_AV_KEPT = -1.5          # e/E + vowel keeping its y (rare in classical print)
 P_O_AV = -0.5                # o + vowel: either the a or the av spelling
 P_PRAGRHYA = -2.0            # dual in I/U/e or the like standing in hiatus
 P_HIATUS = -4.0              # two vowels left unjoined across a printed space (prose editions)
 P_C_SINGLE = -0.5            # vowel + C printed without the doubling c
 P_VISARGA_KEPT = -1.0        # visarga kept before c/S/s/z where it may assimilate
+P_PAUSA_SPELLED = -1.0       # final s / r printed as such at the end of a line (sarvAs)
 P_PAUSA_MIDLINE = -2.5       # pausa form inside a line (half-verse end, editorial)
 P_COMPOUND_SK = -2.5         # s/z kept before k/p inside a compound (namaskAra, nizkAma)
 P_M_KEPT = -1.5              # m printed before a consonant instead of anusvara
@@ -344,13 +368,14 @@ class Rule(NamedTuple):
     fused: bool
     penalty: float
     space_only: bool = False     # only where the print has a space at the boundary
+    solid_only: bool = False     # only where the print has no space there
 
 
 def _rule(first: str, second: str, result: str, penalty: float = 0.0,
-          space_only: bool = False) -> Rule:
+          space_only: bool = False, solid_only: bool = False) -> Rule:
     if " " in result:
         left, right = result.split(" ", 1)
-        return Rule(first, second, left, right, False, penalty, space_only)
+        return Rule(first, second, left, right, False, penalty, space_only, solid_only)
     if second == "":
         return Rule(first, second, result, "", False, penalty)
     return Rule(first, second, result, "", True, penalty)
@@ -380,11 +405,11 @@ def _vowel_rules(l: str, r: str) -> list[tuple[str, float]]:
             return out
         if l == "e":
             if r == "a":
-                return [("e '", 0.0), ("e ", P_AVAGRAHA_OMITTED)]
+                return [("e '", 0.0)]
             return [("a " + r, 0.0), ("ay " + r, P_AY_AV_KEPT), ("e " + r, P_PRAGRHYA)]
         if l == "o":
             if r == "a":
-                return [("o '", 0.0), ("o ", P_AVAGRAHA_OMITTED)]
+                return [("o '", 0.0)]
             return [("av " + r, P_O_AV), ("a " + r, P_O_AV)]
         if l == "E":
             return [("A " + r, 0.0), ("Ay " + r, P_AY_AV_KEPT)]
@@ -400,11 +425,12 @@ def _visarga_rules(first: str, r: str) -> list[tuple[str, float]]:
     """A word-final s or r (``first`` = vowel + s/r) before ``r``."""
     v, kind = first[0], first[1]
     if r == "":
-        return [(v + "H", 0.0)]
+        # in pausa the visarga; some e-texts keep the s / r as the dictionary spells it
+        return [(v + "H", 0.0), (first, P_PAUSA_SPELLED)]
     out: list[tuple[str, float]] = []
     if kind == "s" and v == "a":
         if r == "a":
-            out += [("o '", 0.0), ("o ", P_AVAGRAHA_OMITTED)]
+            out += [("o '", 0.0)]
         elif r in _VOWEL_SET:
             out.append(("a " + r, 0.0))
         elif r in _VOICED_CONS:
@@ -552,6 +578,13 @@ def forward_rules() -> list[Rule]:
             if first in _VOWEL_SET and second in _VOWEL_SET:
                 # editorial hiatus: a vowel left unjoined before a printed space
                 rules.append(_rule(first, second, first + " " + second, P_HIATUS, True))
+            if (second == "a" and (first in ("e", "o") or first == "as")):
+                # the elided a- with no avagraha printed (so pi / sopi): DCS dev has it
+                # once in 1,283 word ends in e / o before a space, never in 4 printed solid
+                rules.append(_rule(first, second, first[0].replace("a", "o") + " ",
+                                   P_AVAGRAHA_OMITTED_SPACE, space_only=True))
+                rules.append(_rule(first, second, first[0].replace("a", "o") + " ",
+                                   P_AVAGRAHA_OMITTED, solid_only=True))
             if first == "m" and second in _VOWEL_SET:
                 # final m printed as anusvara before a vowel (kaTaM etat), a printer's habit
                 rules.append(_rule(first, second, "M " + second, P_M_ANUSVARA_VOWEL, True))
@@ -569,6 +602,7 @@ def forward_rules() -> list[Rule]:
 
 
 _BHOS = ("Bos", "Bagos", "aGos")
+_NEGATABLE = frozenset(("tad", "etad", "idam", "adas"))
 _NEGATION = frozenset(("a", "an"))
 # Interjections a vocative follows; tenses of the verb after prohibitive mA.
 _VOCATIVE_PARTICLES = frozenset(("he", "Bos", "ayi", "aye", "are", "re", "aho", "hA", "ho"))
@@ -640,7 +674,7 @@ def build_index(rules: list[Rule]) -> dict[str, list[Rule]]:
     index: dict[str, list[Rule]] = {}
     seen = set()
     for r in rules:
-        key = (r.first, r.second, r.left, r.right, r.fused)
+        key = (r.first, r.second, r.left, r.right, r.fused, r.space_only, r.solid_only)
         if key in seen:
             continue
         seen.add(key)
@@ -735,6 +769,7 @@ class Segmenter:
         self._pada: dict[str, bool] = {}
         self._member: dict[str, bool] = {}
         self._cheap: dict[tuple[str, bool], tuple] = {}
+        self._neg_cache: dict[str, bool] = {}
 
     # -- scoring helpers ------------------------------------------------- #
 
@@ -1020,6 +1055,8 @@ class Segmenter:
                             boundary_space = space[lend]
                             if r.space_only and not boundary_space:
                                 continue
+                            if r.solid_only and boundary_space:
+                                continue
                             next_start = lend
                             if r.right == r.second:
                                 new_s, new_pre = lend, ""
@@ -1264,16 +1301,62 @@ class Segmenter:
         return out
 
     def _search(self, line: str, space, chunk_end, k: int, derive_ranges=(),
-                orig_space=None) -> list[_Entry]:
+                orig_space=None, forced=()) -> list[_Entry]:
         n = len(line)
         spaced = sum(1 for i in range(n) if space[i]) >= _PROSE_SPACING_MIN
         ctx = (line, space, chunk_end, spaced, orig_space, self._word_chunks(line, space))
-        finals = self._viterbi(ctx, k, self._pruned_edges(ctx, derive_ranges, orig_space))
-        if not finals:
+        finals = self._viterbi(ctx, k, self._pruned_edges(ctx, derive_ranges, orig_space,
+                                                          keep_unknown=bool(forced),
+                                                          forced=forced))
+        if not finals and not forced:
             # a word on the estimated best path had no reading after all
             finals = self._viterbi(ctx, k, self._pruned_edges(ctx, derive_ranges, orig_space,
                                                               keep_unknown=True))
         return finals
+
+    def _negatable(self, pada: str) -> bool:
+        """True if ``pada`` is a case form of a demonstrative (tasmin, etat), which may
+        end a compound with the negation a- (atasmin, "in what is not that")."""
+        found = self._neg_cache.get(pada)
+        if found is None:
+            found = self._neg_cache[pada] = any(
+                a.lemma in _NEGATABLE and a.pos == "nominal" for a in self.morph.analyze(pada))
+        return found
+
+    def _rare_piece(self, edge: _Edge) -> bool:
+        if edge.kind == "u":
+            return True
+        count = (self.freq.stem_count(edge.pada) if edge.kind == "s"
+                 else self.freq.form_count(edge.pada))
+        return count < JUNK_RARE
+
+    def _junk_chunks(self, ent: _Entry, space: list) -> list[tuple[int, int]]:
+        """Printed chunks that a path reads as a pile of fragments: JUNK_PIECES or more
+        pieces, more than half of them one or two letters long, and most of those rare
+        in the corpus (ca | Um | pu- teH for "computer"; ca arhatas tO is no pile).
+        Such a chunk is no Sanskrit the lattice knows; it is better shown as one
+        unknown word."""
+        n = len(space) - 1
+        pieces: dict[int, list] = {}
+        e = ent
+        while e is not None and e.edge is not None:
+            lo = min(e.start, n - 1)
+            while lo > 0 and not space[lo]:
+                lo -= 1
+            pieces.setdefault(lo, []).append(e)
+            e = e.parent
+        out = []
+        for lo, ents in pieces.items():
+            if len(ents) < JUNK_PIECES:
+                continue
+            short = [x for x in ents if len(x.edge.pada) <= 2]
+            rare = sum(1 for x in short if self._rare_piece(x.edge))
+            if 2 * len(short) > len(ents) and 2 * rare > len(short):
+                hi = lo + 1
+                while hi < n and not space[hi]:
+                    hi += 1
+                out.append((lo, hi))
+        return sorted(out)
 
     def _viterbi(self, ctx, k: int, edge_cache: dict) -> list[_Entry]:
         """k-best paths through the kept edges (tags of the last word in the state)."""
@@ -1306,9 +1389,15 @@ class Segmenter:
                     for etag, emit, final, after_preverb in edge.readings:
                         trans = W_TAG * self._tag(etag, tag)
                         add = emit + edge.penalty + trans
+                        negated = False
                         if tag == "CPD":
                             if final is None:
-                                continue        # cannot end a compound
+                                if not self._negatable(edge.pada):
+                                    continue    # cannot end a compound
+                                # a-tasmin: the negation compounds with a demonstrative,
+                                # which keeps its declension (nañ-tatpuruṣa, a-tad)
+                                negated = True
+                                final = NEG_PRONOUN_PENALTY
                             add += final
                         if edge.new_s >= n and edge.new_pre == "":
                             if edge.kind == "s":
@@ -1321,6 +1410,8 @@ class Segmenter:
                             lst = []
                             target[tkey] = lst
                         for ent in entries:
+                            if negated and ent.edge.pada not in _NEGATION:
+                                continue
                             sc = ent.score + add
                             if tag == "CPD":
                                 if etag in ("ABS", "INF") and ent.edge.pada in _NEGATION:
@@ -1360,7 +1451,7 @@ class Segmenter:
         return finals
 
     def _pruned_edges(self, ctx, derive_ranges, orig_space,
-                      keep_unknown: bool = False) -> dict[tuple, list[_Edge]]:
+                      keep_unknown: bool = False, forced=()) -> dict[tuple, list[_Edge]]:
         """Edges of every reachable state that may lie on a good path, with readings.
 
         A first pass scores the lattice with cheap estimates (form and member
@@ -1379,6 +1470,13 @@ class Segmenter:
                 f = fwd[pos][pre]
                 edges = self._edges(pos, pre, ctx, derive_ranges)
                 edges += self._unknown_edges(pos, pre, ctx, orig_space)
+                for lo, hi in forced:
+                    # a chunk read as fragments: one word over the whole chunk, or unknown
+                    if pos == lo:
+                        edges = [e for e in edges if e.end >= hi and e.kind != "s"
+                                 and (e.kind == "w" or e.end == hi)]
+                    elif lo < pos < hi:
+                        edges = []
                 raw[(pos, pre)] = edges
                 for e in edges:
                     if e.new_s >= n and (e.new_pre or e.kind == "s"):
@@ -1457,6 +1555,12 @@ class Segmenter:
             pool = finals + retry + joined
             pool.sort(key=lambda e: (-e.score, e.seq))
             finals = pool
+        junk = self._junk_chunks(finals[0], space) if finals else []
+        if junk:
+            forced = self._search(line, space, chunk_end, k, derive_ranges=junk, forced=junk)
+            if forced:
+                finals = forced + [e for e in finals if not self._junk_chunks(e, space)]
+                finals.sort(key=lambda e: (-e.score, e.seq))
         results: list[Segmentation] = []
         seen = set()
         for ent in finals:
@@ -1468,9 +1572,14 @@ class Segmenter:
             toks, tags = self._tokens(chain, text, line, offs)
             self._rank_readings(toks, tags)
             results.append(Segmentation(tokens=toks, score=ent.score))
-            if len(results) >= k:
+            if len(results) >= k + (SEG_AGREE_EXTRA if SEG_AGREE else 0):
                 break
-        return results
+        if SEG_AGREE and len(results) > 1:
+            best = results[0].score
+            results = [replace(r, score=r.score + SEG_AGREE * _agreeing_pairs(r.tokens))
+                       if best - r.score <= SEG_AGREE_MARGIN else r for r in results]
+            results.sort(key=lambda r: -r.score)
+        return results[:k]
 
     def split_compound(self, word: str, k: int = 1, *, strict: bool = True) -> list[list[Token]]:
         """At most ``k`` divisions of one word into compound members, best first.
@@ -1726,7 +1835,13 @@ class Segmenter:
             for j, a in enumerate(tok.analyses):
                 tag = coarse_tag(a.pos, a.case, a.number)
                 lemma = RANK_LEMMA * self.freq.lemma_logp(a.lemma, a.pos)
-                ctx = RANK_TAG * (self._tag(tag, prev) + self._tag(nxt, tag))
+                before = self._tag(tag, prev)
+                if (after_member and a.pos == "indeclinable"
+                        and getattr(a.raw, "kind", None) == "taddhita"):
+                    # an adverb made from the whole compound (paNgvanDa-vat): DCS writes
+                    # the -vat apart, so its tag after a member says nothing
+                    before = self._tag_uni(tag)
+                ctx = RANK_TAG * (before + self._tag(nxt, tag))
                 rp = (self.freq.analysis_logp(tok.pada, a, prev, nxt)
                       if RANK_READING and not tok.compound_with_next else None)
                 if rp is not None:
@@ -1744,6 +1859,70 @@ class Segmenter:
                 scored.append((-s, j, replace(a, score=s)))
             scored.sort(key=lambda x: (x[0], x[1]))
             tok.analyses = [x[2] for x in scored]
+        if RANK_AGREE:
+            self._agreement(toks)
+
+    @staticmethod
+    def _agreement(toks: list[Token]) -> None:
+        """Raise the readings of a nominal that agree in gender, case and number with a
+        likely reading of the word before or after it (tattvaM nihitam: nihita n., not
+        m. acc.), by RANK_AGREE, among the readings of the lemma read first. A
+        non-final compound member takes no part; the neighbour of a compound is its
+        last member."""
+        def feats(a: Analysis):
+            if a.pos in ("nominal", "participle") and a.gender and a.case and a.number:
+                return (a.gender, a.case, a.number)
+            return None
+
+        likely = []
+        for tok in toks:
+            if tok.compound_with_next or not tok.analyses:
+                likely.append(set())
+                continue
+            top = tok.analyses[0].score
+            likely.append({f for a in tok.analyses
+                           if a.score >= top - AGREE_MARGIN and (f := feats(a)) is not None})
+        words = [i for i, tok in enumerate(toks) if not tok.compound_with_next]
+        for w, i in enumerate(words):
+            tok = toks[i]
+            if len(tok.analyses) < 2:
+                continue
+            near = set()
+            if w > 0:
+                near |= likely[words[w - 1]]
+            if w + 1 < len(words):
+                near |= likely[words[w + 1]]
+            if not near:
+                continue
+            lemma = tok.analyses[0].lemma
+            scored = []
+            for j, a in enumerate(tok.analyses):
+                # only the form of the same word is chosen so (gender, case, number), not
+                # another word (Druvam stays the adverb)
+                s = a.score + (RANK_AGREE if a.lemma == lemma and feats(a) in near else 0.0)
+                scored.append((-s, j, replace(a, score=s)))
+            scored.sort(key=lambda x: (x[0], x[1]))
+            tok.analyses = [x[2] for x in scored]
+
+
+_AGREE_SKIP = frozenset(("na", "ca", "eva", "tu", "hi", "api", "iva", "vA", "ha", "sma"))
+
+
+def _agreeing_pairs(toks: list[Token]) -> int:
+    """How many neighbouring words of a division agree in gender, case and number as
+    first read (a particle between them is passed over: tfzRA na jIrRA). A
+    division that reads a word in -A as the plural -As among singulars loses the
+    pair it would otherwise make (SEG_AGREE)."""
+    words = [t for t in toks if not t.compound_with_next and t.analyses]
+    feats = []
+    for t in words:
+        a = t.analyses[0]
+        if t.pada in _AGREE_SKIP and a.pos == "indeclinable":
+            continue
+        ok = a.pos in ("nominal", "participle") and a.gender and a.case and a.number
+        feats.append((a.gender, a.case, a.number) if ok else None)
+    return sum(1 for x, y in zip(feats, feats[1:])
+               if x is not None and x == y and x[0] == "f" and x[2] == "sg")
 
 
 def _insert(lst: list, new: _Entry, keep: int) -> None:

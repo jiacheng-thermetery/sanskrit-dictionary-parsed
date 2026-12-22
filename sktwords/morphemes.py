@@ -402,6 +402,39 @@ def _stem_gloss(stem: str, lexicon=None) -> str:
     return found[0].text if found else ""
 
 
+_LENGTHEN = {"a": "A", "i": "I", "u": "U"}
+
+
+def _base_pieces(form: str, base: str, lexicon) -> list[Morpheme]:
+    """The base of a secondary derivative: one stem row, or the negation a- / an- and
+    the stem when only the stem is in the dictionary (a-nitya-tva). A stem the
+    dictionary has only with a long final vowel (miTya-tva for miTyA, an indeclinable
+    whose vowel is shortened before the suffix) is glossed from that word and says so.
+    """
+    def row(f: str, b: str) -> Optional[Morpheme]:
+        gloss = _stem_gloss(b, lexicon)
+        if gloss:
+            return Morpheme(f, "stem", f"{iast(b)} (stem)", gloss)
+        if len(b) >= 3 and b[-1] in _LENGTHEN:
+            long = b[:-1] + _LENGTHEN[b[-1]]
+            gloss = _stem_gloss(long, lexicon)
+            if gloss:
+                return Morpheme(f, "stem", f"{iast(long)} (final vowel shortened)", gloss)
+        return None
+
+    whole = row(form, base)
+    if whole is not None:
+        return [whole]
+    for neg in ("an", "a"):
+        rest = base[len(neg):]
+        if (base.startswith(neg) and len(rest) >= 2
+                and (neg == "a") == (rest[0] not in "aAiIuUfFxXeEoO")):
+            r = row(form[len(neg):], rest)
+            if r is not None:
+                return [Morpheme(form[:len(neg)], "stem", f"{neg} (negation)", "not, un-"), r]
+    return [Morpheme(form, "stem", f"{iast(base)} (stem)", "")]
+
+
 def _derived(a: Analysis, v: Vyakarana, lexicon) -> Optional[list[Morpheme]]:
     """Morphemes of a reading `Morph` built itself (see `morph.Derived`)."""
     d = a.raw
@@ -435,11 +468,10 @@ def _derived(a: Analysis, v: Vyakarana, lexicon) -> Optional[list[Morpheme]]:
         return out
     if d.kind == "taddhita":
         info = TADDHITA_INFO[d.piece]
-        base = Morpheme(a.pada[:d.cut], "stem", f"{iast(d.base)} (stem)",
-                        _stem_gloss(d.base, lexicon))
+        base = _base_pieces(a.pada[:d.cut], d.base, lexicon)
         suffix_label = f"{iast(info.name)} ({info.en})"
         if a.pos == "indeclinable":
-            return [base, Morpheme(a.pada[d.cut:], "taddhita", suffix_label, info.gloss)]
+            return base + [Morpheme(a.pada[d.cut:], "taddhita", suffix_label, info.gloss)]
         found = []
         if not (a.stem and a.pada.startswith(a.stem)):
             try:
@@ -452,6 +484,10 @@ def _derived(a: Analysis, v: Vyakarana, lexicon) -> Optional[list[Morpheme]]:
         elif a.stem and a.pada.startswith(a.stem):
             # guhyatama + m, avivekitA + (nothing)
             body, ending = a.stem, _ending(a, a.pada[len(a.stem):])
+        elif (a.stem and a.stem[-1] == "a" and a.pada.startswith(a.stem[:-1])
+              and a.pada[len(a.stem) - 1:len(a.stem)] == "A"):
+            # anitya-tva + At: the stem's a and the ending's A make one A (6.1.101)
+            body, ending = a.stem, _ending(a, a.pada[len(a.stem) - 1:])
         elif found:
             pieces = _render(a, _trace(found[0].history, "stem"), "", with_ending=True)
             body = "".join(m.form for m in pieces if m.kind != "ending")
@@ -463,7 +499,7 @@ def _derived(a: Analysis, v: Vyakarana, lexicon) -> Optional[list[Morpheme]]:
             body, ending = split[0].form, split[1]
         if len(body) <= d.cut:
             return None
-        return [base, Morpheme(body[d.cut:], "taddhita", suffix_label, info.gloss), ending]
+        return base + [Morpheme(body[d.cut:], "taddhita", suffix_label, info.gloss), ending]
     return None
 
 
@@ -693,6 +729,36 @@ def root_meaning(a: Analysis, artha: str = "", lexicon=None) -> str:
 
 def breakdown(analysis: Analysis, vyakarana: Optional[Vyakarana] = None,
               lexicon=None) -> list[Morpheme]:
+    """The morphemes of an analysed word, left to right (see `_breakdown`)."""
+    return _muk(analysis, _breakdown(analysis, vyakarana, lexicon))
+
+
+_SANAC_LABEL = f"{iast('SAnac')} (present middle participle)"
+
+
+def _muk(a: Analysis, out: list[Morpheme]) -> list[Morpheme]:
+    """A participle in -mAna shown as stem in -a + mAna: the m is the augment muk
+    (7.2.82 Ane muk), which the derivation adds to the a of the stem (car-a-mARa,
+    not car-am-ARa). A participle read through cAnaS is labelled as the present
+    middle participle it is read as (see `Morph._read_krdanta`)."""
+    if a.krt != "SAnac":
+        return out
+    for i, m in enumerate(out):
+        if m.kind != "krt":
+            continue
+        if m.label.startswith(iast("cAnaS")):
+            m.label = _SANAC_LABEL
+        if (i > 0 and m.form[:1] == "A" and out[i - 1].form.endswith("am")
+                and out[i - 1].kind in ("vikarana", "sanadi", "augment")):
+            out[i - 1].form = out[i - 1].form[:-1]
+            m.form = "m" + m.form
+            m.label = (m.label[:-1] + "; m: the augment muk)") if m.label.endswith(")") else m.label
+        break
+    return out
+
+
+def _breakdown(analysis: Analysis, vyakarana: Optional[Vyakarana] = None,
+               lexicon=None) -> list[Morpheme]:
     """The morphemes of an analysed word, left to right.
 
     ``analysis`` must come from `Morph.analyze` or `Morph.stem_analyses`, whose
@@ -730,7 +796,7 @@ def breakdown(analysis: Analysis, vyakarana: Optional[Vyakarana] = None,
         split = split_indefinite(a.pada)
         if split is not None and a.lemma in INDEFINITE_BASES:
             left, particle = split
-            return breakdown(replace(a, pada=left), v) + [Morpheme(
+            return _breakdown(replace(a, pada=left), v) + [Morpheme(
                 particle, "member", f"{iast(particle)} (indefinite particle)",
                 "(not) any, even" if particle == "cana" else "some, any")]
         return _split_stem(a)

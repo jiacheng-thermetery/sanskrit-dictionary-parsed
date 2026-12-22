@@ -68,6 +68,7 @@ _VERBAL = ("verb", "absolutive", "infinitive", "participle")
 
 OTHER_MARGIN = 6.0  # the next division is named only if it scores at most this below the best
 HIDE_MARGIN = 8.0   # a reading scoring more than this below the best is hidden (not with show_all)
+_AS_ONE = "; as one word: "
 GLOSS_MAX = 80      # display columns of a gloss in the morpheme table
 ELLIPSIS = "\u2026"
 BRIEF_COL_MAX = 28    # brief mode: widest word and lemma columns (longer ones get a line)
@@ -237,6 +238,24 @@ def _reading_parts(a: Analysis, ctx: _Ctx, genders=None, cases=None) -> tuple[st
     return lemma, parse
 
 
+_SPECIES = re.compile(r"^(?:\[[^\]]*\]\s*)?(?:(?:name|title|N\.) of\b|a proper name\b|"
+                      r"an? (?:kind|species|form|sort) of\b|[A-Z][a-z]+ [A-Za-z][a-z]+\b)")
+
+
+def _members_meaning(a: Analysis, ctx: "_Ctx") -> Optional[str]:
+    """For the one-line view of a word whose members the morphemes show and whose
+    dictionary meaning is only a name, a plant or the like (mahAPalA "a kind of
+    colocynth", viSAlAkzI "a form of Durgā"): the members' meanings, then that meaning
+    as one word. (The full view shows the members on rows of their own.)"""
+    members = [m for m in a.morphemes if m.kind == "member"]
+    if len(members) < 2 or not a.glosses:
+        return None
+    if not all(_SPECIES.match(split_senses(g.text)[0]) for g in a.glosses if g.text):
+        return None
+    parts = " + ".join(f"{ctx.d(m.form)} {_short(m.gloss)}".strip() for m in members)
+    return parts + _AS_ONE + a.glosses[0].text
+
+
 def _meaning(a: Analysis) -> Optional[tuple[str, str]]:
     """(text, source) of the lemma's own dictionary meaning when it adds to the morphemes."""
     if not a.glosses:
@@ -257,7 +276,10 @@ def _senses(text: str, n: int = 2) -> str:
     return "; ".join(split_senses(text)[:n]) if text else ""
 
 
-def _brief_gloss(a: Analysis) -> str:
+def _brief_gloss(a: Analysis, ctx: "_Ctx") -> str:
+    first = _members_meaning(a, ctx)
+    if first is not None:
+        return first
     if a.glosses:
         return _senses(a.glosses[0].text)
     for m in a.morphemes:
@@ -425,7 +447,7 @@ def _word_block(tok: Token, ctx: _Ctx, padw: int, indent: int, max_readings: int
                 hidden: Optional[list] = None) -> list[str]:
     """One word: head line, morphemes, meaning, alternatives. ``indent`` is its left margin."""
     st = ctx.style
-    label = head if head is not None else ctx.pada(tok.pada)
+    label = head if head is not None else (ctx.pada(tok.pada) if tok.analyses else ctx.d(tok.pada))
     if not tok.analyses:
         return [" " * indent + st(_pad(label, padw), "bold")
                 + st("no analysis", "red")]
@@ -479,7 +501,9 @@ def _words(seg: Segmentation) -> list[list[Token]]:
 
 def _word_label(word: list[Token], ctx: _Ctx) -> str:
     parts = [ctx.d(t.pada) for t in word[:-1]]
-    parts.append(ctx.pada(word[-1].pada))
+    last = word[-1]
+    # a word nothing reads (computer) is shown as it stands, not put in pausa
+    parts.append(ctx.pada(last.pada) if last.analyses or len(word) > 1 else ctx.d(last.pada))
     return "-".join(parts)
 
 
@@ -490,6 +514,13 @@ def _padaccheda(seg: Segmentation, ctx: _Ctx) -> str:
 def _first(text: str) -> str:
     """The first sense of a gloss, in quotes ("wheel")."""
     first = split_senses(text)[0] if text else ""
+    return f'"{first}"' if first else ""
+
+
+def _short(text: str) -> str:
+    """The first sense of a gloss up to its first comma or bracket, in quotes."""
+    first = split_senses(text)[0] if text else ""
+    first = re.split(r",| \(", first)[0].strip()
     return f'"{first}"' if first else ""
 
 
@@ -508,9 +539,9 @@ def _member_name(t: Token, ctx: _Ctx) -> tuple[str, str, str]:
     if members:
         # a member that is itself a compound with no meaning of its own (or only a
         # name): its members' meanings, then the name
-        gloss = " + ".join(f"{ctx.d(m.form)} {_first(m.gloss)}".strip() for m in members)
+        gloss = " + ".join(f"{ctx.d(m.form)} {_short(m.gloss)}".strip() for m in members)
         if a.glosses:
-            gloss += "; as one word: " + a.glosses[0].text
+            gloss += _AS_ONE + a.glosses[0].text
         return name, form, gloss
     if a.glosses and any(m.kind == "derivation" for m in a.morphemes):
         gloss = a.glosses[0].text           # the prefixed verb's meaning, not the bare root's
@@ -587,7 +618,8 @@ def _compound_members(word: list[Token], ctx: _Ctx, padw: int, max_readings: int
             continue
         form_cell = _pad(form, w1) + ("  " if w1 else "")
         col = inner + w0 + display_width(form_cell)
-        gloss = cap_gloss(ctx.en(gloss))
+        # a member that is a compound: its members and its meaning as one word
+        gloss = cap_gloss(ctx.en(gloss), 2 * GLOSS_MAX if _AS_ONE in gloss else GLOSS_MAX)
         wrapped = _wrap(gloss, col, ctx) if gloss else [""]
         lines.append((" " * inner + st(_pad(name, w0), "bold") + form_cell + wrapped[0]).rstrip())
         lines += [" " * col + x for x in wrapped[1:]]
@@ -613,7 +645,7 @@ def _brief_lines(words: list[list[Token]], ctx: _Ctx) -> list[str]:
         if len(w) > 1:
             heads = [(t.analyses[0].lemma if t.analyses else t.pada) for t in w[:-1]]
             lemma = "-".join(ctx.d(h) for h in heads) + "-" + lemma
-        rows.append((label, lemma, parse, ctx.en(_brief_gloss(a))))
+        rows.append((label, lemma, parse, ctx.en(_brief_gloss(a, ctx))))
     # a label or lemma wider than BRIEF_COL_MAX (a long compound) does not widen its
     # column: it stands on a line of its own and its row follows on the next
     w0 = min(max(display_width(r[0]) for r in rows), BRIEF_COL_MAX) + 2

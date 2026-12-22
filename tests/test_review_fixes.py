@@ -290,3 +290,123 @@ def test_f23_brief_columns_do_not_grow_with_a_long_compound(engine):
     out = render_text(engine.analyze(long, scheme="iast")[0], brief=True)
     row = next(ln for ln in out.splitlines() if ln.startswith("nagarī"))
     assert row.index("nagarī f.") < 40
+
+
+# --- third round: findings not reached before, and the acceptance texts --------------- #
+
+
+@needs_data
+def test_a_derivative_of_an_indeclinable_with_its_vowel_shortened(engine):
+    # miTyA "falsely" -> miTya-tva (and the negated amiTya-tva): one word, labelled
+    for text, lemma in (("amithyatvāt", "amiTyatva"), ("mithyatvena", "miTyatva")):
+        [tok] = _tokens(engine, text)
+        a = tok.analyses[0]
+        assert a.lemma == lemma and "final vowel shortened" in a.label_en
+        rows = [m for m in a.morphemes if m.kind == "stem"]
+        assert rows and rows[-1].gloss, rows
+
+
+@needs_data
+def test_a_a_pile_of_fragments_is_one_unknown_word(engine):
+    toks = _tokens(engine, "rāmaḥ computer gacchati")
+    assert [t.pada for t in toks] == ["rAmas", "computer", "gacCati"]
+    assert not toks[1].analyses
+
+
+@needs_data
+@pytest.mark.parametrize("text, padas", [
+    ("vane phalāni", ["vane", "PalAni"]),          # not vane + aPalAni
+    ("gate bodhi svāhā", ["gate", "boDi", "svAhA"]),
+    ("vane 'pi", ["vane", "api"]),                 # the avagraha printed: elision
+])
+def test_b_no_elided_a_after_e_before_a_space_without_avagraha(engine, text, padas):
+    assert [t.pada for t in _tokens(engine, text)] == padas
+
+
+@needs_data
+@pytest.mark.parametrize("word", ["caramāṇaḥ", "labhamānaḥ", "vardhamānam"])
+def test_c_present_middle_participle_is_sanac_cut_before_the_m(engine, word):
+    [tok] = _tokens(engine, word)
+    a = tok.analyses[0]
+    assert a.krt == "SAnac" and "habit" not in a.label_en
+    forms = [m.form for m in a.morphemes]
+    krt = next(m for m in a.morphemes if m.kind == "krt")
+    assert krt.form[0] == "m" and "muk" in krt.label and "cānaś" not in krt.label, forms
+    assert not any(m.kind == "vikarana" and m.form.endswith("m") for m in a.morphemes), forms
+
+
+@needs_data
+@pytest.mark.parametrize("text, pada, lemma", [
+    ("caryāṃ carati", "caryAm", "caryA"),
+    ("kriyāṃ karoti", "kriyAm", "kriyA"),
+])
+def test_d_feminine_action_noun_before_the_gerundive(engine, text, pada, lemma):
+    tok = _token(engine, text, pada)
+    assert tok.analyses[0].lemma == lemma
+    assert any(a.krt for a in tok.analyses[1:])          # the gerundive is still offered
+
+
+@needs_data
+def test_e_member_that_is_itself_a_compound_shows_its_members(engine):
+    out = render_text(engine.analyze("prajñāpāramitācaryām", scheme="iast")[0])
+    line = next(x for x in out.splitlines() if x.strip().startswith("prajñāpāramitā- "))
+    assert 'prajñā "wisdom"' in line and "as one word" in line
+
+
+@needs_data
+def test_e_member_that_is_a_derivative_is_not_cut(engine):
+    out = render_text(engine.analyze("sādhanapadam", scheme="iast")[0])
+    line = next(x for x in out.splitlines() if x.strip().startswith("sādhana- "))
+    assert "+" not in line
+
+
+@needs_data
+def test_f7_feminine_singular_beside_a_feminine_singular(engine):
+    toks = _tokens(engine, "madhye kṣāmā cakitahariṇīprekṣaṇā nimnanābhiḥ")
+    assert "prekzaRA" in [t.pada for t in toks]
+
+
+@needs_data
+def test_f18_adjective_takes_the_gender_of_its_neighbour(engine):
+    a = _token(engine, "dharmasya tattvaṃ nihitaṃ guhāyām", "nihitam").analyses[0]
+    assert a.gender == "n"
+
+
+@needs_data
+@pytest.mark.parametrize("text, padas", [
+    ("lajjānamramukhī bālā", ["lajjA", "namra", "muKI", "bAlA"]),
+    ("adhyāso nāma atasmiṃs tadbuddhiḥ", ["aDyAsas", "nAma", "a", "tasmin", "tat", "budDis"]),
+])
+def test_f9_compounds_are_not_split_into_non_words(engine, text, padas):
+    assert [t.pada for t in _tokens(engine, text)] == padas
+
+
+@needs_data
+def test_f9_body_part_feminine_in_i(engine):
+    a = engine.morph.analyze("muKI")[0]
+    assert (a.lemma, a.gender, a.case) == ("muKa", "f", "nom")
+
+
+@needs_data
+def test_f14_dual_and_benedictive_are_rare(engine):
+    a = _token(engine, "kim ivānyat prahariṣyato vidheḥ", "praharizyatas").analyses[0]
+    assert a.pos == "participle" and a.case == "gen"
+
+
+@needs_data
+def test_f20_line_final_s_as_the_dictionary_spells_it(engine):
+    toks = _tokens(engine, "na pūjyante sarvās")
+    assert toks[-1].pada == "sarvAs" and not toks[-2].compound_with_next
+
+
+def test_f4_markup_and_etc_are_dropped_from_mw():
+    from sktwords.lexicon import _clean_mw
+    assert _clean_mw("{{Lbody=5777}}") == ""
+    assert _clean_mw("godhead, divinity, &c.") == "godhead, divinity"
+    assert _clean_mw("f. id.") == ""
+
+
+@needs_data
+def test_f20_vati_after_a_compound_member(engine):
+    a = _token(engine, "paṅgvandhavad ubhayor api", "anDavat").analyses[0]
+    assert a.pos == "indeclinable"

@@ -79,6 +79,7 @@ __all__ = [
 ]
 
 ALPHA = 0.5
+NOUN_ONLY_SHARE = 0.9   # a form filed under a kṛdanta stem this often is that noun (analysis_logp)
 
 BOS, EOS = "<s>", "</s>"
 _CASES = ("nom", "acc", "ins", "dat", "abl", "gen", "loc", "voc")
@@ -480,7 +481,16 @@ class Freq:
         if analysis.pos == "stem":
             return None
         tag = coarse_tag(analysis.pos, analysis.case, analysis.number)
-        keys = (analysis.lemma, analysis.stem, analysis.root)
+        counts = self.reading_counts(form) if analysis.pos == "participle" else {}
+        stem_key = _lemma_key(analysis.stem) if analysis.stem else None
+        under_stem = sum(c for (k, _), c in counts.items() if k == stem_key)
+        if analysis.root and under_stem >= NOUN_ONLY_SHARE * sum(counts.values()) > 0:
+            # DCS lemmatises a participle or gerundive under its root (kArya: kf); a form
+            # it files (nearly) only under the stem is the noun (caryAm: caryA), not the
+            # participle, which then counts as unseen with the form
+            keys = (analysis.lemma, analysis.root)
+        else:
+            keys = (analysis.lemma, analysis.stem, analysis.root)
         return self.reading_logp(form, keys, tag, prev_tag, next_tag)
 
     def stem_logp(self, stem: str) -> float:

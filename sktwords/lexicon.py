@@ -153,6 +153,21 @@ def is_reference_sense(sense: str) -> bool:
     return bool(_REFERENCE.match(sense.strip(" ,;")))
 
 
+_MW_MARKUP = re.compile(r"\{\{[^{}]*\}\}|<[^<>]*>")
+_GRAMMAR_LEAD = re.compile(r"^(?:(?:mfn|mf|m|f|n|ind|du|pl)\.\s*)+")
+_ETC = re.compile(r"(?:\s*,?\s*&c\.)+(?=\s*(?:[;,.]|$))")
+
+
+def _clean_mw(text: str) -> str:
+    """A Monier-Williams definition without markup ({{Lbody=5777}}), without the "&c."
+    that ends a list and without senses that only refer elsewhere; "" if nothing is left."""
+    text = _ETC.sub("", _MW_MARKUP.sub("", text))
+    senses = [x.strip(" ,") for x in split_senses(text)]
+    senses = [x for x in senses if x and x not in (".", ",")
+              and not is_reference_sense(_GRAMMAR_LEAD.sub("", x))]
+    return "; ".join(senses)
+
+
 def is_meta_sense(sense: str) -> bool:
     """True for a grammarian's remark about the word rather than a meaning of it."""
     return bool(_META.match(sense))
@@ -524,9 +539,14 @@ class Lexicon:
         rows = db.execute(
             "SELECT headword, gram, short, body FROM mw WHERE key = ? ORDER BY seq", (key,)
         ).fetchall()
-        # entries that only refer elsewhere ("See under vi-√ rañj.", "id.") say nothing here
-        return [_Entry(h, g, tag_pos(g), (), 0, "", f"{s}\x00{b}", "mw") for h, g, s, b in rows
-                if not all(is_reference_sense(x) for x in split_senses(s or b) or [""])]
+        # entries that only refer elsewhere ("See under vi-√ rañj.", "id.") say nothing here;
+        # in the others such senses, the "&c." of a list and markup are dropped
+        out = []
+        for h, g, s, b in rows:
+            s, b = _clean_mw(s or ""), _clean_mw(b or "")
+            if s or b:
+                out.append(_Entry(h, g, tag_pos(g), (), 0, "", f"{s}\x00{b}", "mw"))
+        return out
 
     def _candidates(self, lemma: str) -> Iterator[tuple[str, Optional[Callable[[_Entry], bool]]]]:
         """Keys to try for ``lemma``, most literal first, each with a test its entries must pass."""
@@ -965,6 +985,11 @@ class Lexicon:
                 prefixed.extend(e for e in self._entries(k)
                                 if e.pos == "verb" and e.english
                                 and (e.source == "builtin" or e.verb == prefixes + (key,)))
+            if not prefixed:
+                # a prefixed verb only the builtin glossary has, filed as preverbs + root
+                # where they join without sandhi (vi-sramB: visramB)
+                prefixed = [e for e in self._load_builtin().get("".join(prefixes) + key, ())
+                            if e.pos == "verb"]
             if gana == 10:
                 prefixed = self._ay_entries(root, prefixes)[1] + prefixed
             prefixed = self._narrow(prefixed, "verb", None, strict=not full)
