@@ -143,6 +143,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         _err(str(exc))
         return 2
 
+    from .mobile import _clean, _detect
     from .render import render_json, render_text
 
     color = (not args.no_color and not args.json and sys.stdout.isatty()
@@ -152,7 +153,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     payload, printed, warned = [], 0, False
     try:
         for line in inputs:
-            results = engine.analyze(line, scheme=scheme, k=args.k)
+            # typographic apostrophes, quotation marks and dashes (rāmo’pi, “…”) hide the
+            # script from the detector; they are replaced first, as the phone app does
+            plain = _clean(line)[0]
+            if plain != line:
+                results = engine.analyze(plain, scheme=scheme or _detect(plain), k=args.k)
+            else:
+                results = engine.analyze(line, scheme=scheme, k=args.k)
             for w in getattr(engine, "warnings", ()):
                 _err("warning: " + w)
             if not warned and results and engine.segmenter_name == "SimpleSegmenter":

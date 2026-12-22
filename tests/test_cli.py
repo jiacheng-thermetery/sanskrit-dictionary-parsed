@@ -298,3 +298,25 @@ def test_readme_sections_and_the_held_out_figures():
 
 def test_readme_has_no_emoji():
     assert all(ord(ch) < 0x2600 for ch in _readme())
+
+
+@pytest.mark.parametrize("typed, divided", [
+    ("rāmo’pi vanaṃ gacchati", "= rāmaḥ | api | vanam | gacchati"),
+    ("“ahiṃsā paramo dharmaḥ”", "= ahiṃsā | paramaḥ | dharmaḥ"),
+    ("dharmakṣetre – kurukṣetre", "= dharma-kṣetre | kurukṣetre"),
+    ("so’ham asmi", "= saḥ | aham | asmi"),
+])
+def test_typographic_marks_do_not_hide_the_script(with_real_engine, capsys, typed, divided):
+    # a curly apostrophe is an avagraha; quotation marks and dashes are no letters
+    assert cli.main(["--brief", typed]) == 0
+    assert capsys.readouterr().out.splitlines()[1] == divided
+
+
+def test_plain_input_reaches_the_engine_untouched(with_engine, capsys, monkeypatch):
+    seen = []
+    engine = cli._make_engine(None)
+    analyze = engine.analyze
+    monkeypatch.setattr(engine, "analyze", lambda text, **kw: seen.append((text, kw)) or analyze(text, **kw))
+    monkeypatch.setattr(cli, "_make_engine", lambda data=None: engine)
+    assert cli.main(["so 'ham", "rAmo gacCati"]) == 0
+    assert seen == [("so 'ham rAmo gacCati", {"scheme": None, "k": seen[0][1]["k"]})]
