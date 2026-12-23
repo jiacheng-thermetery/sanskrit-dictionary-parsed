@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sktwords"
+version = "0.1.0"
+description = "A Whitaker's-Words-style analyzer for classical Sanskrit: sandhi splitting, lemmatization, morpheme-by-morpheme English glosses."
+readme = { file = "README.md", content-type = "text/markdown" }
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+keywords = ["sanskrit", "sandhi", "padaccheda", "morphology", "lemmatization", "dictionary", "nlp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Natural Language :: Sanskrit",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Education",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = ["vidyut==0.4.0"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+skt = "sktwords.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["sktwords*"]
+
+[tool.setuptools.package-data]
+sktwords = ["resources/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
